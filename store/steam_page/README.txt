@@ -77,10 +77,14 @@ DEVELOPER AND PUBLISHER (Basic Info)
 Slow Sunday Games, in both the Developer and the Publisher fields.
 
 
+PRICE
+
+CA$12.99. Steamworks asks for a base price in US dollars and suggests one for every other currency; set the Canadian price to CA$12.99 over its suggestion. Valve reviews the price.
+
+
 STILL TO DECIDE BEFORE SUBMITTING
 
 - Release date: "Coming soon", or a season and year such as "Summer 2027".
-- Price in CAD, which Steamworks asks for separately and which Valve reviews.
 - The system requirements are estimates; check them on an older computer and a Steam Deck before release.
 - The page describes the eight provinces, the seven recruits, the six commanders and the three difficulties and two extra modes now in the game.
   When more land, add them to about_this_game.txt.
