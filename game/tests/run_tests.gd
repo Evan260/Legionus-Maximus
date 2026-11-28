@@ -3871,6 +3871,19 @@ func test_achievements_unlock_from_the_run(b: Dictionary) -> void:
 	Profile.data = saved
 
 
+func test_max_state_pops_up_no_achievement(b: Dictionary) -> void:
+	var saved: Dictionary = Profile.data
+	var saved_slot: int = Profile.slot
+	Profile.data = Profile.defaults()
+	Profile.max_out(content)
+	var s := Sim.new(b, content, {"seed": 30})
+	s.kills = 1000000
+	check(Steamworks.check(s).is_empty() and Steamworks.queue.is_empty(), "with everything unlocked, a run earns no achievement card")
+	Steamworks.queue.clear()
+	Profile.data = saved
+	Profile.slot = saved_slot
+
+
 func test_opening_the_steam_overlay_is_passed_on(_b: Dictionary) -> void:
 	var opened := [0]
 	var count := func() -> void: opened[0] += 1

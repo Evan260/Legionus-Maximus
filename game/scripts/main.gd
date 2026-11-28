@@ -44,7 +44,7 @@ extends Node
 ##   --god=ID           with --autoplay, call that god at --god-at seconds (default 2) of the look; --god=choose fills the favour and holds the choice open
 ##   --cart=choose      with --autoplay, open a supply cart's choice at --cart-at seconds (default 2) and hold it open; --cart=twice opens one chosen from twice
 ##   --seed=N           lay out the field and run from a fixed seed, so a look comes out the same every time
-##   --max-state        open every province, mode and commander with a million denarii, without reading or touching the real save
+##   --max-state        open every province, mode and commander with a million denarii and every achievement earned, without reading or touching the real save
 ##   --trailer-shot=NAME  stage a trailer shot with tools/trailer/shots.gd
 ##   --no-save          leave the real save unread and untouched, as every flag above also does
 ##   --phone            show the phone's layout and touch controls, with the mouse as a finger (--phone-insets=L,T,R,B for a camera)

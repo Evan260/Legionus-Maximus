@@ -573,7 +573,7 @@ func buy_commander(id: String, content: Content) -> bool:
 	return true
 
 
-## Opens every drawn province with its modes and every commander, maxes every upgrade and fills the codex, for --max-state; it is never saved.
+## Opens every drawn province with its modes and every commander, maxes every upgrade, fills the codex and earns every achievement, for --max-state; it is never saved.
 func max_out(content: Content) -> void:
 	data.denarii = 1000000
 	# Continue opens this game, which is never saved.
@@ -597,6 +597,10 @@ func max_out(content: Content) -> void:
 	for kind in Content.GROUPS.keys() + ["enemies", "commanders", "gods"]:
 		for id in content.get(kind):
 			data.seen[id] = true
+	# Every achievement starts earned, so a run does not pop up a card for each one it already meets; Steam never starts here.
+	for id in content.achievements:
+		if not data.achievements.has(id):
+			data.achievements.append(id)
 
 
 func province_unlocked(id: String) -> bool:
