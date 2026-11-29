@@ -8290,6 +8290,41 @@ func test_phone_edge_badges_hug_the_screen_edges(b: Dictionary) -> void:
 	check(problems.is_empty(), "on a phone each edge badge stands near the edge of the screen, clear of the top bar, the stick and the buttons: %s" % [problems])
 
 
+func test_an_edge_badge_glides_as_its_target_turns(b: Dictionary) -> void:
+	var kept := [Touch.phone, Touch.inset_tl, Touch.inset_br, Ui.scale, Ui.view, Touch.fingertip]
+	var s := Sim.new(b, content, {"seed": 5})
+	var c: Vector2 = s.commander.pos
+	var jumps := []
+	for scale in [1, 2]:
+		Ui.set_text_size(scale, b)
+		for screen in _big_screens():
+			var view: Vector2 = screen.view
+			Touch.phone = screen.phone
+			Ui.fit_view(view)
+			Touch.inset_tl = screen.tl
+			Touch.inset_br = screen.br
+			Touch.fingertip = screen.tip
+			var buttons := _touch_layout(view, screen.tl, screen.br, screen.tip) if screen.phone else {}
+			var frame := Hud.badge_frame(s, view, "play", buttons)
+			# The target turns a little at a time either side of straight below, as it does while the legion marches towards it.
+			var last := Vector2.INF
+			var deg := 60.0
+			while deg <= 120.0:
+				var laid: Array = Hud.arrow_layout([["column", c + Vector2.from_angle(deg_to_rad(deg)) * 3000.0]], c, view, frame.top, 16.0, frame.avoid, frame.low)
+				var mid: Vector2 = laid[0].badge.get_center()
+				if last != Vector2.INF and mid.distance_to(last) > 12.0:
+					jumps.append("x%d %s at %.1f deg: %s to %s" % [scale, screen.name, deg, last.round(), mid.round()])
+				last = mid
+				deg += 0.5
+	Touch.phone = kept[0]
+	Touch.inset_tl = kept[1]
+	Touch.inset_br = kept[2]
+	Ui.set_text_size(kept[3], b)
+	Ui.fit_view(kept[4])
+	Touch.fingertip = kept[5]
+	check(jumps.is_empty(), "an edge badge moves along the edge a little at a time as its target turns, never jumping across the screen: %s" % [jumps.slice(0, 12)])
+
+
 func test_the_build_panel_starts_below_the_level(b: Dictionary) -> void:
 	var before := Ui.scale
 	var before_view := Ui.view

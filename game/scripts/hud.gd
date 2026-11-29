@@ -991,7 +991,9 @@ static func arrow_layout(targets: Array, cpos: Vector2, view: Vector2, top: floa
 		# A badge that would cover another moves to the nearest clear spot along the edge of the screen.
 		c = _clear_spot(room, c, radius, placed)
 		box.position = c - Vector2.ONE * radius
-		var along := Vector2(0, 1) if absf(c.x - room.position.x) < 0.5 or absf(c.x - room.end.x) < 0.5 else Vector2(1, 0)
+		var to_side := minf(absf(c.x - room.position.x), absf(c.x - room.end.x))
+		var to_floor := minf(absf(c.y - room.position.y), absf(c.y - room.end.y))
+		var along := Vector2(0, 1) if to_side <= to_floor else Vector2(1, 0)
 		c = box.get_center()
 		placed.append(box)
 		var dir := off.normalized()
@@ -1025,9 +1027,14 @@ static func arrow_layout(targets: Array, cpos: Vector2, view: Vector2, top: floa
 	return out
 
 
-## The point on the edge of `room` nearest `c` where a badge of `radius` covers nothing already placed, or `c` when there is none.
+## The spot nearest `c` where a badge of `radius` covers nothing already placed: a little in from the edge of `room`, or
+## further along that edge, or `c` itself when there is none.
 static func _clear_spot(room: Rect2, c: Vector2, radius: float, placed: Array) -> Vector2:
 	var spots: Array = [c]
+	# A badge that only grazes something steps in from the edge instead of leaping along it past the whole thing.
+	var inward := (room.get_center() - c).normalized()
+	for k in range(1, int(radius) + 1):
+		spots.append(c + inward * k)
 	var edge := 2.0 * (room.size.x + room.size.y)
 	var d := 0.0
 	while d < edge:
