@@ -1,6 +1,7 @@
 extends Node
-## Steam and the achievements: earned ones are kept in the profile and handed to Steam whenever it is running, and what friends
-## see (rich presence) is sent only on a change. Outside Steam, in tests and in screenshots, nothing here calls Steam.
+## Steam and the achievements: earned ones are kept in the profile and handed to Steam whenever it is running, and on a phone to
+## Google Play Games or Game Center (`PhoneAchievements`), and what friends see (rich presence) is sent only on a change. Outside Steam,
+## in tests and in screenshots, nothing here calls Steam or a phone's service.
 
 const HIDING_STATES := ["choose", "pray", "supply", "over", "pause", "settings"]
 const STORE_URL := "https://store.steampowered.com/app/%d"
@@ -12,6 +13,10 @@ const RESULT_OK := 1
 signal overlay_opened
 
 var steam: Object = null
+## The phone's achievement services this copy reaches, by name: Google Play Games on Android, Game Center on an iPhone, none elsewhere.
+var phones := {}
+## Each achievement's id on Google Play Games, blank until the Play Console gives it.
+var play_ids := {}
 var balance: Dictionary
 var content: Content
 ## Cards waiting to slide in, then the one on show with its age in seconds.
@@ -29,8 +34,17 @@ var _clock := 0.0
 
 func _ready() -> void:
 	balance = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	if not may_start(Profile.disabled, DisplayServer.get_name(), Engine.has_singleton("Steam")):
-		return
+	play_ids = balance.play_games.achievements
+	# A look or a test hands out achievements freely, so none of them reach a phone's service.
+	if not Profile.disabled:
+		phones = PhoneAchievements.found()
+		PhoneAchievements.start(phones)
+	if may_start(Profile.disabled, DisplayServer.get_name(), Engine.has_singleton("Steam")):
+		_start_steam()
+	sync()
+
+
+func _start_steam() -> void:
 	var found := Engine.get_singleton("Steam")
 	var started: Dictionary = found.call("steamInitEx")
 	# Status 0 is a running Steam client that owns the game; any other leaves everything in the profile.
@@ -38,7 +52,6 @@ func _ready() -> void:
 		steam = found
 		steam.connect("overlay_toggled", _overlay_toggled)
 		_request_stats()
-		sync()
 	else:
 		print_verbose("Steam is not available: ", started.get("verbal", ""))
 
@@ -87,7 +100,7 @@ func _overlay_toggled(active: bool, _user_initiated := false, _app_id := 0) -> v
 		overlay_opened.emit()
 
 
-## Sends every earned achievement to Steam, so ones earned before it was running still count.
+## Sends every earned achievement to Steam and the phone's service, so ones earned before either was there still count.
 func sync() -> void:
 	for id in Profile.data.achievements:
 		_send(str(id))
@@ -97,6 +110,7 @@ func _send(id: String) -> void:
 	if steam:
 		steam.call("setAchievement", id)
 		steam.call("storeStats")
+	PhoneAchievements.unlock(id, play_ids, phones)
 
 
 ## Asks Steam for the player's own stats, as GodotSteam reports them received only in answer to this request.

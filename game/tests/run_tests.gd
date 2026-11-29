@@ -4169,6 +4169,70 @@ func test_achievements_wait_in_the_profile_until_steam_is_there(b: Dictionary) -
 	Profile.data = saved
 
 
+## A phone's achievement service standing in for Google Play Games or Game Center, noting every call made to it.
+class FakePhoneService:
+	extends RefCounted
+	var calls: Array = []
+
+	func sign_in() -> void:
+		calls.append(["sign_in"])
+
+	func unlock_achievement(id: String) -> void:
+		calls.append(["unlock_achievement", id])
+
+
+func test_every_achievement_has_a_google_play_entry(b: Dictionary) -> void:
+	var ids: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/content.json")).achievements.keys()
+	var play: Dictionary = b.play_games.achievements
+	check(ids.all(func(id: String) -> bool: return play.has(id)), "every achievement has an entry for its Google Play Games id in balance.json")
+	check(play.keys().all(func(id: String) -> bool: return id in ids), "and nothing else does")
+	check(play.values().all(func(v: Variant) -> bool: return v is String), "each id is text, blank until the Play Console gives it")
+
+
+func test_phone_achievements_reach_play_games_and_game_center(_b: Dictionary) -> void:
+	var play := FakePhoneService.new()
+	var center := FakePhoneService.new()
+	var services := {PhoneAchievements.PLAY_GAMES: play, PhoneAchievements.GAME_CENTER: center}
+	PhoneAchievements.start(services)
+	check(play.calls == [["sign_in"]] and center.calls == [["sign_in"]], "the start signs in to each service once")
+	play.calls.clear()
+	center.calls.clear()
+	PhoneAchievements.unlock("kills_1000", {"kills_1000": "CgkIexample"}, services)
+	check(play.calls == [["unlock_achievement", "CgkIexample"]], "Play Games is sent the achievement by its Play id")
+	check(center.calls == [["unlock_achievement", "kills_1000"]], "and Game Center by the game's own id, the one Steam uses")
+	play.calls.clear()
+	center.calls.clear()
+	PhoneAchievements.unlock("kills_1000", {"kills_1000": ""}, services)
+	check(play.calls.is_empty(), "an achievement with no Play id yet is skipped on Play Games")
+	check(center.calls == [["unlock_achievement", "kills_1000"]], "while Game Center still gets it")
+	check(PhoneAchievements.found().is_empty() and Steamworks.phones.is_empty(), "a computer, and a test, reaches neither service")
+
+
+func test_the_games_unlocks_reach_the_phones_service(b: Dictionary) -> void:
+	var saved: Dictionary = Profile.data
+	var kept := [Steamworks.phones, Steamworks.play_ids]
+	check(Steamworks.play_ids == b.play_games.achievements, "the Play ids come from balance.json")
+	Profile.data = Profile.defaults()
+	var play := FakePhoneService.new()
+	var center := FakePhoneService.new()
+	Steamworks.phones = {PhoneAchievements.PLAY_GAMES: play, PhoneAchievements.GAME_CENTER: center}
+	Steamworks.play_ids = {"legion_25": "CgkIlegion", "kills_1000": ""}
+	Steamworks.unlock("legion_25")
+	check(play.calls == [["unlock_achievement", "CgkIlegion"]] and center.calls == [["unlock_achievement", "legion_25"]], "an achievement earned in the game reaches Play Games and Game Center")
+	center.calls.clear()
+	Steamworks.unlock("legion_25")
+	check(center.calls.is_empty(), "one already earned is not earned again")
+	play.calls.clear()
+	Profile.data.achievements.append("kills_1000")
+	Steamworks.sync()
+	check(center.calls.size() == 2 and ["unlock_achievement", "kills_1000"] in center.calls, "the start's sync sends every achievement already earned")
+	check(play.calls == [["unlock_achievement", "CgkIlegion"]], "skipping on Play Games those with no Play id yet")
+	Steamworks.phones = kept[0]
+	Steamworks.play_ids = kept[1]
+	Steamworks.queue.clear()
+	Profile.data = saved
+
+
 func test_kill_achievements_count_the_larger_of_steam_and_the_save(b: Dictionary) -> void:
 	var saved: Dictionary = Profile.data
 	var was: int = Steamworks.kills_stat
