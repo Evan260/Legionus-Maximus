@@ -14,8 +14,9 @@ static func start(services := found()) -> void:
 		service.call("sign_in")
 
 
-## Unlocks the game's achievement `id`. Game Center knows it by the same id as Steam does, and Play Games by its own id
-## in `play_ids`, where a blank one is skipped until the Play Console has given it.
+## Unlocks the game's achievement `id`. Game Center knows it by the same id as Steam does, after the app's bundle id,
+## which its plugin adds; Play Games knows it by its own id in `play_ids`, where a blank one is skipped until the Play
+## Console has given it.
 static func unlock(id: String, play_ids: Dictionary, services := found()) -> void:
 	if services.has(PLAY_GAMES):
 		var play_id := str(play_ids.get(id, ""))
