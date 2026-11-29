@@ -988,7 +988,7 @@ static func arrow_layout(targets: Array, cpos: Vector2, view: Vector2, top: floa
 		var room := badge_room(Rect2(Touch.inset_tl.x, top, view.x - Touch.inset_tl.x - Touch.inset_br.x, view.y - top - low), off.normalized())
 		var c := _on_room_edge(room, view / 2.0, off)
 		var box := Rect2(c - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
-		# A badge that would cover another moves to the nearest clear spot along the edge of the screen.
+		# A badge that would cover another moves to the nearest clear spot, a step in from the edge of the screen or along it.
 		c = _clear_spot(room, c, radius, placed)
 		box.position = c - Vector2.ONE * radius
 		var to_side := minf(absf(c.x - room.position.x), absf(c.x - room.end.x))
