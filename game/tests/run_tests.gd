@@ -13976,6 +13976,82 @@ func test_large_text_on_a_computer_rerolls_and_banishes_with_the_mouse(b: Dictio
 	Ui.set_text_size(before, b)
 
 
+## A finger touching down or lifting at `at`; `canceled` is the release Android sends when it takes a touch over for itself.
+func _screen_touch(index: int, down: bool, at := Vector2.ZERO, canceled := false) -> InputEventScreenTouch:
+	var t := InputEventScreenTouch.new()
+	t.index = index
+	t.pressed = down
+	t.position = at
+	t.canceled = canceled
+	return t
+
+
+func _screen_drag(index: int, at: Vector2) -> InputEventScreenDrag:
+	var d := InputEventScreenDrag.new()
+	d.index = index
+	d.position = at
+	return d
+
+
+func test_a_phones_own_gestures_tap_nothing_on_a_screen(b: Dictionary) -> void:
+	var kept := _borrow_profile()
+	Profile.new_game()
+	var id: String = "buy:" + str(content.quartermaster.keys()[0])
+	var m := _bare_main(b)
+	m.screens = {"quartermaster": QuartermasterScreen.new(m)}
+	m.state = "quartermaster"
+	m.ui.begin()
+	m.ui.register(Rect2(0, 0, 100, 20), id)
+	m.ui.end()
+	for i in 3:
+		m._finger(_screen_touch(i, true), Vector2(50 + i * 4, 10))
+	for i in 3:
+		m._finger(_screen_touch(i, false), Vector2(50 + i * 4, 10))
+	check(m._picked == "", "three fingers at once, as for a phone's screenshot, tap nothing (%s)" % m._picked)
+	m._finger(_screen_touch(0, true), Vector2(50, 10))
+	m._finger(_screen_touch(0, false, Vector2.ZERO, true), Vector2(50, 10))
+	check(m._picked == "", "nor does a touch the phone takes over for itself (%s)" % m._picked)
+	m._finger(_screen_touch(0, true), Vector2(50, 10))
+	m._finger(_screen_touch(0, false), Vector2(50, 10))
+	check(m._picked == id, "a quick tap still picks it out (%s)" % m._picked)
+	_free_main(m)
+	_return_profile(kept)
+
+
+class PlayingMain:
+	extends Node
+	var state := "play"
+
+
+func test_a_phones_own_gestures_let_go_of_the_stick_and_press_no_button(_b: Dictionary) -> void:
+	var tip := Touch.fingertip
+	Touch.fingertip = 30.0
+	var main := PlayingMain.new()
+	var pad := TouchPad.new()
+	pad.main = main
+	(Engine.get_main_loop() as SceneTree).root.add_child(pad)
+	var view := pad.get_viewport_rect().size
+	var testudo := Vector2(view.x * 0.9, view.y * 0.5)
+	pad.layout = {"testudo": {"centre": testudo, "radius": 20.0}}
+	var stick := Vector2(view.x * 0.1, view.y * 0.8)
+	pad._input(_screen_touch(0, true, stick))
+	pad._input(_screen_drag(0, stick + Vector2(0, 40)))
+	check(pad.move() != Vector2.ZERO, "a thumb on the stick steers")
+	pad._input(_screen_touch(1, true, testudo))
+	pad._input(_screen_touch(2, true, testudo + Vector2(0, 30)))
+	pad._input(_screen_drag(0, stick + Vector2(0, 60)))
+	check(pad.move() == Vector2.ZERO, "three fingers at once, as for a phone's screenshot, let go of the stick")
+	check(not pad.take("testudo"), "and press no button")
+	for i in 3:
+		pad._input(_screen_touch(i, false))
+	pad._input(_screen_touch(0, true, testudo))
+	check(pad.take("testudo"), "once every finger has lifted, a tap presses a button again")
+	pad._input(_screen_touch(0, false))
+	pad.free()
+	main.free()
+	Touch.fingertip = tip
+
+
 func test_a_finger_drags_a_volume_bar(b: Dictionary) -> void:
 	var saved: Dictionary = Profile.settings.duplicate(true)
 	var before := Ui.scale

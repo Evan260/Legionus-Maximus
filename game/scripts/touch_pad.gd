@@ -21,6 +21,10 @@ var _finger := Vector2.ZERO
 var _held := {}
 ## Buttons pressed since the game last looked, which it takes once each.
 var _pressed := {}
+## Every finger on the screen by touch index, and whether they make a gesture of the phone's own, such as a screenshot
+## swipe, which steers nothing and presses nothing until every finger has lifted.
+var _down := {}
+var _phone_gesture := false
 
 
 ## The march the stick asks for, as a gamepad's left stick would.
@@ -60,6 +64,24 @@ func _process(_dt: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_down[event.index] = true
+		else:
+			_down.erase(event.index)
+		if Touch.phone_gesture(event, _down.size()):
+			# The fingers already down let go as if lifted, and a button they pressed this frame is not taken.
+			_phone_gesture = true
+			_stick = -1
+			_held.clear()
+			_pressed.clear()
+		var quiet := _phone_gesture
+		if _down.is_empty():
+			_phone_gesture = false
+		if quiet:
+			return
+	elif _phone_gesture:
+		return
 	if main == null or main.state != "play":
 		return
 	if event is InputEventScreenTouch:

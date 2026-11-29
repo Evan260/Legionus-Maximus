@@ -89,6 +89,8 @@ var touch_pad: TouchPad = null
 var _back_at := -100000
 ## Each finger on a screen by its touch index, as {from, moved, pulled, state}, so a finger lifted where it landed is a tap.
 var _fingers := {}
+## Set while the fingers make a gesture of the phone's own, such as a screenshot swipe, until every finger has lifted.
+var _phone_gesture := false
 ## The button or choice row a tap last picked out, so a second tap on it acts; a new screen or choice starts with none.
 var _picked := ""
 ## Whether the Banish button has readied a banish for the next row clicked, since the pointer picks out other rows on its way to the button.
@@ -1179,22 +1181,31 @@ func _finger(event: InputEvent, at: Vector2) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			var finger := {"from": at, "moved": 0.0, "pulled": 0.0, "state": state, "bar": ""}
+			_fingers[event.index] = finger
+			_phone_gesture = _phone_gesture or Touch.phone_gesture(event, _fingers.size())
+			if _phone_gesture:
+				return
 			# A finger on a volume bar sets the volume as it lands and holds the bar while it slides.
 			var id := ui.at(at)
 			if state == "settings" and id != "" and screens.settings.tap_at(id, at):
 				ui.focus = id
 				finger.bar = id
-			_fingers[event.index] = finger
 		elif _fingers.has(event.index):
 			var f: Dictionary = _fingers[event.index]
 			_fingers.erase(event.index)
+			_phone_gesture = _phone_gesture or Touch.phone_gesture(event, _fingers.size())
+			var quiet := _phone_gesture
+			if _fingers.is_empty():
+				_phone_gesture = false
+			if quiet:
+				return
 			if f.bar != "":
 				Audio.play("click")
 			# A finger that opened a screen or a choice as it pressed does not also tap what opened under it.
 			elif f.state == state and Touch.is_tap(f.moved, Touch.slop):
 				_tap(f.from)
 		return
-	if not _fingers.has(event.index):
+	if _phone_gesture or not _fingers.has(event.index):
 		return
 	var f: Dictionary = _fingers[event.index]
 	if f.bar != "" and f.state == state:

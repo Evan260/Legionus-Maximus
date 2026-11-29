@@ -115,6 +115,13 @@ static func stick_home(view: Vector2, tl: Vector2, br: Vector2, radius: float) -
 	return Vector2(tl.x + radius * 1.5, view.y - br.y - radius * 1.9)
 
 
+## Whether a touch starts a gesture of the phone's own, which does nothing in the game until every finger has lifted:
+## a third finger down at once, as for a screenshot swipe, or a touch Android takes over and cancels. `down` counts
+## the fingers on the screen with this one.
+static func phone_gesture(event: InputEventScreenTouch, down: int) -> bool:
+	return (event.pressed and down >= 3) or event.is_canceled()
+
+
 ## Whether a touch at `p` takes the stick: anywhere on the left part of the screen.
 static func in_stick_zone(p: Vector2, view: Vector2) -> bool:
 	return p.x < view.x * STICK_SHARE
