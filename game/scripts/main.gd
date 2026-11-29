@@ -18,7 +18,7 @@ extends Node
 ##   --hold-choice      with --autoplay, give a level at once and leave its choices open; --select=N picks out choice N (from 0); --show-build shows a phone's legion build in their place, --build-pick=ID with that upgrade's details beside it
 ##   --easy, --hard     start the run at that difficulty
 ##   --endless, --decimatio   start the run in that mode
-##   --screen=NAME      open a screen (camp, quartermaster, tablinum, map, commanders, settings, title, saves) with a sample profile, for screenshots;
+##   --screen=NAME      open a screen (camp, quartermaster, tablinum, map, commanders, settings, title, saves, more_games) with a sample profile, for screenshots;
 ##                      summary runs a skipped autoplay to its end and shows the run summary
 ##   --page=controls    with --screen=settings, open the key and button page; --page=delete with --screen=saves asks about deleting a game
 ##   --save-dir=NAME    keep the save slots and settings in user://NAME, for looking at or playing with saves that are not the player's
@@ -156,7 +156,7 @@ func _ready() -> void:
 		Input.emulate_touch_from_mouse = Touch.preview
 	screens = {"camp": CampScreen.new(self), "quartermaster": QuartermasterScreen.new(self), "tablinum": TablinumScreen.new(self),
 		"map": MapScreen.new(self), "commanders": CommandersScreen.new(self), "title": TitleScreen.new(self), "pause": PauseScreen.new(self),
-		"settings": SettingsScreen.new(self), "over": SummaryScreen.new(self), "saves": SavesScreen.new(self)}
+		"settings": SettingsScreen.new(self), "over": SummaryScreen.new(self), "saves": SavesScreen.new(self), "more_games": MoreGamesScreen.new(self)}
 	if args.has("text-size"):
 		Profile.settings.text_size = int(args["text-size"])
 	apply_settings()
@@ -539,6 +539,12 @@ func go_to_title(focus_id := "continue") -> void:
 	ui.focus = focus_id
 
 
+## Opens the other Slow Sunday games over the title, whose field stands still behind them as it does behind the settings.
+func open_more_games() -> void:
+	state = "more_games"
+	ui.focus = ""
+
+
 func open_saves() -> void:
 	screens.saves.confirming = 0
 	screens.saves.refresh()
@@ -685,7 +691,7 @@ func _process(dt: float) -> void:
 		apply_settings()
 		Profile.save_settings()
 	match state:
-		"title", "camp", "quartermaster", "tablinum", "map", "commanders", "pause", "settings", "over", "saves":
+		"title", "camp", "quartermaster", "tablinum", "map", "commanders", "pause", "settings", "over", "saves", "more_games":
 			_screen_input(dt)
 		"play":
 			if Input.is_action_just_pressed("pause") or _pad("pause"):
@@ -931,6 +937,9 @@ func _back() -> void:
 		"saves":
 			if not screens.saves.back():
 				go_to_title("load")
+		"more_games":
+			state = "title"
+			ui.focus = "more_games"
 		_:
 			_enter_camp(state)
 

@@ -27,6 +27,9 @@ const BIRD_DOWN := [Vector2(-4, 1), Vector2(-3, 0), Vector2(-2, -1), Vector2(-1,
 const WRONG := "That code isn't right."
 # How far the version keeps in from the window's right and bottom edges, as in the other Slow Sunday games.
 const VERSION_MARGIN := Vector2(4, 2)
+# The lowest a row of buttons may be with large text, and the gap above a second row.
+const LOW_ROW := 22.0
+const ROW_GAP := 6.0
 
 var main: Node
 ## Whether the box for Google Play's reviewer code is open, what has been typed into it, and whether the last code was wrong.
@@ -63,6 +66,8 @@ func activate(id: String) -> void:
 			main.open_saves()
 		"settings":
 			main.open_settings("title")
+		"more_games":
+			main.open_more_games()
 		"wishlist":
 			Steamworks.open_store()
 		"unlock":
@@ -123,8 +128,9 @@ func close_review() -> void:
 
 
 ## The title's buttons as [id, label, enabled]: Continue with a game open, New game, Load while any slot holds a game, the settings,
-## and last the demo's wishlist on Steam or, on a phone that has not bought the full game, the unlock in its place.
-static func buttons(balance: Dictionary) -> Array:
+## the other Slow Sunday games while `more` lists any on this store, and last the demo's wishlist on Steam or, on a phone that has not
+## bought the full game, the unlock in its place.
+static func buttons(balance: Dictionary, more := MoreGamesScreen.listed()) -> Array:
 	var out: Array = []
 	if Profile.slot > 0:
 		out.append(["continue", TranslationServer.translate("Continue"), true])
@@ -132,6 +138,8 @@ static func buttons(balance: Dictionary) -> Array:
 	if range(1, Profile.SLOTS + 1).any(Profile.slot_taken):
 		out.append(["load", TranslationServer.translate("Load"), true])
 	out.append(["settings", TranslationServer.translate("Settings"), true])
+	if not more.is_empty():
+		out.append(["more_games", TranslationServer.translate("More games"), true])
 	if FullGame.locked():
 		out.append(["unlock", Ui.unlock_label(), true])
 	elif Game.is_demo() and int(balance.demo.store_app_id) > 0 and not Touch.phone and not FullGame.sold_here():
@@ -178,49 +186,78 @@ static func review_rects() -> Dictionary:
 	return {"box": box, "field": Rect2(box.position.x + 8.0, row, ok.position.x - box.position.x - 16.0, bh), "ok": ok, "cancel": cancel}
 
 
-## The title's buttons under the box of controls: side by side with large text, else two to a row with the last one centred when it is alone.
+## `n` of the title's buttons under the box of controls, all as wide as each other: side by side with large text, else two to a row
+## with the last one centred when it is alone.
 static func button_rects(box: Rect2, n: int) -> Array:
-	var rects: Array = []
 	if Ui.scale > 1:
-		var bw := minf(200.0, (Ui.W - 40.0 - (n - 1) * 10.0) / n)
-		var x0 := (Ui.W - n * bw - (n - 1) * 10.0) / 2.0
 		var y := box.end.y + 6.0
-		for i in n:
-			rects.append(Rect2(x0 + i * (bw + 10.0), y, bw, clampf(Ui.H - 2.0 - y, 22.0, 30.0)))
-	else:
-		for i in n:
-			var alone: bool = i == n - 1 and i % 2 == 0
-			var x := Ui.W / 2 - 85.0 if alone else Ui.W / 2 - 175.0 + (i % 2) * 180.0
-			rects.append(Rect2(x, box.end.y + 10.0 + (i / 2) * 30.0, 170.0, 24.0))
+		var widths: Array = range(n).map(func(_i: int) -> float: return minf(200.0, _row_room(n) / n))
+		return _place(widths, y, clampf(Ui.H - 2.0 - y, 22.0, 30.0))
+	var rects: Array = []
+	for i in n:
+		var alone: bool = i == n - 1 and i % 2 == 0
+		var x := Ui.W / 2 - 85.0 if alone else Ui.W / 2 - 175.0 + (i % 2) * 180.0
+		rects.append(Rect2(x, box.end.y + 10.0 + (i / 2) * 30.0, 170.0, 24.0))
 	return rects
 
 
-## The title's buttons when the last is a phone's unlock, whose price makes its label long: with normal text it takes a row of its own
-## across both columns, and with large text each button in the row is as wide as its label needs, with the room left shared out.
-static func unlock_rects(box: Rect2, labels: Array) -> Array:
+## The title's buttons for their labels, where `store` is the id of the last one when it is the demo's wishlist or a phone's unlock.
+## With normal text they go two to a row, and the unlock, whose price makes its label long, takes a row of its own across both columns,
+## as does a wishlist too long for its button. With large text they go side by side, and the wishlist or the unlock takes a row of its
+## own below when the row cannot hold every label at the text size and the screen has room for a second row.
+static func button_layout(box: Rect2, labels: Array, store := "") -> Array:
 	var n := labels.size()
 	if Ui.scale == 1:
+		if store == "" or (store == "wishlist" and Ui.width_at(labels[-1], Ui.px) <= 170.0 - 12.0):
+			return button_rects(box, n)
 		var rects := button_rects(box, n - 1)
 		rects.append(Rect2(Ui.W / 2 - 175.0, rects[-1].end.y + 6.0, 350.0, 24.0))
 		return rects
-	var room := Ui.W - 40.0 - (n - 1) * 10.0
-	var needs: Array = labels.map(func(s: String) -> float: return Ui.width_at(s, Ui.px) + 14.0)
+	var y := box.end.y + 6.0
+	if store != "" and n > 1 and _sum(_needs(labels)) > _row_room(n) and y + 2.0 * LOW_ROW + ROW_GAP <= Ui.H - 2.0:
+		var h := minf(30.0, floorf((Ui.H - 2.0 - y - ROW_GAP) / 2.0))
+		return _row(labels.slice(0, n - 1), y, h) + _row(labels.slice(n - 1), y + h + ROW_GAP, h)
+	return _row(labels, y, clampf(Ui.H - 2.0 - y, LOW_ROW, 30.0))
+
+
+## A row of the title's buttons with large text: as wide as each other while every label fits so, else each as wide as its label needs
+## with the room left shared out, the labels stepping down to the smaller size until the row fits, the last first and then the widest,
+## as each does when drawn.
+static func _row(labels: Array, y: float, h: float) -> Array:
+	var n := labels.size()
+	var room := _row_room(n)
+	var needs := _needs(labels)
+	var even := minf(200.0, room / n)
+	if needs.all(func(w: float) -> bool: return w <= even):
+		return _place(needs.map(func(_w: float) -> float: return even), y, h)
 	var order: Array = range(n - 1)
 	order.sort_custom(func(a: int, z: int) -> bool: return needs[a] > needs[z])
-	# Labels step down to the smaller size until the row fits, the unlock first and then the widest, as each does when drawn.
 	for k: int in [n - 1] + order:
 		if _sum(needs) <= room:
 			break
 		needs[k] = Ui.width_at(labels[k], Ui.small_px()) + 14.0
 	var total := _sum(needs)
-	var widths: Array = needs.map(func(w: float) -> float: return floorf(w * room / total if total > room else w + (room - total) / n))
-	var x := (Ui.W - _sum(widths) - (n - 1) * 10.0) / 2.0
-	var y := box.end.y + 6.0
+	return _place(needs.map(func(w: float) -> float: return floorf(w * room / total if total > room else w + (room - total) / n)), y, h)
+
+
+## Buttons of these widths side by side in the middle of the screen at `y`.
+static func _place(widths: Array, y: float, h: float) -> Array:
+	var x := (Ui.W - _sum(widths) - (widths.size() - 1) * 10.0) / 2.0
 	var rects: Array = []
 	for w: float in widths:
-		rects.append(Rect2(roundf(x), y, w, clampf(Ui.H - 2.0 - y, 22.0, 30.0)))
+		rects.append(Rect2(roundf(x), y, w, h))
 		x += w + 10.0
 	return rects
+
+
+## The width `n` buttons side by side share with large text, less the gaps between them.
+static func _row_room(n: int) -> float:
+	return Ui.W - 40.0 - (n - 1) * 10.0
+
+
+## The width each label needs of a button at the text size.
+static func _needs(labels: Array) -> Array:
+	return labels.map(func(s: String) -> float: return Ui.width_at(s, Ui.px) + 14.0)
 
 
 static func _sum(values: Array) -> float:
@@ -370,7 +407,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	var box: Rect2 = g.box
 	var ids := buttons(main.balance)
 	var labels: Array = ids.map(func(b: Array) -> String: return str(b[1]).to_upper())
-	var rects := unlock_rects(box, labels) if ids[-1][0] == "unlock" else button_rects(box, ids.size())
+	var rects := button_layout(box, labels, ids[-1][0] if ids[-1][0] in ["unlock", "wishlist"] else "")
 	_buttons_end = rects[-1].end.y
 	var t := _animate()
 	_clouds(c, t)

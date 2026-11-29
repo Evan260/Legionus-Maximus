@@ -65,6 +65,21 @@
       "ko": "기병 지휘관",
       "zh_CN": "骑兵长官",
       "zh_TW": "騎兵長官"
+    },
+    "Slow Sunday Games": {
+      "fr": "Slow Sunday Games",
+      "de": "Slow Sunday Games",
+      "es": "Slow Sunday Games",
+      "it": "Slow Sunday Games",
+      "pt_BR": "Slow Sunday Games",
+      "pl": "Slow Sunday Games",
+      "tr": "Slow Sunday Games",
+      "ru": "Slow Sunday Games",
+      "uk": "Slow Sunday Games",
+      "ja": "Slow Sunday Games",
+      "ko": "Slow Sunday Games",
+      "zh_CN": "Slow Sunday Games",
+      "zh_TW": "Slow Sunday Games"
     }
   },
   "fixes": {
@@ -5551,6 +5566,49 @@
       "ko": "이번 원정은 여기서 끝납니다",
       "zh_CN": "这次远征到此结束",
       "zh_TW": "這次遠征就此結束"
+    },
+    "More games": {
+      "en": "More games",
+      "fr": "Plus de jeux",
+      "es": "Más juegos",
+      "ja": "ほかのゲーム"
+    },
+    "More from Slow Sunday Games": {
+      "en": "More from Slow Sunday Games",
+      "fr": "D'autres jeux de Slow Sunday Games",
+      "pl": "Więcej gier od Slow Sunday Games",
+      "ja": "Slow Sunday Gamesのほかのゲーム",
+      "ko": "Slow Sunday Games의 다른 게임",
+      "zh_CN": "Slow Sunday Games 的更多游戏",
+      "zh_TW": "Slow Sunday Games 的更多遊戲"
+    },
+    "Restore a ruined Roman farm into a grand estate.": {
+      "en": "Restore a ruined Roman farm into a grand estate.",
+      "fr": "Restaurez une ferme romaine en ruine pour en faire un grand domaine.",
+      "de": "Verwandle einen verfallenen römischen Bauernhof in ein prächtiges Anwesen.",
+      "es": "Restaura una granja romana en ruinas hasta convertirla en una gran finca.",
+      "it": "Restaura una fattoria romana in rovina fino a farne una grande tenuta.",
+      "pt_BR": "Restaure uma fazenda romana em ruínas até transformá-la em uma grande propriedade.",
+      "pl": "Odbuduj zrujnowane rzymskie gospodarstwo i zamień je we wspaniałą posiadłość.",
+      "ru": "Восстановите разрушенную римскую ферму и превратите её в величественное поместье.",
+      "uk": "Відновіть зруйновану римську ферму й перетворіть її на розкішний маєток.",
+      "ja": "廃墟となったローマの農場を壮大な荘園へとよみがえらせよう。",
+      "ko": "폐허가 된 로마 농장을 웅장한 영지로 복원하세요."
+    },
+    "Fish the Bay of Naples in AD 72.": {
+      "en": "Fish the Bay of Naples in AD 72.",
+      "fr": "Pêchez dans la baie de Naples en 72 apr. J.-C.",
+      "pt_BR": "Pesque na Baía de Nápoles no ano 72 d.C.",
+      "pl": "Łów ryby w Zatoce Neapolitańskiej w 72 roku n.e.",
+      "tr": "MS 72'de Napoli Körfezi'nde balık tutun.",
+      "ja": "紀元72年のナポリ湾で釣りをしよう。",
+      "zh_CN": "在公元72年的那不勒斯湾钓鱼。",
+      "zh_TW": "在西元72年的那不勒斯灣釣魚。"
+    },
+    "Design Roman mosaic floors and lay every stone yourself.": {
+      "en": "Design Roman mosaic floors and lay every stone yourself.",
+      "pl": "Projektuj rzymskie mozaikowe posadzki i układaj każdy kamień samodzielnie.",
+      "ru": "Создавайте римские мозаичные полы и укладывайте каждый камень сами."
     }
   }
 }

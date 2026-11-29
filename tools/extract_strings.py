@@ -4,6 +4,8 @@ The scripts wrap their words in tr("...") or TranslationServer.translate("...");
 own tables (the camp's boards, the map's modes, the settings' toggles, the controls' actions) are read from those tables.
 The names, texts and histories in game/data/content.json get a key built from the entry, such as
 "content.recruits.legionary.name", so a translation does not depend on the English wording.
+The pitches of the Slow Sunday games in game/data/more_games.json are their own keys, as the More games panel looks them up
+with tr(pitch); every game's pitch is kept, the game's own too, so the sheet stays whole when the list changes.
 Existing translations are kept, new strings are added with the English filled in, and rows for text the game no longer
 has are dropped.
 Usage: python tools/extract_strings.py
@@ -78,6 +80,12 @@ def from_content():
     return out
 
 
+def from_more_games():
+    """Every game's pitch in more_games.json."""
+    data = json.loads((ROOT / "data" / "more_games.json").read_text(encoding="utf-8"))
+    return [game["pitch"] for game in data["games"]]
+
+
 def from_presence():
     """The English tokens of tools/steam/rich_presence.vdf as {"presence.Status_Camp": English}; write_presence.py writes the other languages back.
 
@@ -98,7 +106,7 @@ def main():
             languages = header[1:]
             for r in reader:
                 rows[r[0]] = r[1:]
-    wanted = {s: s for s in from_calls() + from_tables() + EXTRA}
+    wanted = {s: s for s in from_calls() + from_tables() + EXTRA + from_more_games()}
     wanted.update(from_content())
     wanted.update(from_presence())
     old = rows

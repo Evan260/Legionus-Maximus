@@ -3323,6 +3323,9 @@ class FakeMenuMain:
 	func open_saves() -> void:
 		state = "saves"
 
+	func open_more_games() -> void:
+		state = "more_games"
+
 
 ## Points the real Profile at the test folder for a test of the title or the load list, returning what to put back.
 func _borrow_profile() -> Dictionary:
@@ -3420,6 +3423,112 @@ func test_the_title_offers_continue_new_game_and_load(b: Dictionary) -> void:
 	check(m.state == "saves", "Load opens the load list")
 	m.free()
 	_return_profile(kept)
+
+
+func test_the_title_offers_more_games_only_while_another_game_is_on_this_store(b: Dictionary) -> void:
+	var kept := _borrow_profile()
+	var ids := func(more: Array) -> Array: return TitleScreen.buttons(b, more).map(func(x: Array) -> String: return x[0])
+	check(ids.call([]) == ["new", "settings"], "with no other game on this store there is no More games (%s)" % str(ids.call([])))
+	var others := MoreGames.others(MoreGamesScreen.SELF, "google_play")
+	check(ids.call(others) == ["new", "settings", "more_games"], "with others it comes after the settings (%s)" % str(ids.call(others)))
+	var unreleased := [{"id": "farmus", "google_play": "", "app_store": "", "steam": 0}]
+	check(MoreGames.others(MoreGamesScreen.SELF, "steam", unreleased).is_empty(), "a game with no Steam app id yet leaves the button hidden on Steam")
+	var m := FakeMenuMain.new()
+	m.state = "title"
+	TitleScreen.new(m).activate("more_games")
+	check(m.state == "more_games", "More games opens its panel")
+	m.free()
+	_return_profile(kept)
+
+
+func test_the_more_games_panel_has_a_card_for_each_other_game(b: Dictionary) -> void:
+	var before := Ui.scale
+	var all: Array = MoreGames.load_games().map(func(g: Dictionary) -> String: return str(g.id))
+	check(MoreGamesScreen.SELF in all and all.size() == 4, "the shared list holds the four games, this one under its own id (%s)" % [all])
+	var games := MoreGames.others(MoreGamesScreen.SELF, "google_play")
+	var ids: Array = games.map(func(g: Dictionary) -> String: return str(g.id))
+	check(ids.size() == 3 and not MoreGamesScreen.SELF in ids, "the panel lists the other three and leaves this game out (%s)" % [ids])
+	for scale in [1, 2]:
+		Ui.set_text_size(scale, b)
+		for phone in [false, true]:
+			Touch.phone = phone
+			var l := MoreGamesScreen.layout(Ui.frame_rect(), games)
+			var cards: Array = l.cards
+			check(cards.size() == games.size(), "one card per game (x%d, phone %s)" % [scale, phone])
+			check(cards.all(func(r: Rect2) -> bool: return r.size == cards[0].size and r.position.y == cards[0].position.y), "the cards are one size, side by side (x%d, phone %s)" % [scale, phone])
+			check(cards[1].position.x - cards[0].end.x == cards[2].position.x - cards[1].end.x, "with even gaps (x%d, phone %s)" % [scale, phone])
+			check(is_equal_approx(fmod(256.0, float(l.icon)), 0.0), "the icon is a whole fraction of its picture, %d px (x%d, phone %s)" % [l.icon, scale, phone])
+			# Keys and a gamepad walk the cards as they walk any row of buttons.
+			var ui := Ui.new()
+			ui.begin()
+			for i in games.size():
+				ui.register(cards[i], MoreGamesScreen.card_id(games[i]))
+			ui.end()
+			ui.move(Vector2.RIGHT)
+			ui.move(Vector2.RIGHT)
+			check(ui.focus == MoreGamesScreen.card_id(games[2]), "the right key walks along the cards (x%d, phone %s)" % [scale, phone])
+	Touch.phone = false
+	Ui.set_text_size(before, b)
+
+
+func test_more_games_cards_are_at_least_a_fingertip_on_every_phone(b: Dictionary) -> void:
+	var before := Ui.scale
+	var before_view := Ui.view
+	var games := MoreGames.others(MoreGamesScreen.SELF, "google_play")
+	var small := []
+	Touch.phone = true
+	for scale in [1, 2]:
+		Ui.set_text_size(scale, b)
+		for screen in _phone_screens():
+			Ui.fit_view(screen.view)
+			for card: Rect2 in MoreGamesScreen.layout(Ui.frame_rect(), games).cards:
+				if card.size.x < screen.tip or card.size.y < screen.tip:
+					small.append("x%d %s: %s against a fingertip of %d" % [scale, screen.name, card.size, screen.tip])
+	Touch.phone = false
+	Ui.fit_view(before_view)
+	Ui.set_text_size(before, b)
+	check(small.is_empty(), "every card is at least a fingertip each way (%s)" % [small])
+
+
+func test_a_crowded_title_row_with_large_text_keeps_its_text_size(b: Dictionary) -> void:
+	var before := Ui.scale
+	var was := Game.demo_forced
+	Ui.set_text_size(2, b)
+	# The demo's goal takes one line, as on a phone that has not bought the full game, which leaves room for a second row.
+	Game.demo_forced = true
+	for phone in [false, true]:
+		Touch.phone = phone
+		var box: Rect2 = TitleScreen.grid(b).box
+		for store in ["unlock", "wishlist"]:
+			var labels := _title_labels(store)
+			var rects := TitleScreen.button_layout(box, labels, store)
+			check(rects[-1].position.y > rects[0].end.y and rects[-1].end.y <= Ui.H - 2.0, "the %s takes a row of its own below the others, on the screen (phone %s)" % [store, phone])
+			for k in labels.size():
+				check(Ui.width_at(labels[k], Ui.px) <= rects[k].size.x - 12.0, "%s keeps the text size beside the %s (phone %s)" % [labels[k], store, phone])
+	Game.demo_forced = was
+	for phone in [false, true]:
+		Touch.phone = phone
+		var labels := _title_labels("unlock").slice(0, 5)
+		var rects := TitleScreen.button_layout(TitleScreen.grid(b).box, labels)
+		check(rects.all(func(r: Rect2) -> bool: return r.position.y == rects[0].position.y), "five buttons stay in one row (phone %s)" % phone)
+		for k in labels.size():
+			check(Ui.width_at(labels[k], Ui.px) <= rects[k].size.x - 12.0, "%s keeps the text size in a row of five (phone %s)" % [labels[k], phone])
+	Touch.phone = false
+	Ui.set_text_size(before, b)
+
+
+func test_a_more_games_card_opens_the_game_on_this_store(_b: Dictionary) -> void:
+	var farmus := {"id": "farmus", "google_play": "com.slowsunday.farmusmaximus", "app_store": "6840202491", "steam": 1234}
+	check(MoreGames.url_for(farmus, "google_play") == "https://play.google.com/store/apps/details?id=com.slowsunday.farmusmaximus", "Google Play links the game's package")
+	check(MoreGames.url_for(farmus, "app_store") == "https://apps.apple.com/app/id6840202491", "the App Store links its Apple id")
+	check(MoreGames.url_for(farmus, "steam") == "https://store.steampowered.com/app/1234/", "Steam links its store page")
+	var blank := {"id": "farmus", "google_play": "", "app_store": "", "steam": 0}
+	check(["google_play", "app_store", "steam"].all(func(on: String) -> bool: return MoreGames.url_for(blank, on) == ""), "a game not yet on a store has no link there")
+	var on_steam: Dictionary = MoreGames.others(MoreGamesScreen.SELF, "steam", [farmus])[0]
+	check(MoreGamesScreen.page_of(on_steam, "steam", true) == "steam://store/1234", "with Steam running a card opens the page inside Steam")
+	check(MoreGamesScreen.page_of(on_steam, "steam", false) == "https://store.steampowered.com/app/1234/", "and without it the page in the browser")
+	var on_play: Dictionary = MoreGames.others(MoreGamesScreen.SELF, "google_play", [farmus])[0]
+	check(MoreGamesScreen.page_of(on_play, "google_play", true) == on_play.url, "a phone opens the store's link, which it hands to the store app")
 
 
 func _key_press(code: Key, ch: String) -> InputEventKey:
@@ -4731,6 +4840,7 @@ func _cuts_in(loc: String, scale: int, c: Content, sim: Sim, cuts: Array) -> voi
 	_unlock_cuts(cuts, loc, scale, sim.b)
 	Touch.phone = false
 	_unlock_cuts(cuts, loc, scale, sim.b)
+	_more_games_cuts(cuts, loc, scale)
 	Touch.phone = was_phone
 	_fit(cuts, loc, scale, "summary unlock button", SummaryScreen.store_label("unlock"), SummaryScreen.store_width("unlock") - 12.0)
 	_fit(cuts, loc, scale, "restore button", tr_.call("Restore purchase"), 428.0)
@@ -4953,19 +5063,42 @@ func test_a_word_too_long_for_a_line_is_broken(b: Dictionary) -> void:
 	Lang.apply(before, false)
 
 
-## The most buttons the title shows: Continue, New game, Load, Settings and the demo's Wishlist.
-const TITLE_MOST_BUTTONS := 5
+## The most buttons the title shows: Continue, New game, Load, Settings, More games and the demo's Wishlist or a phone's unlock.
+const TITLE_MOST_BUTTONS := 6
 
 
-## The title's buttons with a phone's unlock last: every label on its button, and the last button on the screen.
+## The title's labels when it shows the most buttons, ending in the demo's wishlist or, for "unlock", a phone's unlock.
+static func _title_labels(store: String) -> Array:
+	var labels: Array = ["Continue", "New game", "Load", "Settings", "More games"].map(func(s: String) -> String: return TranslationServer.translate(s).to_upper())
+	labels.append(Ui.unlock_label().to_upper() if store == "unlock" else TranslationServer.translate("Wishlist on Steam").to_upper())
+	return labels
+
+
+## The title's buttons with the demo's wishlist or a phone's unlock last: every label on its button, and the last button on the screen.
 func _unlock_cuts(cuts: Array, loc: String, scale: int, b: Dictionary) -> void:
-	var labels: Array = ["Continue", "New game", "Load", "Settings"].map(func(s: String) -> String: return TranslationServer.translate(s).to_upper())
-	labels.append(Ui.unlock_label().to_upper())
-	var rects := TitleScreen.unlock_rects(TitleScreen.grid(b).box, labels)
-	for k in labels.size():
-		_fit(cuts, loc, scale, "title button beside the unlock", labels[k], rects[k].size.x - 12.0)
-	if rects[-1].end.y > Ui.H - 2.0:
-		cuts.append("%s x%d the unlock ends at %d, off the screen" % [loc, scale, rects[-1].end.y])
+	for store in ["unlock", "wishlist"]:
+		var labels := _title_labels(store)
+		var rects := TitleScreen.button_layout(TitleScreen.grid(b).box, labels, store)
+		for k in labels.size():
+			_fit(cuts, loc, scale, "title button beside the " + store, labels[k], rects[k].size.x - 12.0)
+		if rects[-1].end.y > Ui.H - 2.0:
+			cuts.append("%s x%d the %s ends at %d, off the screen" % [loc, scale, store, rects[-1].end.y])
+
+
+## The More games panel on a computer and on a phone: its heading beside the back button, and every card inside the frame.
+func _more_games_cuts(cuts: Array, loc: String, scale: int) -> void:
+	var games := MoreGames.others(MoreGamesScreen.SELF, "google_play")
+	var heading := TranslationServer.translate("More from Slow Sunday Games").to_upper()
+	if Ui.width_at(heading, Ui.px) > 540.0:
+		cuts.append("%s x%d more games heading: '%s' needs %d of 540" % [loc, scale, heading, Ui.width_at(heading, Ui.px)])
+	var was := Touch.phone
+	for phone in [false, true]:
+		Touch.phone = phone
+		var r := Ui.frame_rect()
+		for card: Rect2 in MoreGamesScreen.layout(r, games).cards:
+			if not r.grow(-4.0).encloses(card):
+				cuts.append("%s x%d phone %s: a more games card at %s leaves the frame %s" % [loc, scale, phone, card, r])
+	Touch.phone = was
 
 
 ## The title's controls: every label in its cell, the goal in its two lines, and the box above the buttons.
@@ -5047,8 +5180,6 @@ func test_the_titles_version_stays_clear_of_the_corners_and_the_buttons(b: Dicti
 	var before_view := Ui.view
 	var kept := [Touch.phone, Touch.inset_tl, Touch.inset_br]
 	check(TitleScreen.version_text() == "v" + str(ProjectSettings.get_setting("application/config/version")), "the title writes the game's version (%s)" % TitleScreen.version_text())
-	var labels: Array = ["Continue", "New game", "Load", "Settings"].map(func(s: String) -> String: return TranslationServer.translate(s).to_upper())
-	labels.append(Ui.unlock_label().to_upper())
 	var problems := []
 	for scale in [1, 2]:
 		Ui.set_text_size(scale, b)
@@ -5062,7 +5193,9 @@ func test_the_titles_version_stays_clear_of_the_corners_and_the_buttons(b: Dicti
 			var layouts: Array = []
 			for n in range(2, TITLE_MOST_BUTTONS + 1):
 				layouts.append(TitleScreen.button_rects(g.box, n))
-				layouts.append(TitleScreen.unlock_rects(g.box, labels.slice(labels.size() - n)))
+				for store in ["unlock", "wishlist"]:
+					var labels := _title_labels(store)
+					layouts.append(TitleScreen.button_layout(g.box, labels.slice(labels.size() - n), store))
 			var corner: Rect2 = TitleScreen.version_rect([])
 			if corner.end.x < safe.end.x - 6.0 or corner.end.y < safe.end.y - 4.0:
 				problems.append("x%d %s: with no button near, the version at %s is not in the bottom right of %s" % [scale, screen.name, corner, safe])
@@ -13756,7 +13889,7 @@ func test_touch_back_gesture_steps_back_one_place(_b: Dictionary) -> void:
 	check(Touch.back_step("pause", false) == "back", "on the pause screen it goes back to the run")
 	check(Touch.back_step("pray", false) == "not_now", "the gods' choice closes for now")
 	check(Touch.back_step("choose", false) == "none", "a level-up waits for its choice")
-	for st in ["camp", "quartermaster", "tablinum", "map", "commanders", "settings", "saves", "over"]:
+	for st in ["camp", "quartermaster", "tablinum", "map", "commanders", "settings", "saves", "more_games", "over"]:
 		check(Touch.back_step(st, false) == "back", "%s steps back one place" % st)
 	check(Touch.back_step("over", true) == "skip", "the victory reveal skips to the summary")
 	check(Touch.back_step("title", false) == "background", "on the title it puts the game away")

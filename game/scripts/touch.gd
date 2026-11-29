@@ -178,7 +178,7 @@ static func back_step(state: String, revealing: bool) -> String:
 			return "background"
 		"over":
 			return "skip" if revealing else "back"
-		"camp", "quartermaster", "tablinum", "map", "commanders", "settings", "saves", "pause":
+		"camp", "quartermaster", "tablinum", "map", "commanders", "settings", "saves", "more_games", "pause":
 			return "back"
 	return "none"
 

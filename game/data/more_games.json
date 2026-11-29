@@ -1,0 +1,41 @@
+{
+	"_about": "The four Slow Sunday games, for the More games panel on the title screen. The same file is in every game, and each game leaves itself out. A blank store link, or a Steam app id of 0, hides that game on that store until it is out there.",
+	"games": [
+		{
+			"id": "farmus",
+			"name": "Farmus Maximus",
+			"pitch": "Restore a ruined Roman farm into a grand estate.",
+			"icon": "res://assets/more_games/farmus.png",
+			"google_play": "com.slowsunday.farmusmaximus",
+			"app_store": "6840202491",
+			"steam": 0
+		},
+		{
+			"id": "fishus",
+			"name": "Fishus Maximus",
+			"pitch": "Fish the Bay of Naples in AD 72.",
+			"icon": "res://assets/more_games/fishus.png",
+			"google_play": "com.slowsunday.fishusmaximus",
+			"app_store": "6840202811",
+			"steam": 0
+		},
+		{
+			"id": "mosaicus",
+			"name": "Mosaicus Maximus",
+			"pitch": "Design Roman mosaic floors and lay every stone yourself.",
+			"icon": "res://assets/more_games/mosaicus.png",
+			"google_play": "com.slowsunday.mosaicusmaximus",
+			"app_store": "6840202871",
+			"steam": 0
+		},
+		{
+			"id": "legionus",
+			"name": "Legionus Maximus",
+			"pitch": "Steer a Roman legion through barbarian hordes.",
+			"icon": "res://assets/more_games/legionus.png",
+			"google_play": "com.slowsunday.legionusmaximus",
+			"app_store": "6840203028",
+			"steam": 0
+		}
+	]
+}
