@@ -14587,6 +14587,13 @@ func test_the_game_keeps_only_a_hash_of_its_reviewer_code(_b: Dictionary) -> voi
 			package = str(presets.get_value(section + ".options", "package/unique_name", ""))
 	check(package != "" and FullGame.package_name == package, "hashed after the package name Google Play knows (%s, %s)" % [FullGame.package_name, package])
 
+func test_android_lets_a_new_phone_carry_the_save_over(_b: Dictionary) -> void:
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	for section in presets.get_sections():
+		if presets.get_value(section, "platform", "") == "Android":
+			check(presets.get_value(section + ".options", "user_data_backup/allow", false) == true, "%s lets Android back up the save, so a new phone or a reinstall picks up where the player left off" % presets.get_value(section, "name"))
+
 
 func test_the_reviewer_code_opens_the_full_game_and_is_kept(b: Dictionary) -> void:
 	var kept := _borrow_profile()
