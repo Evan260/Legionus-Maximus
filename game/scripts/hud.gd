@@ -280,8 +280,8 @@ func _laurel(c: Vector2) -> void:
 func _scene() -> void:
 	var sim: Sim = main.sim
 	if main.screens.has(main.state):
-		# The summary's frame covers the middle of the top bar but not its ends, so only the pause screen keeps it.
-		if main.state == "pause":
+		# The summary's frame covers the middle of the top bar but not its ends, so only the pause screen and the offer keep it.
+		if main.state in ["pause", "offer"]:
 			_top_bar(sim)
 		ui.begin()
 		draw_set_transform(Ui.offset)

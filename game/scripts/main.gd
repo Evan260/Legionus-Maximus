@@ -156,7 +156,8 @@ func _ready() -> void:
 		Input.emulate_touch_from_mouse = Touch.preview
 	screens = {"camp": CampScreen.new(self), "quartermaster": QuartermasterScreen.new(self), "tablinum": TablinumScreen.new(self),
 		"map": MapScreen.new(self), "commanders": CommandersScreen.new(self), "title": TitleScreen.new(self), "pause": PauseScreen.new(self),
-		"settings": SettingsScreen.new(self), "over": SummaryScreen.new(self), "saves": SavesScreen.new(self), "more_games": MoreGamesScreen.new(self)}
+		"settings": SettingsScreen.new(self), "over": SummaryScreen.new(self), "saves": SavesScreen.new(self), "more_games": MoreGamesScreen.new(self),
+		"offer": OfferScreen.new(self)}
 	if args.has("text-size"):
 		Profile.settings.text_size = int(args["text-size"])
 	apply_settings()
@@ -181,7 +182,7 @@ func _ready() -> void:
 		_start()
 		if args.has("skip"):
 			var target := float(args.skip)
-			while sim.time < target and not sim.over:
+			while sim.time < target and not sim.over and not sim.waiting_to_unlock():
 				sim.update(1.0 / 30.0, Vector2(cos(sim.time * 0.3), sin(sim.time * 0.3)), false)
 				while sim.pending_levels > 0:
 					Upgrades.apply(sim, Upgrades.offers(sim)[0])
@@ -565,6 +566,9 @@ func use_profile() -> void:
 func _store_changed() -> void:
 	if sim != null and not sim.over:
 		sim.demo_seconds = Game.run_cap(balance)
+		if state == "offer" and not sim.waiting_to_unlock():
+			state = "play"
+			ui.focus = ""
 	var offered := Game.commanders(content, balance)
 	if not Game.province_allowed(run_setup.province, balance) or not run_setup.commander in offered or not Profile.commander_unlocked(run_setup.commander):
 		run_setup = RUN_SETUP.duplicate()
@@ -615,6 +619,7 @@ func _run_options() -> Dictionary:
 	var options: Dictionary = run_setup.duplicate()
 	options.profile_bonuses = Profile.bonuses()
 	options.demo_seconds = Game.run_cap(balance)
+	options.demo_offer = FullGame.locked()
 	options.objectives_near = args.has("objectives-near")
 	if args.has("seed"):
 		options.seed = int(args.seed)
@@ -691,7 +696,7 @@ func _process(dt: float) -> void:
 		apply_settings()
 		Profile.save_settings()
 	match state:
-		"title", "camp", "quartermaster", "tablinum", "map", "commanders", "pause", "settings", "over", "saves", "more_games":
+		"title", "camp", "quartermaster", "tablinum", "map", "commanders", "pause", "settings", "over", "saves", "more_games", "offer":
 			_screen_input(dt)
 		"play":
 			if Input.is_action_just_pressed("pause") or _pad("pause"):
@@ -738,15 +743,10 @@ func _process(dt: float) -> void:
 			var steps := Game.steps_for(step)
 			for k in steps:
 				sim.update(step / steps, move, testudo)
-				if sim.over or sim.pending_levels > 0 or sim.free_choices > 0 or not sim.supplies.is_empty():
+				if sim.over or sim.waiting_to_unlock() or sim.pending_levels > 0 or sim.free_choices > 0 or not sim.supplies.is_empty():
 					break
 			Audio.drain(sim)
-			if sim.over:
-				_finish_run()
-			elif not sim.supplies.is_empty() and sim.triumph_left <= 0.0:
-				_open_supplies()
-			elif (sim.pending_levels > 0 or sim.free_choices > 0) and sim.triumph_left <= 0.0:
-				_open_choices()
+			_after_steps()
 		"pray":
 			if args.has("autoplay") and clock - opened_at > 0.5 and args.get("god", "") != "choose":
 				_call_god(0)
@@ -785,6 +785,25 @@ func _process(dt: float) -> void:
 			elif Input.is_action_just_pressed("confirm"):
 				if Game.confirm_allowed(state, opened_at, clock, balance):
 					_take_supply(selected)
+
+
+## What a frame of the run leads to: its end, the offer of the full game at the demo's limit, a supply cart's choice or a level-up.
+func _after_steps() -> void:
+	if sim.over:
+		_finish_run()
+	elif sim.waiting_to_unlock():
+		_offer_full_game()
+	elif not sim.supplies.is_empty() and sim.triumph_left <= 0.0:
+		_open_supplies()
+	elif (sim.pending_levels > 0 or sim.free_choices > 0) and sim.triumph_left <= 0.0:
+		_open_choices()
+
+
+## Holds the run at the demo's limit and offers the full game, so a player who buys it keeps this legion and marches on.
+func _offer_full_game() -> void:
+	state = "offer"
+	opened_at = clock
+	ui.focus = "unlock"
 
 
 ## Whether a touch button was pressed this frame.
@@ -940,6 +959,8 @@ func _back() -> void:
 		"more_games":
 			state = "title"
 			ui.focus = "more_games"
+		"offer":
+			pass
 		_:
 			_enter_camp(state)
 

@@ -87,7 +87,7 @@ static func goal_text(balance: Dictionary) -> String:
 
 ## Whether the run counts as under way: on the field, at a choice, paused, or in the settings opened from the pause.
 static func in_run(state: String, settings_from: String) -> bool:
-	return state in ["play", "choose", "pray", "supply", "pause"] or (state == "settings" and settings_from == "pause")
+	return state in ["play", "choose", "pray", "supply", "pause", "offer"] or (state == "settings" and settings_from == "pause")
 
 
 ## Losing the window's focus while playing pauses the run, but not an autoplay left to run for a look.

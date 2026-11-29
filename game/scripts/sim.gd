@@ -33,6 +33,8 @@ var victory := false
 ## The demo's time limit in seconds (0 for none), and whether the run ended by reaching it.
 var demo_seconds := 0.0
 var demo_over := false
+## Whether reaching the limit waits for the player to buy the full game, as on a phone that sells it, rather than ending the run.
+var demo_offer := false
 var ranks := {}
 
 var legion: Legion
@@ -198,6 +200,7 @@ func _init(balance: Dictionary, game_content: Content, options := {}) -> void:
 	decimatio = options.get("decimatio", false)
 	ravine_tip = options.get("ravine_tip", true)
 	demo_seconds = float(options.get("demo_seconds", 0.0))
+	demo_offer = bool(options.get("demo_offer", false))
 	bonuses = options.get("profile_bonuses", {})
 	b = balance
 	content = game_content
@@ -411,7 +414,7 @@ func pickup_radius() -> float:
 
 
 func update(dt: float, move: Vector2, testudo_pressed: bool) -> void:
-	if over:
+	if over or waiting_to_unlock():
 		return
 	if triumph_left > 0.0:
 		_triumph(dt)
@@ -458,10 +461,20 @@ func update(dt: float, move: Vector2, testudo_pressed: bool) -> void:
 		over = true
 		# A run already won, or a chieftain already slain in an endless run, keeps the win.
 		victory = victory or endless_since >= 0.0
-	elif not over and demo_seconds > 0.0 and time >= demo_seconds:
-		over = true
-		victory = true
-		demo_over = true
+	elif not over and not demo_offer and demo_seconds > 0.0 and time >= demo_seconds:
+		end_demo()
+
+
+## Whether the run stands at the demo's limit, waiting for the player to buy the full game or decline it.
+func waiting_to_unlock() -> bool:
+	return demo_offer and not over and demo_seconds > 0.0 and time >= demo_seconds
+
+
+## Ends the run at the demo's limit, which counts as the demo's victory.
+func end_demo() -> void:
+	over = true
+	victory = true
+	demo_over = true
 
 
 ## Reports something rare at once. The list is capped so a reader that never clears it cannot grow it.

@@ -14808,6 +14808,57 @@ func test_buying_in_a_run_or_the_camp_lifts_the_demos_limits_at_once(b: Dictiona
 	_return_profile(kept)
 
 
+func test_a_run_that_can_be_bought_waits_at_the_demos_limit(b: Dictionary) -> void:
+	var s := Sim.new(b, content, {"seed": 31, "demo_seconds": 60.0, "demo_offer": true})
+	s.commander.hp = 1.0e9
+	s.commander.max_hp = 1.0e9
+	while s.time < 62.0 and not s.waiting_to_unlock():
+		s.update(0.5, Vector2.ZERO, false)
+		s.pending_levels = 0
+	check(s.waiting_to_unlock() and not s.over, "a phone that sells the full game holds the run at the demo's limit instead of ending it")
+	var at := s.time
+	s.update(0.5, Vector2.ZERO, false)
+	check(s.time == at, "and the run stands still while the offer is open")
+	s.demo_seconds = 0.0
+	s.update(0.5, Vector2.ZERO, false)
+	check(not s.waiting_to_unlock() and not s.over and s.time > at, "once bought, the same run marches on past the limit")
+	var declined := Sim.new(b, content, {"seed": 31, "demo_seconds": 60.0, "demo_offer": true})
+	declined.time = 61.0
+	declined.end_demo()
+	check(declined.over and declined.victory and declined.demo_over, "declining ends the run as the demo's victory, as before")
+
+
+func test_buying_at_the_demos_limit_keeps_the_same_run_going(b: Dictionary) -> void:
+	var kept := _borrow_profile()
+	Profile.new_game()
+	var store := _shop()
+	var m := _bare_main(b)
+	m.screens = {"offer": OfferScreen.new(m), "over": SummaryScreen.new(m)}
+	m._load_run_setup()
+	m.sim = Sim.new(b, content, m._run_options())
+	check(m.sim.demo_offer, "a phone that sells the full game offers it at the demo's limit")
+	m.sim.time = float(b.demo.seconds)
+	m.state = "play"
+	m._after_steps()
+	check(m.state == "offer" and not m.sim.over, "reaching the limit opens the offer while the run waits")
+	check(Touch.back_step("offer", false) == "none", "and the back gesture cannot end the run by accident")
+	check(Game.in_run("offer", ""), "the run still counts as under way")
+	store.purchase_finished.emit("full_game", "purchased")
+	m._store_changed()
+	check(m.state == "play" and m.sim.demo_seconds == 0.0 and not m.sim.waiting_to_unlock(), "buying closes the offer and the same run marches on")
+	_shop()
+	m.sim = Sim.new(b, content, m._run_options())
+	m.sim.time = float(b.demo.seconds)
+	m.state = "play"
+	m._after_steps()
+	m.screens.offer.activate("not_now")
+	check(m.state == "over" and m.sim.over and m.sim.victory and m.sim.demo_over, "not now ends the run with its summary, as the demo's victory")
+	_shop_done()
+	check(not m._run_options().get("demo_offer", false), "a build that sells nothing, such as Steam's demo, never offers it")
+	_free_main(m)
+	_return_profile(kept)
+
+
 func test_the_game_keeps_only_a_hash_of_its_reviewer_code(_b: Dictionary) -> void:
 	var hash := str(ProjectSettings.get_setting("slowsunday/review_code_sha256", ""))
 	check(hash.length() == 64 and hash.is_valid_hex_number(), "project.godot holds the SHA-256 of Google Play's reviewer code (%s)" % hash)
