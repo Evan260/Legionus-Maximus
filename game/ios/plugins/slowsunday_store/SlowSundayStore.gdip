@@ -8,7 +8,7 @@ deinitialization="slow_sunday_store_deinit"
 
 [dependencies]
 
-system=["StoreKit.framework", "Foundation.framework", "UIKit.framework"]
+system=["StoreKit.framework", "GameKit.framework", "Foundation.framework", "UIKit.framework"]
 
 # -ObjC keeps the Objective-C categories the Swift half relies on; the Swift runtime itself ships
 # with iOS 12.2 and later, so only its search path is needed.
