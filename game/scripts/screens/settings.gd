@@ -38,7 +38,10 @@ static func rows() -> Array:
 	if not Touch.phone:
 		out.append("music_folder")
 	out.append_array(toggles().map(func(t: Array) -> String: return t[0]))
-	out.append_array(["text_size", "language"])
+	# A phone always draws large text, so only a tablet or a computer chooses the size.
+	if not (Touch.phone and Touch.wants_large):
+		out.append("text_size")
+	out.append("language")
 	if not Touch.phone:
 		out.append("controls")
 	# Google Play and the App Store ask for the privacy policy to be reachable from inside the game.

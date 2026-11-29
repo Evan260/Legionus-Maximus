@@ -14509,6 +14509,21 @@ func test_phones_offer_to_restore_a_purchase_in_the_settings(_b: Dictionary) -> 
 	Touch.phone = phone
 
 
+func test_a_phone_always_draws_large_text(_b: Dictionary) -> void:
+	var phone := Touch.phone
+	var large := Touch.wants_large
+	Touch.phone = true
+	Touch.wants_large = true
+	check(Touch.text_size(1) == 2, "a phone draws large text even when the normal size was chosen")
+	check(not SettingsScreen.rows().has("text_size"), "and offers no text size to choose: %s" % [SettingsScreen.rows()])
+	Touch.wants_large = false
+	check(Touch.text_size(1) == 1 and SettingsScreen.rows().has("text_size"), "a tablet draws the size chosen and keeps the choice")
+	Touch.phone = false
+	check(Touch.text_size(1) == 1 and Touch.text_size(2) == 2 and SettingsScreen.rows().has("text_size"), "and so does a computer")
+	Touch.phone = phone
+	Touch.wants_large = large
+
+
 func test_phones_link_the_privacy_policy_in_the_settings(b: Dictionary) -> void:
 	var phone := Touch.phone
 	Touch.phone = false

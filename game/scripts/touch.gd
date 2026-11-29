@@ -89,9 +89,15 @@ static func fingertip_for(dpi: float, scale: float, mm := FINGERTIP_MM) -> float
 	return mm / 25.4 * dpi / maxf(0.01, scale)
 
 
-## Whether the normal text would be too small to read, so the game starts on large text.
+## Whether the normal text would be too small to read, so the game draws large text.
 static func large_text(dpi: float, scale: float) -> bool:
 	return 25.4 * scale / maxf(1.0, dpi) < LARGE_TEXT_BELOW_MM
+
+
+## The text size drawn: a phone's screen is too small for the normal size, so it always draws large text, while a tablet
+## and a computer draw the size chosen in the settings.
+static func text_size(chosen: int) -> int:
+	return 2 if phone and wants_large else chosen
 
 
 ## The insets from the top-left and bottom-right in game pixels: clear of the camera, and of rounded corners the safe area leaves in.

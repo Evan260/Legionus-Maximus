@@ -501,7 +501,7 @@ func apply_settings() -> void:
 	var want := SettingsScreen.window_change(bool(cfg.fullscreen), DisplayServer.window_get_mode())
 	if want >= 0 and not Touch.phone:
 		DisplayServer.window_set_mode(want)
-	Ui.set_text_size(int(cfg.text_size), balance)
+	Ui.set_text_size(Touch.text_size(int(cfg.text_size)), balance)
 	world.shake_on = cfg.shake
 	for s in [sim, camp_sim]:
 		if s != null:
@@ -667,9 +667,8 @@ func _process(dt: float) -> void:
 	clock += dt
 	if touch_pad != null and not _text_sized and Touch.fingertip > 0.0:
 		_text_sized = true
-		# A phone starts on large text when the normal size would be too small to read, until the player picks a size.
-		if Touch.wants_large and not Profile.settings.has("text_size"):
-			Profile.settings.text_size = 2
+		# Whether a phone needs large text waits for its screen's size, so the text is drawn again once that is known.
+		if Touch.wants_large:
 			apply_settings()
 	Steamworks.blocked = state in Steamworks.HIDING_STATES
 	_steam_update(dt)
