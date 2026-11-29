@@ -14537,7 +14537,7 @@ func test_phones_link_the_privacy_policy_in_the_settings(b: Dictionary) -> void:
 	var opened := []
 	settings.open_url = func(url: String) -> void: opened.append(url)
 	settings.activate("privacy")
-	check(opened == ["https://evan260.github.io/slowsunday/privacy.html"], "which opens the policy's page: %s" % [opened])
+	check(opened == ["https://sites.google.com/view/slowsundaygames/privacy"], "which opens the policy's page: %s" % [opened])
 	m.free()
 	Touch.phone = phone
 

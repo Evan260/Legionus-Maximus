@@ -43,7 +43,7 @@ A new achievement needs an entry in `content.json` of a kind `met()` reads, its 
 
 ## 4. Steam Cloud
 
-Legionus Maximus does not use Steam Cloud, so leave it off in Steamworks. The privacy policy (`https://evan260.github.io/slowsunday/privacy.html`) lists Legionus with achievements, the kills stat and rich presence only, and the kills stat is what carries progress towards the kill achievements to another computer.
+Legionus Maximus does not use Steam Cloud, so leave it off in Steamworks. The privacy policy (`https://sites.google.com/view/slowsundaygames/privacy`) lists Legionus with achievements, the kills stat and rich presence only, and the kills stat is what carries progress towards the kill achievements to another computer.
 
 The game writes everything to its user folder, which the full game and the demo share: `%APPDATA%\Godot\app_userdata\Legionus Maximus` on Windows, `~/Library/Application Support/Godot/app_userdata/Legionus Maximus` on a Mac and `~/.local/share/godot/app_userdata/Legionus Maximus` on Linux. In it are the three slots `save_1.json` to `save_3.json`, each written through `save_N.json.tmp`, with rolling backups `save_N.json.bak1` to `.bak3` and any slot that cannot be read set aside as `save_N.json.unreadable-STAMP`; `settings.json` with its `.tmp` and `.bak`, shared by every slot; `profile.json.migrated`, once an early build's single save has been moved into slot 1; and `music/`, the player's own music.
 
