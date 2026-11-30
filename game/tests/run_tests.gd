@@ -15066,6 +15066,47 @@ func test_the_loading_bar_grows_a_whole_pixel_of_the_art_at_a_time(_b: Dictionar
 	check(bar.filled(1.5, 126) == 126 and bar.filled(-0.5, 126) == 0, "and never spills past either end")
 
 
+func test_godot_shows_the_empty_bar_while_the_engine_starts(_b: Dictionary) -> void:
+	var Boot: GDScript = load("res://scripts/boot.gd")
+	var path: String = ProjectSettings.get_setting("application/boot_splash/image")
+	check(path != Boot.PICTURE.resource_path, "Godot's splash is a copy of the loading picture of its own")
+	if path == Boot.PICTURE.resource_path or not ResourceLoader.exists(path):
+		return
+	var splash: Image = load(path).get_image()
+	var plain: Image = Boot.PICTURE.get_image()
+	check(splash.get_size() == plain.get_size(), "the same size as the loading picture")
+	# The bar the game itself draws, with any art pixel and lift its loading screen gives it.
+	var boot: Node = Boot.new()
+	boot._show_picture()
+	var bar: Control = boot._bar
+	bar.size = plain.get_size()
+	var box: Rect2 = bar.box()
+	var step := int(bar.art_pixel)
+	var outline: Color = bar.OUTLINE
+	var shade: Color = bar.TRACK
+	boot.free()
+	check(splash.get_pixelv(Vector2i(box.position) + Vector2i(step, 0)).is_equal_approx(outline), "with the bar's outline where the game draws it")
+	var mid := Vector2i(box.get_center())
+	var track := plain.get_pixelv(mid).lerp(Color(shade, 1.0), shade.a)
+	var got := splash.get_pixelv(mid)
+	check(absf(got.r - track.r) < 0.01 and absf(got.g - track.g) < 0.01 and absf(got.b - track.b) < 0.01, "and its track darkening the picture as the game's does: %s %s" % [got, track])
+	var around := box.grow(step)
+	var same := true
+	for y in range(0, plain.get_height(), 7):
+		for x in range(0, plain.get_width(), 7):
+			if not around.has_point(Vector2(x, y)) and not splash.get_pixel(x, y).is_equal_approx(plain.get_pixel(x, y)):
+				same = false
+	check(same, "and the art everywhere else just as it is")
+
+
+func test_the_bar_shows_from_the_games_first_frame(_b: Dictionary) -> void:
+	var Boot: GDScript = load("res://scripts/boot.gd")
+	var boot: Node = Boot.new()
+	boot._show_picture()
+	check(boot._bar.visible, "the game draws the bar at once, over the one in Godot's splash")
+	boot.free()
+
+
 func test_the_loading_bar_stays_in_sight_on_every_screen_shape(_b: Dictionary) -> void:
 	var picture: Texture2D = load("res://scripts/boot.gd").PICTURE
 	for window in [Vector2(1212, 540), Vector2(1024, 768), Vector2(1440, 810), Vector2(3840, 1080), Vector2(540, 1212)]:
