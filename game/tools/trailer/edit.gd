@@ -155,10 +155,31 @@ const CLOSE_CALL := [
 ]
 ## Each cut's edit, the music's stretches and the sounds laid over it, the end card's line and whether the badges show;
 ## the shorts' badges are drawn when make_trailer.py passes --badges.
+## The App Store listing's preview: the Google Play video inside Apple's half minute, every shot a beat or two shorter
+## and the end card four beats shorter. Its music and sounds sit at the same places, 19 beats earlier.
+const APP_STORE := [
+	{"shot": "hook", "from": 3.0, "beats": 5},
+	{"shot": "hook", "follows": true, "beats": 3, "logo": true},
+	{"shot": "skirmish", "from": 1.5, "beats": 3, "caption": "START WITH A FEW MEN"},
+	{"shot": "march", "from": 1.0, "beats": 3, "caption": "GROW A LEGION OF 100"},
+	{"shot": "archers", "from": 1.4, "beats": 3, "caption": "YOU MARCH. THEY FIGHT."},
+	{"shot": "dodge", "from": 0.3, "beats": 3, "caption": "DODGE BOSS ATTACKS"},
+	{"shot": "ravine", "from": 0.2, "beats": 3, "caption": "SHOVE THEM OFF CLIFFS"},
+	{"shot": "p_gaul", "from": 1.0, "beats": 2, "caption": "CONQUER 8 PROVINCES", "label": "GAUL"},
+	{"shot": "p_aegyptus", "from": 1.0, "beats": 2, "caption": "CONQUER 8 PROVINCES", "label": "AEGYPTUS"},
+	{"shot": "p_parthia", "from": 1.2, "beats": 2, "caption": "CONQUER 8 PROVINCES", "label": "PARTHIA"},
+	{"shot": "p_dacia", "from": 0.6, "beats": 2, "caption": "CONQUER 8 PROVINCES", "label": "DACIA"},
+	{"shot": "gods", "from": 0.6, "beats": 2},
+	{"shot": "reveal", "from": 2.0, "beats": 4, "flash": true},
+	{"shot": "chief", "from": 0.6, "beats": 3, "caption": "TOPPLE THEIR WARLORDS"},
+	{"end": "endcard", "from": 1.0, "beats": 10},
+]
 const CUTS := {
 	"trailer": {"edit": TRAILER, "music": MUSIC_CUTS, "stings": STINGS, "line": "Wishlist now on Steam", "badges": true},
 	"play_store": {"edit": PLAY_STORE, "music": [[0, 0], [39, 275], [43, 279], [55, 471]],
 		"stings": [[7, "boom_1", 0.0], [39, "boom_2", -8.0], [55, "horn_1", -5.0]], "line": "Lead a Roman legion", "badges": false},
+	"app_store": {"edit": APP_STORE, "music": [[0, 0], [31, 275], [33, 279], [40, 471]],
+		"stings": [[5, "boom_1", 0.0], [31, "boom_2", -8.0], [40, "horn_1", -5.0]], "line": "Lead a Roman legion", "badges": false, "end_logo_y": 90.0},
 	"how_many": {"edit": HOW_MANY, "music": QUIZ_MUSIC, "stings": QUIZ_STINGS, "line": "Wishlist now on Steam", "badges": false, "tall": true},
 	"jupiter": {"edit": JUPITER, "music": QUIZ_MUSIC, "stings": QUIZ_STINGS, "line": "Wishlist now on Steam", "badges": false, "tall": true},
 	"cliff": {"edit": CLIFF, "music": QUIZ_MUSIC, "stings": QUIZ_STINGS, "line": "Wishlist now on Steam", "badges": false, "tall": true},
@@ -515,7 +536,8 @@ func _draw_segment(k: int, seg: Dictionary, now: float, local: float, length: fl
 	_vignette.modulate.a = clampf(since / 0.2, 0.0, 1.0)
 	_logo.visible = logo
 	if logo:
-		var y := (TALL_LOGO_Y if _tall else END_LOGO_Y) if is_end else LOGO_Y
+		# A cut whose frame is cropped from the top brings the end card's logo down to keep its head room.
+		var y := (TALL_LOGO_Y if _tall else float(_cut.get("end_logo_y", END_LOGO_Y))) if is_end else LOGO_Y
 		_logo.position = Vector2(roundf((_overlay.size.x - _logo.texture.get_width()) / 2.0), y)
 		_vignette.position = Vector2(_size.x / 2.0 - _vignette.size.x / 2.0, (y + _logo.texture.get_height() / 2.0) * PIXEL - _vignette.size.y / 2.0)
 		var s := lerpf(POP_SCALE, 1.0, _ease(since / POP))

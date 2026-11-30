@@ -21,6 +21,7 @@ the shot frames it is cut from, at the game's own 640 by 360, are kept in market
 again in a minute or two. Both are kept out of git. Every shot is the game playing itself with its own look flags,
 staged further by game/tools/trailer/shots.gd; the edit, with its captions and music, is game/tools/trailer/edit.gd.
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -31,9 +32,12 @@ VIDEOS = ROOT / "marketing" / "recordings" / "videos"
 WORK = ROOT / "marketing" / "recordings" / "content"
 FPS = 30
 SIZE = (1920, 1080)
-GODOT = (Path.home() / "AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe"
+# Evan's Mac renders these too, where Godot and ffmpeg live elsewhere; $GODOT and $FFMPEG name them there.
+GODOT = Path(os.environ["GODOT"]) if os.environ.get("GODOT") else (
+    Path.home() / "AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe"
          / "Godot_v4.7.2-stable_win64_console.exe")
-FFMPEG = (Path.home() / "AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
+FFMPEG = Path(os.environ["FFMPEG"]) if os.environ.get("FFMPEG") else (
+    Path.home() / "AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
           / "ffmpeg-9.0.2-full_build/bin/ffmpeg.exe")
 LOOK = ["--autoplay", "--no-save", "--seed=7"]
 # The legion's newer recruits, given beside --men's legionaries and archers so the later shots show a mixed legion.
@@ -101,6 +105,12 @@ PHONE_SHOTS = ["hook", "skirmish", "march", "archers", "dodge", "ravine", "p_gau
                "gods", "reveal", "chief", "endcard"]
 PHONE_DIR = WORK / "phone_shots"
 PHONE_OUT = VIDEOS / "play_store_trailer" / "play_store_trailer.avi"
+# The App Store listing's preview is the Google Play video inside Apple's half minute, from the same shots. App Store
+# Connect takes a preview at 1920x886 whatever iPhone it is shown on, and the game's 640x360 view only fills 1920x1080
+# in whole pixels, so the frame is rendered as it is and the encode crops a strip from the top and the bottom rather
+# than squeezing the picture. It is kept as the frames Godot wrote rather than an .avi, so the one encode it is given
+# is the H.264 Apple takes; pixel art loses something to every encode it passes through.
+APPLE_OUT = VIDEOS / "app_store_preview" / "app_store_preview.png"
 # The shorts' tall frame, the game's view inside it at three screen pixels to the game pixel, and where their shots are kept.
 TALL = (1080, 1920)
 TALL_VIEW = (360, 640)
@@ -184,19 +194,44 @@ def record(name, phone=False):
            *(["--phone"] if phone else [])])
 
 
-def render(start=0.0, phone=False):
-    """Renders the trailer, or the Google Play video, or with a start time a preview from that moment on into the work
-    folder."""
-    out = WORK / "preview.avi" if start else (PHONE_OUT if phone else OUT)
+def render(start=0.0, phone=False, apple=False):
+    """Renders the trailer, the Google Play video or the App Store preview, or with a start time a preview from that
+    moment on into the work folder."""
+    out = WORK / "preview.avi" if start else (APPLE_OUT if apple else (PHONE_OUT if phone else OUT))
     out.parent.mkdir(parents=True, exist_ok=True)
-    shots = PHONE_DIR if phone else SHOTS_DIR
+    # The App Store preview is cut from the Google Play video's own shots.
+    shots = PHONE_DIR if phone or apple else SHOTS_DIR
     # The edit quits when it ends; the frame limit only stops a run whose script failed to load from going on forever.
     godot(["--write-movie", str(out), "--fixed-fps", str(FPS), "--quit-after", str(200 * FPS), "res://tools/trailer/edit.tscn",
-           "--", "--no-save", f"--shots={shots}", f"--from={start}", f"--cut={'play_store' if phone else 'trailer'}"], full=True)
-    if not start:
-        mp4_copy(out)
-        if not phone:
-            thumbnail(out.parent / "thumbnail.png")
+           "--", "--no-save", f"--shots={shots}", f"--from={start}", f"--cut={'app_store' if apple else ('play_store' if phone else 'trailer')}"], full=True)
+    if start:
+        print(f"ready: {out}")
+        return
+    if apple:
+        app_store_mp4(out)
+        return
+    mp4_copy(out)
+    if not phone:
+        thumbnail(out.parent / "thumbnail.png")
+    print(f"ready: {out}")
+
+
+def app_store_mp4(frames):
+    """Apple's app preview, encoded from the frames Godot wrote: the 1920x1080 the game fills in whole pixels, cropped
+    to the 1920x886 App Store Connect takes by dropping the 194 rows the top bar sits in, rather than taking half from
+    each edge, which would cut the top bar and the health bar in two. The picture is never squeezed. Then H.264 at 11 Mbps with AAC stereo at 48 kHz, inside Apple's limits of 10 to 12 Mbps, 30 frames
+    a second and 15 to 30 seconds. Skipped without ffmpeg, as on a Mac, where tools/trailer/app_store_encode.swift
+    makes the same file from the same frames."""
+    out = frames.with_suffix(".mp4")
+    if not FFMPEG.exists():
+        print(f"no ffmpeg, so no {out.name}; encode {frames.parent} another way")
+        return
+    subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-framerate", str(FPS), "-start_number", "0",
+                    "-i", str(frames.parent / f"{frames.stem}%08d.png"), "-i", str(frames.with_suffix(".wav")),
+                    "-filter:v", "crop=1920:886:0:194", "-c:v", "libx264", "-profile:v", "high", "-level", "4.0",
+                    "-preset", "slow", "-b:v", "11M", "-maxrate", "12M", "-bufsize", "24M", "-pix_fmt", "yuv420p",
+                    "-r", str(FPS), "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",
+                    "-movflags", "+faststart", str(out)], check=True)
     print(f"ready: {out}")
 
 
@@ -351,7 +386,8 @@ def stills(folder):
 
 def main():
     args = sys.argv[1:]
-    short = next((a.split("=", 1)[1] for a in args if a.startswith("--cut=") and a != "--cut=play_store"), None)
+    short = next((a.split("=", 1)[1] for a in args
+                  if a.startswith("--cut=") and a not in ("--cut=play_store", "--cut=app_store")), None)
     if short is not None:
         if short not in SHORTS:
             sys.exit(f"no short named {short}; the shorts are {', '.join(SHORTS)}")
@@ -367,8 +403,9 @@ def main():
                     record_short(shot)
         render_short(short, float(args[1]) if args[:1] == ["render"] and len(args) > 1 else 0.0)
         return
-    phone = "--cut=play_store" in args
-    args = [a for a in args if a != "--cut=play_store"]
+    apple = "--cut=app_store" in args
+    phone = "--cut=play_store" in args or apple
+    args = [a for a in args if a not in ("--cut=play_store", "--cut=app_store")]
     if args[:1] == ["stills"]:
         stills(args[1])
         return
@@ -380,7 +417,7 @@ def main():
         for shot in PHONE_SHOTS if phone else SHOTS:
             if not ((PHONE_DIR if phone else SHOTS_DIR) / shot / "f.wav").exists():
                 record(shot, phone)
-    render(float(args[1]) if args[:1] == ["render"] and len(args) > 1 else 0.0, phone)
+    render(float(args[1]) if args[:1] == ["render"] and len(args) > 1 else 0.0, phone, apple)
 
 
 if __name__ == "__main__":

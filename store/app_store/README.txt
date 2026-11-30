@@ -76,9 +76,34 @@ Meets: the 13-inch iPad display size, which takes 2752x2064 in landscape (or 273
 on iPad; 1 to 10 screenshots, PNG or JPEG without alpha. Apple scales these down for the smaller iPads.
 
 
+APP PREVIEW (app_store_preview.mp4, 1920x886 landscape, H.264 with AAC stereo)
+
+The listing's video, 29 seconds of the game with the phone's interface: the Google Play video shortened to
+Apple's half minute. It is made by
+  python tools/trailer/make_trailer.py --cut=app_store
+which records the shots it needs and cuts them together with their captions, the end card and the music, the way the
+trailer is made, and leaves them in marketing/recordings/videos/app_store_preview/, which git ignores for their size.
+
+App Store Connect takes a preview at 1920x886 whatever iPhone it is shown on, so this one video covers every size
+from the 6.1-inch to the 6.9-inch. That is shorter than the 1920x1080 the game's 640x360 view fills in whole pixels, so the frame is rendered as it is
+and the encode drops the 194 rows the top bar sits in, rather than taking half from each edge, which would cut the top
+bar and the health bar in two. The picture is never squeezed. The end card's logo comes down to keep its head room
+(end_logo_y in edit.gd). The App Store cannot be given footage of the game running on a phone
+instead: macOS no longer lets anything but Apple's own apps record a connected iPhone's screen, and a phone's screen
+would have to be shrunk to about two thirds to reach 1920x886, which would smear every pixel of the art.
+
+make_trailer.py finishes with the encode where ffmpeg is, as on Windows. On a Mac, which has none, the same file is
+made from the same frames by
+  swiftc -O -o /tmp/app_store_encode tools/trailer/app_store_encode.swift
+  /tmp/app_store_encode marketing/recordings/videos/app_store_preview/app_store_preview.png --top=194
+
+Meets: 1920x886 landscape; 15 to 30 seconds; H.264, High profile level 4.0, 30 frames a second, at most 500 MB;
+AAC stereo at 48 kHz. Up to three previews for each language and display size, and previews are optional. App Store
+Connect takes the still it shows on the listing from 5 seconds in unless another frame is chosen.
+
+
 NOT MADE HERE
 
-- App previews, the optional videos of 15 to 30 seconds for each display size.
 - The listing's text: name (30 characters), subtitle (30), promotional text (170), description (4,000) and keywords
   (100). store/google_play/listing.txt is written to suit both stores and is a starting point.
 - A support link and a privacy policy link, and the age rating questionnaire, which are forms in App Store Connect.
