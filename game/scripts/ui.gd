@@ -464,6 +464,8 @@ static func label_y(r: Rect2, s: String, size := 0) -> float:
 
 ## The words of a phone's button that buys the full game, with the store's price once the store has said it.
 static func unlock_label() -> String:
+	if FullGame.buying():
+		return TranslationServer.translate("Buying...")
 	if FullGame.price() == "":
 		return TranslationServer.translate("Unlock the full game")
 	return TranslationServer.translate("Unlock the full game: %s") % FullGame.price()

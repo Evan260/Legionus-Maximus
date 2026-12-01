@@ -230,7 +230,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	var store := store_button(sim, main.balance)
 	var wide := store_width(store)
 	if store != "":
-		ui.button(c, Rect2(r.end.x - 12.0 - 2.0 * bw - 16.0 - wide, r.end.y - h - 6.0, wide, h), store, store_label(store), "", true, null, true)
+		ui.button(c, Rect2(r.end.x - 12.0 - 2.0 * bw - 16.0 - wide, r.end.y - h - 6.0, wide, h), store, store_label(store), "", not (store == "unlock" and FullGame.buying()), null, true)
 	if Profile.last_save_failed:
 		var room := r.end.x - 12.0 - 2.0 * bw - 16.0 - lx
 		if store != "":

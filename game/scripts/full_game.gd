@@ -33,6 +33,7 @@ var _redeemed := false
 var _price := ""
 var _restoring := false
 var _pending := false
+var _buying := false
 ## When the title's hidden spot was tapped lately, in seconds.
 var _taps := []
 
@@ -103,8 +104,16 @@ func price() -> String:
 	return _price
 
 
+## Whether a purchase is under way, from the tap on the unlock button until the store says how it ended. The App Store
+## closes its purchase screen a moment before it confirms the payment, so the button says so in between.
+func buying() -> bool:
+	return _buying
+
+
 func buy() -> void:
-	if locked():
+	if locked() and not _buying:
+		_buying = true
+		changed.emit()
 		store.call("buy", product)
 
 
@@ -163,11 +172,15 @@ func _on_price(product_id: String, text: String) -> void:
 func _on_purchase(product_id: String, status: String) -> void:
 	if product_id != product:
 		return
+	var was_buying := _buying
+	_buying = false
 	if status == "purchased":
 		_pending = false
 		_set_owned(true)
 	elif status == "pending":
 		_pending = true
+	if was_buying:
+		changed.emit()
 	finished.emit(status)
 
 

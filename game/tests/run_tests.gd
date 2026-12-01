@@ -14553,6 +14553,25 @@ func _offers(b: Dictionary, id: String) -> Array:
 	return []
 
 
+func test_the_unlock_button_says_it_is_buying_until_the_store_answers(b: Dictionary) -> void:
+	for ending in ["cancelled", "error", "unavailable", "pending"]:
+		var store := _shop()
+		store.billing_connected.emit()
+		store.price_found.emit("full_game", "CA$4.99")
+		FullGame.buy()
+		check(FullGame.buying(), "a tap on the unlock button starts a purchase")
+		var offer := _offers(b, "unlock")
+		check(offer == ["unlock", str(TranslationServer.translate("Buying...")), false],
+			"the title's button says so while the store's own screens come and go: %s" % [offer])
+		FullGame.buy()
+		check(store.calls.count(["buy", "full_game"]) == 1, "and a second tap meanwhile buys nothing more")
+		store.purchase_finished.emit("full_game", ending)
+		offer = _offers(b, "unlock")
+		check(not FullGame.buying() and offer == ["unlock", TranslationServer.translate("Unlock the full game: %s") % "CA$4.99", true],
+			"a purchase that ends %s gives the button back: %s" % [ending, offer])
+		_shop_done()
+
+
 func test_a_computer_sells_nothing_and_locks_nothing(b: Dictionary) -> void:
 	check(not Engine.has_singleton("SlowSundayPhone") and not FullGame.sold_here(), "a computer has no store to buy the full game from")
 	check(not FullGame.locked() and not Game.is_demo(), "so the full game plays in full")

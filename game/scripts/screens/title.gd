@@ -141,7 +141,7 @@ static func buttons(balance: Dictionary, more := MoreGamesScreen.listed()) -> Ar
 	if not more.is_empty():
 		out.append(["more_games", TranslationServer.translate("More games"), true])
 	if FullGame.locked():
-		out.append(["unlock", Ui.unlock_label(), true])
+		out.append(["unlock", Ui.unlock_label(), not FullGame.buying()])
 	elif Game.is_demo() and int(balance.demo.store_app_id) > 0 and not Touch.phone and not FullGame.sold_here():
 		out.append(["wishlist", TranslationServer.translate("Wishlist on Steam"), true])
 	return out
