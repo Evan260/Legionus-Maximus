@@ -83,6 +83,16 @@ var store_at := -1000.0
 var plates: Array[Rect2] = []
 # Where the drawing in progress has its origin, so a plate drawn inside a phone's insets is listed where it shows.
 var _drawn_at := Vector2.ZERO
+## The achievement and store cards, drawn above the phone's touch buttons, which are drawn over the rest of the HUD.
+var _cards: Node2D
+
+
+func _ready() -> void:
+	_cards = Node2D.new()
+	_cards.name = "Cards"
+	_cards.z_index = 1
+	_cards.draw.connect(_draw_cards)
+	add_child(_cards)
 
 
 ## The level-up icon of an id, loaded the first time it is drawn.
@@ -103,6 +113,8 @@ func supply_icon(id: String) -> Texture2D:
 
 func _process(_dt: float) -> void:
 	queue_redraw()
+	if _cards:
+		_cards.queue_redraw()
 
 
 func text(s: String, pos: Vector2, col: Color = CREAM, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, shade := true, size := 0) -> void:
@@ -168,9 +180,13 @@ func _draw() -> void:
 	Ui.fit_view(get_viewport_rect().size)
 	plates.clear()
 	_scene()
-	draw_set_transform(Vector2.ZERO)
-	_card()
-	_store_card()
+
+
+func _draw_cards() -> void:
+	if main == null:
+		return
+	_card(_cards)
+	_store_card(_cards)
 
 
 ## Where the cards that slide in at the top right start, below a phone's pause button.
@@ -183,7 +199,7 @@ func _card_top() -> float:
 
 
 ## An achievement card sliding in at the top right, a parchment panel with a laurel, over whatever is on screen.
-func _card() -> void:
+func _card(c: CanvasItem) -> void:
 	var card: Dictionary = Steamworks.card
 	if not Steamworks.card_visible(main.state):
 		return
@@ -196,12 +212,12 @@ func _card() -> void:
 	var h := 16.0 + (1.0 + name_lines) * Ui.leading() + (4.0 if big else 0.0)
 	var slide := Steamworks.card_slide()
 	var r := Rect2(lerpf(W + 2.0, W - 6.0 - Touch.inset_br.x - w, slide), _card_top(), w, h)
-	panel(r)
+	ui.panel(c, r)
 	var wreath: Texture2D = LAUREL
-	draw_texture(wreath, (r.position + Vector2(18.0, h / 2.0) - wreath.get_size() / 2.0).round())
+	c.draw_texture(wreath, (r.position + Vector2(18.0, h / 2.0) - wreath.get_size() / 2.0).round())
 	var tx := r.position.x + 34.0
-	ui.fit_text(self, tr("Achievement").to_upper(), room, Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4), BROWN_TEXT)
-	ui.wrap_fit(self, str(card.name).to_upper(), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4 + Ui.leading()), room, INK, 2)
+	ui.fit_text(c, tr("Achievement").to_upper(), room, Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4), BROWN_TEXT)
+	ui.wrap_fit(c, str(card.name).to_upper(), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4 + Ui.leading()), room, INK, 2)
 
 
 ## Shows what the store said about the full game on a card, with a flourish when the full game is bought or restored.
@@ -238,7 +254,7 @@ static func store_card_width() -> float:
 
 
 ## The store's answer on a card that slides in at the top right over every screen, the menus too, since the full game is bought from them.
-func _store_card() -> void:
+func _store_card(c: CanvasItem) -> void:
 	var lines := store_lines(store_result)
 	var hold := float(main.balance.full_game.thanks_hold if store_result == "purchased" else main.balance.full_game.note_hold)
 	var slide_time := float(main.balance.steam.card_slide)
@@ -257,13 +273,13 @@ func _store_card() -> void:
 		body = Ui.block(str(lines[1]), room, STORE_BODY_LINES)
 		h += 3.0 + mini(body.lines, STORE_BODY_LINES) * Ui.lead_for(body.size)
 	var r := Rect2(lerpf(W + 2.0, W - 6.0 - Touch.inset_br.x - w, slide), _card_top(), w, h)
-	panel(r)
+	ui.panel(c, r)
 	if laurel:
-		draw_texture(LAUREL, (r.position + Vector2(18.0, h / 2.0) - LAUREL.get_size() / 2.0).round())
+		c.draw_texture(LAUREL, (r.position + Vector2(18.0, h / 2.0) - LAUREL.get_size() / 2.0).round())
 	var tx := r.position.x + (34.0 if laurel else 8.0)
-	var y := ui.wrap_fit(self, str(lines[0]), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4), room, BROWN_TEXT if not body.is_empty() else INK, STORE_HEAD_LINES)
+	var y := ui.wrap_fit(c, str(lines[0]), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4), room, BROWN_TEXT if not body.is_empty() else INK, STORE_HEAD_LINES)
 	if not body.is_empty():
-		ui.wrap_fit(self, str(lines[1]), Vector2(tx, y + 3.0), room, INK, STORE_BODY_LINES)
+		ui.wrap_fit(c, str(lines[1]), Vector2(tx, y + 3.0), room, INK, STORE_BODY_LINES)
 
 
 ## A small wreath of gold leaves around a dot.

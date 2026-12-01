@@ -14255,6 +14255,23 @@ class PlayingMain:
 	var state := "play"
 
 
+func test_the_cards_slide_in_over_a_phones_touch_buttons(_b: Dictionary) -> void:
+	var main := PlayingMain.new()
+	var layer := CanvasLayer.new()
+	var hud := Hud.new()
+	layer.add_child(hud)
+	# The touch buttons come after the HUD, as main.gd adds them, so they are drawn over it.
+	var pad := TouchPad.new()
+	pad.main = main
+	layer.add_child(pad)
+	(Engine.get_main_loop() as SceneTree).root.add_child(layer)
+	var cards: Node2D = hud.get_node_or_null("Cards")
+	check(cards != null and hud.z_index + cards.z_index > pad.z_index,
+		"the achievement card and the store's card are drawn over the touch buttons, which cover the rest of the HUD")
+	layer.free()
+	main.free()
+
+
 func test_a_phones_own_gestures_let_go_of_the_stick_and_press_no_button(_b: Dictionary) -> void:
 	var tip := Touch.fingertip
 	Touch.fingertip = 30.0
