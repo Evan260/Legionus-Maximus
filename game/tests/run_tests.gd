@@ -14498,7 +14498,7 @@ func test_a_rock_in_a_field_sits_behind_the_row_of_wheat_in_front(b: Dictionary)
 
 ## The cache the store tests keep the purchase in, and the price their fake store gives.
 const STORE_CACHE := "user://test_store.cfg"
-const STORE_PRICE := "CA$4.99"
+const STORE_PRICE := "CA$7.99"
 ## A reviewer's code of the tests' own, since the game's real one is kept only as a hash.
 const REVIEW_CODE := "QX7P-29HD-MM4F"
 
@@ -14557,7 +14557,7 @@ func test_the_unlock_button_says_it_is_buying_until_the_store_answers(b: Diction
 	for ending in ["cancelled", "error", "unavailable", "pending"]:
 		var store := _shop()
 		store.billing_connected.emit()
-		store.price_found.emit("full_game", "CA$4.99")
+		store.price_found.emit("full_game", "CA$7.99")
 		FullGame.buy()
 		check(FullGame.buying(), "a tap on the unlock button starts a purchase")
 		var offer := _offers(b, "unlock")
@@ -14567,7 +14567,7 @@ func test_the_unlock_button_says_it_is_buying_until_the_store_answers(b: Diction
 		check(store.calls.count(["buy", "full_game"]) == 1, "and a second tap meanwhile buys nothing more")
 		store.purchase_finished.emit("full_game", ending)
 		offer = _offers(b, "unlock")
-		check(not FullGame.buying() and offer == ["unlock", TranslationServer.translate("Unlock the full game: %s") % "CA$4.99", true],
+		check(not FullGame.buying() and offer == ["unlock", TranslationServer.translate("Unlock the full game: %s") % "CA$7.99", true],
 			"a purchase that ends %s gives the button back: %s" % [ending, offer])
 		_shop_done()
 
