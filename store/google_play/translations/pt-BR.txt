@@ -1,0 +1,54 @@
+LEGIONUS MAXIMUS: GOOGLE PLAY LISTING TEXT, PORTUGUESE (BRAZIL), pt-BR
+
+For Play Console > Grow users > Store presence > Main store listing > Manage translations. Translated from
+../listing.txt. Each count is the number of characters Play counts for that field, line breaks included,
+against the field's limit.
+
+
+APP NAME (29 of 30 characters)
+
+Legionus Maximus: Legionários
+
+
+SHORT DESCRIPTION (77 of 80 characters)
+
+Conduza uma legião romana contra hordas bárbaras até ela chegar a cem homens.
+
+
+FULL DESCRIPTION (3,784 of 4,000 characters)
+
+Você conduz. A legião luta.
+
+Legionus Maximus é um jogo de ação no estilo survivors em pixel art. Leve uma legião romana por oito províncias do mundo antigo, das florestas da Germânia às estepes da Sarmácia. Você move só o comandante e mais nada. Cada legionário golpeia, cada arqueiro atira e cada arma dispara sozinha, enquanto os bárbaros chegam de todos os lados. Cada novo nível traz homens, uma arma ou um treino, então uma campanha que começa com um punhado de soldados termina com cem homens em formação segurando uma tela cheia de inimigos.
+
+Grátis para começar, uma única compra pelo jogo completo
+Baixe Legionus Maximus de graça e marche para a Germânia com os três primeiros comandantes. Uma única compra abre toda a estrada a partir de Roma: as oito províncias, os seis comandantes, campanhas completas com o chefe e o forte, e os modos Infinito e Decimatio. Suas melhorias e recordes continuam de onde pararam. Sem anúncios, nunca, e nada mais à venda.
+
+Feito para o toque
+Comande com um analógico flutuante sob o polegar esquerdo. Botões redondos sob o polegar direito erguem o testudo, invocam os deuses e constroem paliçadas, muros e pontes. Toque numa opção para vê-la e toque de novo para escolhê-la, e use o gesto de voltar para pausar sempre que precisar de um momento.
+
+Num relance
+• Um único controle importa: para onde você marcha. A formação vira quando você vira, escudos na frente e arqueiros atrás.
+• Sete tipos de soldado para recrutar, de legionários e arqueiros a cavaleiros, um medicus, uma equipe de balista e um centurião.
+• Doze armas que disparam sozinhas, seis armas forjadas para criar a partir delas e quinze treinos para a legião inteira.
+• Cinco deuses de Roma para invocar quando o favor deles estiver cheio: o raio de Júpiter, o terremoto de Netuno, o frenesi de guerra de Marte, a chuva de fogo de Vulcano e a luz curadora de Apolo.
+• Derrube árvores para obter madeira, finque paliçadas no caminho dos bárbaros e construa pontes sobre as ravinas.
+• Retome as águias, queime o bosque sagrado e marche para dentro do forte romano para conquistar a província.
+
+Oito províncias na estrada a partir de Roma
+O mapa da campanha segue a geografia real do império, e vencer uma província abre a estrada para a próxima: as florestas sombrias da Germânia, os trigais e sebes da Gália, as charnecas e círculos de pedra da Britânia, os terraços de oliveiras da Hispânia, os canais do Egito, as dunas do deserto da Pártia, os riachos congelados da Dácia e o capim-pluma da estepe sármata. Cada uma tem seu próprio terreno, seus guerreiros, suas elites e seu chefe, de Arminius e Vercingetórix a Boudica e Decébalo.
+
+Chefes que avisam
+As elites chegam com seu próprio cronômetro, e cada habilidade é marcada no chão antes de atingir, então uma legião atenta consegue sair do caminho. O berserker gira num redemoinho dentro de um anel vermelho, o elefante de guerra pisoteia uma linha marcada, e cada chefe luta de um jeito, do anel de estacas de Vercingetórix ao carro de guerra de Boudica e aos lanceiros em carga do rei sármata.
+
+Entre campanhas
+• Os denários que você leva para casa compram melhorias permanentes com o intendente.
+• Seis comandantes para desbloquear, cada um começando a campanha do seu jeito.
+• O tablinum guarda cada soldado, arma, inimigo e deus que você encontrou, com uma linha de história real sobre cada um.
+• Um resumo da campanha com seu tempo, abates, denários, o dano de cada arma e o tamanho da sua legião ao longo do tempo.
+
+Feito para jogar do seu jeito
+• Três dificuldades: Fácil, Médio e Difícil.
+• Texto maior, tremor de tela, números de dano e sangue podem ser ligados ou desligados nas configurações.
+• Pixel art que fica nítida em qualquer tela.
+• 28 conquistas, três espaços de salvamento e 14 idiomas para jogar.

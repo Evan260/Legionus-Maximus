@@ -1,0 +1,54 @@
+LEGIONUS MAXIMUS: GOOGLE PLAY LISTING TEXT, GERMAN, de-DE
+
+For Play Console > Grow users > Store presence > Main store listing > Manage translations. Translated from
+../listing.txt. Each count is the number of characters Play counts for that field, line breaks included,
+against the field's limit.
+
+
+APP NAME (29 of 30 characters)
+
+Legionus Maximus: Roms Legion
+
+
+SHORT DESCRIPTION (76 of 80 characters)
+
+Lenke eine römische Legion durch Barbarenhorden, bis sie hundert Mann zählt.
+
+
+FULL DESCRIPTION (3,954 of 4,000 characters)
+
+Du lenkst. Die Legion kämpft.
+
+Legionus Maximus ist ein Actionspiel im Survivors-Stil in Pixel-Art. Führe eine römische Legion durch acht Provinzen der antiken Welt, von den Wäldern Germaniens bis zu den Steppen Sarmatiens. Du bewegst den Kommandanten und sonst nichts. Jeder Legionär sticht, jeder Bogenschütze schießt und jede Waffe feuert von selbst, während die Barbaren von allen Seiten heranströmen. Jeder Levelaufstieg bringt Männer, eine Waffe oder ein Training, sodass aus einer Handvoll Soldaten am Ende des Feldzugs hundert Mann in Formation werden, die einen Bildschirm voller Feinde abwehren.
+
+Kostenlos starten, ein Kauf für das ganze Spiel
+Lade Legionus Maximus kostenlos herunter und marschiere mit den ersten drei Kommandanten nach Germanien. Ein Kauf öffnet die ganze Straße von Rom: alle acht Provinzen, alle sechs Kommandanten, vollständige Feldzüge mit Häuptling und Festung sowie die Modi Endlos und Decimatio. Deine Verbesserungen und Rekorde bleiben erhalten. Niemals Werbung und sonst nichts zu kaufen.
+
+Für Touchscreens gemacht
+Steuere mit einem schwebenden Stick unter deinem linken Daumen. Runde Knöpfe unter dem rechten Daumen bilden die Testudo, rufen die Götter an und bauen Palisaden, Mauern und Brücken. Tippe eine Auswahl an, um sie anzusehen, und noch einmal, um sie zu nehmen. Mit der Zurück-Geste pausierst du, wann immer du einen Moment brauchst.
+
+Auf einen Blick
+• Nur eine Steuerung zählt: wohin du marschierst. Die Formation dreht sich mit dir, Schilde nach vorn, Bogenschützen dahinter.
+• Sieben Soldatentypen zum Rekrutieren, von Legionären und Bogenschützen bis zu Kavalleristen, einem Medicus, einer Ballista-Besatzung und einem Zenturio.
+• Zwölf Waffen, die von selbst feuern, sechs Schmiedewaffen, die du daraus schmiedest, und fünfzehn Trainings für die ganze Legion.
+• Fünf Götter Roms, die du anrufst, wenn ihre Gunst voll ist: Jupiters Blitzsturm, Neptuns Erdbeben, Mars' Kriegsrausch, Vulcanus' Feuerregen und Apollos heilendes Licht.
+• Fälle Bäume für Holz, zieh Palisaden quer über den Weg der Barbaren und schlag Brücken über die Schluchten.
+• Erobere die Adler zurück, brenne den heiligen Hain nieder und zieh in die römische Festung ein, um die Provinz zu gewinnen.
+
+Acht Provinzen an der Straße von Rom
+Die Karte folgt der echten Geografie des Reiches, und jeder Provinzsieg öffnet den Weg zur nächsten: die dunklen Wälder Germaniens, die Weizenfelder und Hecken Galliens, die Moore und Steinkreise Britanniens, die Oliventerrassen Hispaniens, die Kanäle Ägyptens, die Wüstendünen Parthiens, die gefrorenen Bäche Dakiens und das Federgras der sarmatischen Steppe. Jede hat eigenes Gelände, eigene Krieger, eigene Eliten und einen eigenen Häuptling, von Arminius und Vercingetorix bis Boudica und Decebalus.
+
+Bosse, die dich warnen
+Eliten kommen nach eigenem Zeitplan, und jede Fähigkeit wird am Boden markiert, bevor sie trifft, sodass eine aufmerksame Legion ausweichen kann. Der Berserker wirbelt in einem roten Ring, der Kriegselefant trampelt eine markierte Linie entlang, und jeder Häuptling kämpft anders, vom Pfahlring des Vercingetorix über Boudicas Streitwagen bis zu den stürmenden Lanzenreitern des Sarmatenkönigs.
+
+Zwischen den Feldzügen
+• Mit den Denaren, die du heimbringst, kaufst du beim Quartiermeister dauerhafte Verbesserungen.
+• Sechs Kommandanten zum Freischalten, jeder beginnt den Feldzug auf seine Weise.
+• Das Tablinum verzeichnet alle Soldaten, Waffen, Feinde und Götter, denen du begegnet bist, jeweils mit einer Zeile echter Geschichte.
+• Eine Feldzugsbilanz mit Zeit, Kills, Denaren, dem Schaden jeder Waffe und der Größe deiner Legion im Verlauf.
+
+Spiel, wie du willst
+• Drei Schwierigkeitsgrade: Leicht, Mittel und Schwer.
+• Größere Schrift, Bildschirmschütteln, Schadenszahlen und Blut lassen sich in den Einstellungen einzeln ein- und ausschalten.
+• Pixel-Art, die auf jedem Bildschirm scharf bleibt.
+• 28 Erfolge, drei Speicherplätze und spielbar in 14 Sprachen.

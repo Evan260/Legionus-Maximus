@@ -1,0 +1,54 @@
+LEGIONUS MAXIMUS: GOOGLE PLAY LISTING TEXT, POLISH, pl-PL
+
+For Play Console > Grow users > Store presence > Main store listing > Manage translations. Translated from
+../listing.txt. Each count is the number of characters Play counts for that field, line breaks included,
+against the field's limit.
+
+
+APP NAME (30 of 30 characters)
+
+Legionus Maximus: Legion Rzymu
+
+
+SHORT DESCRIPTION (78 of 80 characters)
+
+Prowadź rzymski legion przez barbarzyńskie hordy, aż urośnie do stu żołnierzy.
+
+
+FULL DESCRIPTION (3,566 of 4,000 characters)
+
+Ty sterujesz. Legion walczy.
+
+Legionus Maximus to gra akcji w stylu survivors w pixel arcie. Poprowadź rzymski legion przez osiem prowincji starożytnego świata, od lasów Germanii po stepy Sarmacji. Poruszasz dowódcą i niczym więcej. Każdy legionista dźga, każdy łucznik strzela, a każda broń razi sama, podczas gdy barbarzyńcy napierają ze wszystkich stron. Każdy awans dodaje żołnierzy, broń albo szkolenie, więc wyprawa, która zaczyna się od garstki żołnierzy, kończy się setką ludzi w szyku, odpierających ekran pełen wrogów.
+
+Za darmo na start, jeden zakup za całą grę
+Pobierz Legionus Maximus za darmo i wkrocz do Germanii z pierwszymi trzema dowódcami. Jeden zakup otwiera całą drogę z Rzymu: wszystkie osiem prowincji, wszystkich sześciu dowódców, pełne kampanie z wodzem i fortem oraz tryby Nieskończony i Decimatio. Twoje ulepszenia i rekordy zostają. Żadnych reklam, nigdy, i nic więcej na sprzedaż.
+
+Z myślą o dotyku
+Steruj pływającym joystickiem pod lewym kciukiem. Okrągłe przyciski pod prawym kciukiem formują testudo, wzywają bogów i budują palisady, mury i mosty. Dotknij wyboru, by mu się przyjrzeć, i dotknij ponownie, by go wziąć, a gestem wstecz zatrzymasz grę, gdy tylko potrzebujesz chwili.
+
+W skrócie
+• Liczy się jedno sterowanie: dokąd maszerujesz. Szyk obraca się razem z tobą, tarcze z przodu, łucznicy z tyłu.
+• Siedem rodzajów żołnierzy do zwerbowania, od legionistów i łuczników po kawalerzystów, medicusa, załogę balisty i centuriona.
+• Dwanaście broni, które strzelają same, sześć kutych broni, które z nich wykujesz, i piętnaście szkoleń dla całego legionu.
+• Pięciu bogów Rzymu do wezwania, gdy ich łaska się zapełni: burza błyskawic Jowisza, trzęsienie ziemi Neptuna, szał bojowy Marsa, ognisty deszcz Wulkana i lecznicze światło Apolla.
+• Ścinaj drzewa na drewno, stawiaj palisady na drodze barbarzyńców i przerzucaj mosty nad wąwozami.
+• Odbij orły, spal święty gaj i wkrocz do rzymskiego fortu, by zdobyć prowincję.
+
+Osiem prowincji na drodze z Rzymu
+Mapa kampanii odwzorowuje prawdziwą geografię imperium, a zwycięstwo w prowincji otwiera drogę do następnej: mroczne lasy Germanii, pola pszenicy i żywopłoty Galii, wrzosowiska i kamienne kręgi Brytanii, tarasy oliwne Hispanii, kanały Egiptu, pustynne wydmy Partii, zamarznięte strumienie Dacji i ostnica sarmackiego stepu. Każda ma własny teren, własnych wojowników, własne elity i własnego wodza, a wśród nich są Arminiusz, Wercyngetoryks, Boudica i Decebalus.
+
+Bossowie, którzy ostrzegają
+Elity nadchodzą według własnego zegara, a każda umiejętność jest zaznaczona na ziemi, zanim uderzy, więc czujny legion zdąży zejść z jej drogi. Berserker wiruje w czerwonym pierścieniu, słoń wojenny tratuje wszystko wzdłuż zaznaczonej linii, a każdy wódz walczy inaczej: Wercyngetoryks otacza się pierścieniem kołków, Boudica pędzi rydwanem, a król Sarmatów posyła do szarży kopijników.
+
+Między wyprawami
+• Za denary przyniesione z wypraw kupisz u kwatermistrza trwałe ulepszenia.
+• Sześciu dowódców do odblokowania, a każdy zaczyna wyprawę po swojemu.
+• Tablinum gromadzi wszystkich napotkanych żołnierzy, bronie, wrogów i bogów, a przy każdym linijkę prawdziwej historii.
+• Podsumowanie wyprawy z czasem, liczbą zabitych, denarami, obrażeniami zadanymi przez każdą broń i wielkością legionu w czasie.
+
+Graj po swojemu
+• Trzy poziomy trudności: Łatwy, Średni i Trudny.
+• Większy tekst, drganie ekranu, liczby obrażeń i krew możesz osobno włączyć lub wyłączyć w ustawieniach.
+• Pixel art, który pozostaje ostry na każdym ekranie.
+• 28 osiągnięć, trzy miejsca zapisu i gra w 14 językach.

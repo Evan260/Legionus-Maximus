@@ -1,0 +1,54 @@
+LEGIONUS MAXIMUS: GOOGLE PLAY LISTING TEXT, TURKISH, tr-TR
+
+For Play Console > Grow users > Store presence > Main store listing > Manage translations. Translated from
+../listing.txt. Each count is the number of characters Play counts for that field, line breaks included,
+against the field's limit.
+
+
+APP NAME (30 of 30 characters)
+
+Legionus Maximus: Roma Lejyonu
+
+
+SHORT DESCRIPTION (75 of 80 characters)
+
+Bir Roma lejyonunu barbar orduları arasından yönlendir ve yüz askere büyüt.
+
+
+FULL DESCRIPTION (3,623 of 4,000 characters)
+
+Sen yön verirsin. Lejyon savaşır.
+
+Legionus Maximus, piksel sanatlı, survivors tarzı bir aksiyon oyunu. Bir Roma lejyonunu antik dünyanın sekiz eyaleti boyunca yönet: Germanya'nın ormanlarından Sarmatya'nın bozkırlarına. Yalnızca komutanı hareket ettirirsin, başka hiçbir şeyi değil. Barbarlar her yandan akın ederken her lejyoner kılıcını, her okçu okunu kendiliğinden kullanır ve her silah kendiliğinden ateşlenir. Her seviye atlama asker, silah ya da eğitim ekler; bir avuç askerle başlayan bir sefer, ekranı dolduran düşmanlara karşı düzenini koruyan yüz askerle biter.
+
+Ücretsiz başla, tek satın alımla oyunun tamamı
+Legionus Maximus'u ücretsiz indir ve ilk üç komutanla Germanya'ya yürü. Tek bir satın alım Roma'dan uzanan bütün yolu açar: sekiz eyaletin tamamı, altı komutanın tamamı, reis ve kaleyle eksiksiz kampanyalar, Sonsuz ve Decimatio modları. Yükseltmelerin ve rekorların kaldığı yerden devam eder. Hiçbir zaman reklam yok, satılan başka hiçbir şey de yok.
+
+Dokunmatik ekran için tasarlandı
+Sol başparmağının altındaki serbest çubukla yön ver. Sağ başparmağının altındaki yuvarlak düğmeler testudo düzenini kurar, tanrılara seslenir, palisat, duvar ve köprü inşa eder. Bir seçeneğe bakmak için dokun, almak için tekrar dokun; soluklanmak istediğinde duraklatmak için geri hareketini kullan.
+
+Bir bakışta
+• Önemli olan tek kontrol: nereye yürüdüğün. Sen döndükçe düzen de döner; kalkanlar önde, okçular arkada.
+• Saflarına katabileceğin yedi asker türü: lejyonerler ve okçulardan süvarilere, bir medicus'a, bir ballista ekibine ve bir centurion'a kadar.
+• Kendiliğinden ateşlenen on iki silah, onlardan yapılan altı dövme silah ve bütün lejyon için on beş eğitim.
+• Lütufları dolunca yardıma çağırabileceğin beş Roma tanrısı: Jüpiter'in yıldırımı, Neptün'ün depremi, Mars'ın savaş çılgınlığı, Vulkan'ın ateş yağmuru ve Apollon'un şifa ışığı.
+• Kereste için ağaç kes, barbarların yoluna palisatlar dik ve vadilerin üzerine köprüler kur.
+• Kartalları geri al, kutsal koruyu yak ve eyaleti kazanmak için Roma kalesine yürü.
+
+Roma'dan uzanan yolda sekiz eyalet
+Kampanya haritası imparatorluğun gerçek coğrafyasını izler ve bir eyaleti kazanmak bir sonrakinin yolunu açar: Germanya'nın karanlık ormanları, Galya'nın buğday tarlaları ve çitleri, Britanya'nın fundalıkları ve taş çemberleri, Hispanya'nın zeytin terasları, Mısır'ın kanalları, Partya'nın çöl kumulları, Dakya'nın donmuş dereleri ve Sarmat bozkırının tüylü otları. Her birinin kendi zemini, kendi savaşçıları, kendi elitleri ve kendi reisi var: Arminius ve Vercingetorix'ten Boudica ve Decebalus'a.
+
+Önceden uyaran bosslar
+Elit düşmanlar kendi zamanlamalarıyla gelir ve her yetenek, inmeden önce yerde işaretlenir; dikkatli bir lejyon yolundan çekilebilir. Berserker kırmızı bir halkanın içinde kasırga gibi döner, savaş fili işaretli bir çizgi boyunca ezip geçer ve her reis farklı savaşır: Vercingetorix'in kazık halkasından Boudica'nın savaş arabasına ve Sarmat kralının hücuma kalkan mızrakçılarına kadar.
+
+Seferler arasında
+• Eve getirdiğin dinarlarla Kıymsal Görevlisi'nden kalıcı yükseltmeler al.
+• Açılacak altı komutan; her biri sefere kendi yoluyla başlar.
+• Tablinum karşılaştığın her askeri, silahı, düşmanı ve tanrıyı, her biri için gerçek tarihten bir satırla saklar.
+• Süren, öldürmelerin, dinarların, her silahın verdiği hasar ve lejyonunun zaman içindeki büyüklüğüyle bir sefer özeti.
+
+Kendi tarzında oyna
+• Üç zorluk: Kolay, Orta ve Zor.
+• Büyük metin, ekran sallanması, hasar sayıları ve kan, ayarlardan tek tek açılıp kapatılabilir.
+• Her ekranda keskin kalan piksel sanatı.
+• 28 başarı, üç kayıt yuvası ve 14 dilde oynama imkânı.

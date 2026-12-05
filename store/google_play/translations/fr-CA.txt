@@ -1,0 +1,54 @@
+LEGIONUS MAXIMUS: GOOGLE PLAY LISTING TEXT, FRENCH (CANADA), fr-CA
+
+For Play Console > Grow users > Store presence > Main store listing > Manage translations. Translated from
+../listing.txt. Each count is the number of characters Play counts for that field, line breaks included,
+against the field's limit.
+
+
+APP NAME (28 of 30 characters)
+
+Legionus Maximus : La légion
+
+
+SHORT DESCRIPTION (77 of 80 characters)
+
+Menez une légion romaine face aux hordes barbares et portez-la à cent hommes.
+
+
+FULL DESCRIPTION (3,919 of 4,000 characters)
+
+Vous dirigez. La légion combat.
+
+Legionus Maximus est un jeu d’action de type survivors en pixel art. Menez une légion romaine à travers huit provinces du monde antique, des forêts de Germanie aux steppes de Sarmatie. Vous ne déplacez que le commandant. Chaque légionnaire frappe, chaque archer tire et chaque arme fait feu toute seule, tandis que les barbares affluent de toutes parts. Chaque montée de niveau ajoute des hommes, une arme ou un entraînement : une expédition commencée avec une poignée de soldats finit avec cent hommes en formation face à un écran rempli d’ennemis.
+
+Gratuit pour commencer, un seul achat pour tout le jeu
+Téléchargez Legionus Maximus gratuitement et marchez sur la Germanie avec les trois premiers commandants. Un seul achat ouvre toute la route depuis Rome : les huit provinces, les six commandants, les campagnes complètes avec le chef et le fort, et les modes Infini et Decimatio. Vos améliorations et records sont conservés. Aucune pub, jamais, et rien d’autre à acheter.
+
+Pensé pour le tactile
+Dirigez avec un stick flottant sous le pouce gauche. Sous le pouce droit, des boutons ronds forment le testudo, invoquent les dieux et bâtissent palissades, murs et ponts. Touchez un choix pour l’examiner, touchez-le encore pour le prendre, et faites le geste retour pour mettre en pause dès qu’il vous faut un moment.
+
+En bref
+• Une seule commande compte : la direction de votre marche. La formation tourne avec vous, boucliers devant et archers derrière.
+• Sept types de soldats à recruter, des légionnaires et archers à la cavalerie, en passant par un medicus, une équipe de baliste et un centurion.
+• Douze armes qui tirent toutes seules, six armes forgées à en tirer, et quinze entraînements pour toute la légion.
+• Cinq dieux de Rome à invoquer quand leur faveur est pleine : la foudre de Jupiter, le tremblement de terre de Neptune, la frénésie de guerre de Mars, la pluie de feu de Vulcain et la lumière guérisseuse d’Apollon.
+• Abattez des arbres pour le bois, plantez des palissades sur le chemin des barbares et jetez des ponts sur les ravins.
+• Reprenez les aigles, brûlez le bosquet sacré et entrez dans la forteresse romaine pour gagner la province.
+
+Huit provinces sur la route depuis Rome
+La carte de campagne suit la vraie géographie de l’empire, et chaque province gagnée ouvre la route de la suivante : les sombres forêts de Germanie, les champs de blé et les haies de Gaule, les landes et cercles de pierres de Bretagne, les oliviers en terrasses d’Hispanie, les canaux d’Égypte, les dunes du désert de Parthie, les ruisseaux gelés de Dacie et les herbes plumeuses de la steppe sarmate. Chacune a son terrain, ses guerriers, ses élites et son chef, d’Arminius et Vercingétorix à Boudica et Décébale.
+
+Des boss qui vous préviennent
+Les élites ont leur propre minuterie, et chaque attaque est signalée au sol avant de frapper : une légion attentive peut s’en écarter. Le berserker tournoie dans un cercle rouge, l’éléphant de guerre piétine une ligne tracée, et chaque chef se bat à sa façon, du cercle de pieux de Vercingétorix au char de guerre de Boudica et aux lanciers du roi sarmate lancés à la charge.
+
+Entre deux expéditions
+• Les deniers rapportés achètent des améliorations permanentes chez le quartier-maître.
+• Six commandants à débloquer, chacun commençant l’expédition à sa manière.
+• Le tablinum garde chaque soldat, arme, ennemi et dieu rencontré, avec une ligne d’histoire réelle pour chacun.
+• Un bilan d’expédition avec votre temps, vos éliminations, vos deniers, les dégâts de chaque arme et la taille de votre légion au fil du temps.
+
+Jouez à votre façon
+• Trois difficultés : Facile, Moyen et Difficile.
+• Texte agrandi, secousse de l’écran, chiffres de dégâts et sang s’activent ou se désactivent chacun dans les paramètres.
+• Un pixel art qui reste net sur tous les écrans.
+• 28 succès, trois emplacements de sauvegarde, et 14 langues au choix.
