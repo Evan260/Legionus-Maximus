@@ -4912,7 +4912,8 @@ func _cuts_in(loc: String, scale: int, c: Content, sim: Sim, cuts: Array) -> voi
 	for result in ["purchased", "restored", "pending", "error", "unavailable", "not_found"]:
 		var said: Array = Hud.store_lines(result)
 		for k in said.size():
-			_lines(cuts, loc, scale, "store card " + result, str(said[k]), Hud.store_card_width() - 42.0, Hud.STORE_HEAD_LINES if k == 0 else Hud.STORE_BODY_LINES)
+			_lines(cuts, loc, scale, "store's answer " + result, str(said[k]), Hud.store_card_width() - 42.0, Hud.STORE_HEAD_LINES if k == 0 else Hud.STORE_BODY_LINES)
+	_fit(cuts, loc, scale, "store's answer button", tr_.call("Continue").to_upper(), Hud.store_answer_button_width() - 12.0)
 	_fit(cuts, loc, scale, "give-up prompt on a phone", tr_.call("Give up the run? Tap again to confirm"), 624.0)
 	for s in ["Master volume", "Music volume", "Effects volume"]:
 		_fit(cuts, loc, scale, "volume name on a phone", tr_.call(s), 440.0 - 6.0 - 12.0 - pct - SettingsScreen.PHONE_BAR_W - 6.0)
@@ -14253,6 +14254,7 @@ func test_a_phones_own_gestures_tap_nothing_on_a_screen(b: Dictionary) -> void:
 class PlayingMain:
 	extends Node
 	var state := "play"
+	var store_answer := ""
 
 
 func test_the_cards_slide_in_over_a_phones_touch_buttons(_b: Dictionary) -> void:
@@ -14267,7 +14269,7 @@ func test_the_cards_slide_in_over_a_phones_touch_buttons(_b: Dictionary) -> void
 	(Engine.get_main_loop() as SceneTree).root.add_child(layer)
 	var cards: Node2D = hud.get_node_or_null("Cards")
 	check(cards != null and hud.z_index + cards.z_index > pad.z_index,
-		"the achievement card and the store's card are drawn over the touch buttons, which cover the rest of the HUD")
+		"the achievement card is drawn over the touch buttons, which cover the rest of the HUD")
 	layer.free()
 	main.free()
 
@@ -14818,6 +14820,58 @@ func test_the_stores_answer_is_told_on_a_card(_b: Dictionary) -> void:
 	for result in ["pending", "error", "not_found"]:
 		check(said.call(result).size() == 1, "%s has a short message" % result)
 	check(said.call("cancelled").is_empty(), "and a purchase the player closed says nothing")
+
+
+func test_the_stores_answer_holds_the_battle_until_the_player_closes_it(b: Dictionary) -> void:
+	Controls.install({})
+	var m: Node = load("res://scripts/main.gd").new()
+	m.balance = b
+	m.sim = _quiet_sim(b, 101, Content.with_all_art())
+	m.content = m.sim.content
+	m.state = "play"
+	m._store_said("cancelled")
+	check(m.store_answer == "", "a purchase the player closed opens nothing")
+	m._store_said("purchased")
+	check(m.store_answer == "purchased", "a purchase opens the thanks over the battle")
+	var t: float = m.sim.time
+	for k in 8:
+		m._process(1.0 / 60.0)
+	check(m.store_answer == "purchased" and m.sim.time == t and m.state == "play", "and the battle waits under it, which a key already pressed does not close at once")
+	m.close_store_answer()
+	m._process(1.0 / 30.0)
+	check(m.store_answer == "" and m.sim.time > t, "until the player closes it, and the battle goes on")
+	m.free()
+
+
+func test_a_phones_touch_buttons_wait_while_the_stores_answer_is_open(_b: Dictionary) -> void:
+	var tip := Touch.fingertip
+	Touch.fingertip = 30.0
+	var main := PlayingMain.new()
+	main.store_answer = "purchased"
+	var pad := TouchPad.new()
+	pad.main = main
+	(Engine.get_main_loop() as SceneTree).root.add_child(pad)
+	var view := pad.get_viewport_rect().size
+	var testudo := Vector2(view.x * 0.9, view.y * 0.5)
+	pad.layout = {"testudo": {"centre": testudo, "radius": 20.0}}
+	pad._input(_screen_touch(0, true, testudo))
+	check(not pad.take("testudo"), "a round button pressed while the store's answer is open does nothing")
+	pad._input(_screen_touch(0, false))
+	main.store_answer = ""
+	pad._input(_screen_touch(0, true, testudo))
+	check(pad.take("testudo"), "and works again once the answer is closed")
+	pad._input(_screen_touch(0, false))
+	pad.free()
+	main.free()
+	Touch.fingertip = tip
+
+
+func test_the_stores_answer_sits_in_the_middle_with_its_button_inside(_b: Dictionary) -> void:
+	for result in ["purchased", "restored", "pending", "error", "unavailable", "not_found"]:
+		var r: Dictionary = Hud.store_answer_rects(result)
+		var centre: Vector2 = r.panel.get_center()
+		check(absf(centre.x - Ui.W / 2.0) <= 1.0 and absf(centre.y - Ui.H / 2.0) <= 1.0, "the %s answer is in the middle of the screen (%s)" % [result, r.panel])
+		check(r.panel.encloses(r.button) and r.button.position.y > r.panel.position.y + Ui.leading(), "with its Continue button inside the panel, under the words (%s %s)" % [r.panel, r.button])
 
 
 func test_buying_in_a_run_or_the_camp_lifts_the_demos_limits_at_once(b: Dictionary) -> void:

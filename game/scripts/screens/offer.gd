@@ -28,7 +28,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	Ui.veil(c, 0.45)
 	var h := 32.0 if Ui.scale > 1 else 22.0
 	var w := button_width()
-	# The block starts at the middle of the screen, below the cards that slide in at the top right with the store's answer.
+	# The block starts at the middle of the screen, below the achievement cards that slide in at the top right.
 	var top := Ui.H / 2
 	var minutes := int(float(main.balance.demo.seconds) / 60.0)
 	ui.fit_text(c, (tr("The full game continues past %d minutes") % minutes).to_upper(), Ui.W - 16.0, Vector2(0, top - 8), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, Ui.W, true)

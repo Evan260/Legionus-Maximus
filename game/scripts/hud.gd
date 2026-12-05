@@ -55,7 +55,7 @@ const BIG_BUTTON_W := 210.0
 const BIG_BUTTON_LOW := 80.0
 ## The icon of each supply cart reward.
 const SUPPLY_ICONS := {"free_choice": "glory", "heal": "medicus", "magnet": "magnet"}
-## The most lines the store's card gives its first line and the line under it.
+## The most lines the store's answer gives its first line and the line under it.
 const STORE_HEAD_LINES := 3
 const STORE_BODY_LINES := 4
 ## The dim plate under a label, which lets the field show through.
@@ -76,14 +76,11 @@ var choice_rects: Array = []
 var build_cells: Array = []
 ## The buttons under a choice on a phone, which stand in for its keys, as {id: rect}.
 var touch_buttons := {}
-## The store's last answer about the full game, and when it came on the main clock.
-var store_result := ""
-var store_at := -1000.0
 ## The dim plates under this frame's labels, in view pixels, which the world reads to keep its damage numbers out from under them.
 var plates: Array[Rect2] = []
 # Where the drawing in progress has its origin, so a plate drawn inside a phone's insets is listed where it shows.
 var _drawn_at := Vector2.ZERO
-## The achievement and store cards, drawn above the phone's touch buttons, which are drawn over the rest of the HUD.
+## The achievement cards, drawn above the phone's touch buttons, which are drawn over the rest of the HUD.
 var _cards: Node2D
 
 
@@ -180,13 +177,14 @@ func _draw() -> void:
 	Ui.fit_view(get_viewport_rect().size)
 	plates.clear()
 	_scene()
+	if main.store_answer != "":
+		_store_answer()
 
 
 func _draw_cards() -> void:
 	if main == null:
 		return
 	_card(_cards)
-	_store_card(_cards)
 
 
 ## Where the cards that slide in at the top right start, below a phone's pause button.
@@ -220,17 +218,7 @@ func _card(c: CanvasItem) -> void:
 	ui.wrap_fit(c, str(card.name).to_upper(), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4 + Ui.leading()), room, INK, 2)
 
 
-## Shows what the store said about the full game on a card, with a flourish when the full game is bought or restored.
-func store_said(result: String) -> void:
-	if store_lines(result).is_empty():
-		return
-	store_result = result
-	store_at = main.clock
-	if result in ["purchased", "restored"]:
-		Audio.play("laurels")
-
-
-## What the card says for each answer of the store, and nothing for a purchase the player closed.
+## What the panel says for each answer of the store, and nothing for a purchase the player closed.
 static func store_lines(result: String) -> Array:
 	match result:
 		"purchased":
@@ -253,33 +241,47 @@ static func store_card_width() -> float:
 	return 240.0 if Ui.scale == 1 else 360.0
 
 
-## The store's answer on a card that slides in at the top right over every screen, the menus too, since the full game is bought from them.
-func _store_card(c: CanvasItem) -> void:
-	var lines := store_lines(store_result)
-	var hold := float(main.balance.full_game.thanks_hold if store_result == "purchased" else main.balance.full_game.note_hold)
-	var slide_time := float(main.balance.steam.card_slide)
-	var age: float = main.clock - store_at
-	if lines.is_empty() or age > hold + 2.0 * slide_time:
-		return
-	var slide := clampf(minf(age, hold + 2.0 * slide_time - age) / slide_time, 0.0, 1.0)
-	var W := Ui.view.x
+static func store_answer_button_width() -> float:
+	return minf(PauseScreen.button_width(), store_card_width() - 16.0)
+
+
+## Where the store's answer goes: its panel in the middle of the screen, the room for its words, and the button that closes it.
+static func store_answer_rects(result: String) -> Dictionary:
+	var lines := store_lines(result)
 	var w := store_card_width()
-	var laurel := store_result in ["purchased", "restored"]
-	var room := w - (42.0 if laurel else 16.0)
+	var room := w - (42.0 if result in ["purchased", "restored"] else 16.0)
 	var head: Dictionary = Ui.block(str(lines[0]), room, STORE_HEAD_LINES)
-	var h := 12.0 + mini(head.lines, STORE_HEAD_LINES) * Ui.lead_for(head.size)
-	var body := {}
+	var words := 12.0 + mini(head.lines, STORE_HEAD_LINES) * Ui.lead_for(head.size)
 	if lines.size() > 1:
-		body = Ui.block(str(lines[1]), room, STORE_BODY_LINES)
-		h += 3.0 + mini(body.lines, STORE_BODY_LINES) * Ui.lead_for(body.size)
-	var r := Rect2(lerpf(W + 2.0, W - 6.0 - Touch.inset_br.x - w, slide), _card_top(), w, h)
-	ui.panel(c, r)
+		var body: Dictionary = Ui.block(str(lines[1]), room, STORE_BODY_LINES)
+		words += 3.0 + mini(body.lines, STORE_BODY_LINES) * Ui.lead_for(body.size)
+	var bh := 32.0 if Ui.scale > 1 else 22.0
+	var size := Vector2(w, words + bh + 8.0)
+	var panel := Rect2(((Vector2(Ui.W, Ui.H) - size) / 2.0).floor(), size)
+	var bw := store_answer_button_width()
+	return {"panel": panel, "words": words, "room": room,
+		"button": Rect2(floorf(panel.get_center().x - bw / 2.0), panel.position.y + words, bw, bh)}
+
+
+## The store's answer in the middle of the screen over whatever is open, and its button is the only one that takes a press until it is closed.
+func _store_answer() -> void:
+	var result: String = main.store_answer
+	var lines := store_lines(result)
+	var r := store_answer_rects(result)
+	draw_set_transform(Ui.offset)
+	Ui.veil(self, 0.45)
+	ui.panel(self, r.panel)
+	var laurel := result in ["purchased", "restored"]
 	if laurel:
-		c.draw_texture(LAUREL, (r.position + Vector2(18.0, h / 2.0) - LAUREL.get_size() / 2.0).round())
-	var tx := r.position.x + (34.0 if laurel else 8.0)
-	var y := ui.wrap_fit(c, str(lines[0]), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4), room, BROWN_TEXT if not body.is_empty() else INK, STORE_HEAD_LINES)
-	if not body.is_empty():
-		ui.wrap_fit(c, str(lines[1]), Vector2(tx, y + 3.0), room, INK, STORE_BODY_LINES)
+		draw_texture(LAUREL, (r.panel.position + Vector2(18.0, r.words / 2.0) - LAUREL.get_size() / 2.0).round())
+	var tx: float = r.panel.position.x + (34.0 if laurel else 8.0)
+	var y := ui.wrap_fit(self, str(lines[0]), Vector2(tx, r.panel.position.y + 6.0 + Ui.px * 3 / 4), r.room, BROWN_TEXT if lines.size() > 1 else INK, STORE_HEAD_LINES)
+	if lines.size() > 1:
+		ui.wrap_fit(self, str(lines[1]), Vector2(tx, y + 3.0), r.room, INK, STORE_BODY_LINES)
+	ui.begin()
+	ui.button(self, r.button, "store_ok", tr("Continue").to_upper(), "", true, null, true)
+	ui.end()
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A small wreath of gold leaves around a dot.

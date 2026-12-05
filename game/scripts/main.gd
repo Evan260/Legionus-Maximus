@@ -93,6 +93,12 @@ var _fingers := {}
 var _phone_gesture := false
 ## The button or choice row a tap last picked out, so a second tap on it acts; a new screen or choice starts with none.
 var _picked := ""
+## The store's answer on screen, which holds the game until the player closes it, or "" when there is none.
+var store_answer := ""
+## The button that had the focus when the store's answer opened, given back when it closes.
+var _focus_before_answer := ""
+## When the store's answer opened, on the main clock, so a key already on its way down does not close it unread.
+var _answer_at := 0.0
 ## Whether the Banish button has readied a banish for the next row clicked, since the pointer picks out other rows on its way to the button.
 var banishing := false
 ## Whether a phone's level-up shows the legion's build in place of its choices, after a tap on the legion button.
@@ -147,7 +153,7 @@ func _ready() -> void:
 	hud.main = self
 	hud.ui = ui
 	world.hud = hud
-	FullGame.finished.connect(hud.store_said)
+	FullGame.finished.connect(_store_said)
 	FullGame.changed.connect(_store_changed)
 	if Touch.phone:
 		touch_pad = TouchPad.new()
@@ -575,6 +581,44 @@ func _store_changed() -> void:
 		_load_run_setup()
 
 
+## Opens the store's answer over whatever is open, with a flourish when the full game is bought or restored.
+func _store_said(result: String) -> void:
+	if Hud.store_lines(result).is_empty():
+		return
+	if store_answer == "":
+		_focus_before_answer = ui.focus
+	store_answer = result
+	_answer_at = clock
+	if result in ["purchased", "restored"]:
+		Audio.play("laurels")
+
+
+func close_store_answer() -> void:
+	store_answer = ""
+	ui.focus = _focus_before_answer
+	# A finger lifted while the answer was open was never seen as lifted, so none is counted as still down.
+	_fingers.clear()
+	_phone_gesture = false
+	Audio.play("click")
+
+
+## While the store's answer is open, a click or tap on its button or a right click closes it, and every other press is ignored.
+func _store_answer_input(event: InputEvent) -> void:
+	get_viewport().set_input_as_handled()
+	var mouse := event is InputEventMouse and not Touch.phone
+	if mouse and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		close_store_answer()
+		return
+	if not (mouse or event is InputEventScreenTouch):
+		return
+	var at: Vector2 = hud.make_input_local(event).position - Ui.offset
+	if mouse and event is InputEventMouseMotion:
+		ui.hover(at)
+	var pressed: bool = (mouse and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and not event.pressed)
+	if pressed and ui.at(at) == "store_ok":
+		close_store_answer()
+
+
 func _new_sim() -> void:
 	sim = Sim.new(balance, content, _run_options())
 	sim.show_numbers = bool(Profile.setting("numbers"))
@@ -695,6 +739,10 @@ func _process(dt: float) -> void:
 		Profile.settings.fullscreen = not full
 		apply_settings()
 		Profile.save_settings()
+	if store_answer != "":
+		if (Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("back")) and clock - _answer_at >= float(balance.confirm_delay):
+			close_store_answer()
+		return
 	match state:
 		"title", "camp", "quartermaster", "tablinum", "map", "commanders", "pause", "settings", "over", "saves", "more_games", "offer":
 			_screen_input(dt)
@@ -914,8 +962,11 @@ func _notification(what: int) -> void:
 			SettingsScreen.apply_audio(Profile.settings_of(Profile.settings))
 
 
-## The phone's back gesture: one step back from where the player is, and from the title the reviewer's box is closed or else the game is put away.
+## The phone's back gesture: it closes the store's answer, or steps back one screen, and from the title the reviewer's box is closed or else the game is put away.
 func _go_back() -> void:
+	if store_answer != "":
+		close_store_answer()
+		return
 	if state == "title" and screens.title.reviewing:
 		screens.title.close_review()
 		return
@@ -1099,6 +1150,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if store_answer != "":
+		_store_answer_input(event)
+		return
 	if (state == "settings" and screens.settings.capture(event)) or (state == "saves" and screens.saves.capture(event)) or (state == "title" and screens.title.capture(event)):
 		swallow_input = true
 		get_viewport().set_input_as_handled()

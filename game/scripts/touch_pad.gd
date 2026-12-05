@@ -37,6 +37,11 @@ func radius() -> float:
 
 
 ## Whether the button was pressed since the last look, which uses the press up.
+## Whether the run takes the fingers: the battle is on and no answer from the store is open over it.
+func _live() -> bool:
+	return main != null and main.state == "play" and main.store_answer == ""
+
+
 func take(id: String) -> bool:
 	return _pressed.erase(id)
 
@@ -56,7 +61,7 @@ func _process(_dt: float) -> void:
 		Touch.fit(get_tree().root.size, Vector2i(get_viewport_rect().size))
 	lay_out()
 	# A finger still down when a choice opens steers nothing once the run goes on, until it touches again.
-	if main == null or main.state != "play":
+	if not _live():
 		_stick = -1
 		_held.clear()
 	_pressed.clear()
@@ -82,7 +87,7 @@ func _input(event: InputEvent) -> void:
 			return
 	elif _phone_gesture:
 		return
-	if main == null or main.state != "play":
+	if not _live():
 		return
 	if event is InputEventScreenTouch:
 		var p: Vector2 = event.position
@@ -103,7 +108,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	if main == null or main.state != "play" or main.sim == null or layout.is_empty():
+	if not _live() or main.sim == null or layout.is_empty():
 		return
 	var sim: Sim = main.sim
 	_draw_stick()
