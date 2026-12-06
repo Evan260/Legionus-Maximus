@@ -15,7 +15,7 @@ SHORT DESCRIPTION (75 of 80 characters)
 Bir Roma lejyonunu barbar orduları arasından yönlendir ve yüz askere büyüt.
 
 
-FULL DESCRIPTION (3,623 of 4,000 characters)
+FULL DESCRIPTION (3,620 of 4,000 characters)
 
 Sen yön verirsin. Lejyon savaşır.
 

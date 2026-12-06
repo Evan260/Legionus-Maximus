@@ -15,7 +15,7 @@ SHORT DESCRIPTION (77 of 80 characters)
 Menez une légion romaine face aux hordes barbares et portez-la à cent hommes.
 
 
-FULL DESCRIPTION (3,919 of 4,000 characters)
+FULL DESCRIPTION (3,912 of 4,000 characters)
 
 Vous dirigez. La légion combat.
 
@@ -33,7 +33,7 @@ En bref
 • Douze armes qui tirent toutes seules, six armes forgées à en tirer, et quinze entraînements pour toute la légion.
 • Cinq dieux de Rome à invoquer quand leur faveur est pleine : la foudre de Jupiter, le tremblement de terre de Neptune, la frénésie de guerre de Mars, la pluie de feu de Vulcain et la lumière guérisseuse d’Apollon.
 • Abattez des arbres pour le bois, plantez des palissades sur le chemin des barbares et jetez des ponts sur les ravins.
-• Reprenez les aigles, brûlez le bosquet sacré et entrez dans la forteresse romaine pour gagner la province.
+• Reprenez les aigles, brûlez le bosquet sacré et entrez dans le fort romain pour gagner la province.
 
 Huit provinces sur la route depuis Rome
 La carte de campagne suit la vraie géographie de l’empire, et chaque province gagnée ouvre la route de la suivante : les sombres forêts de Germanie, les champs de blé et les haies de Gaule, les landes et cercles de pierres de Bretagne, les oliviers en terrasses d’Hispanie, les canaux d’Égypte, les dunes du désert de Parthie, les ruisseaux gelés de Dacie et les herbes plumeuses de la steppe sarmate. Chacune a son terrain, ses guerriers, ses élites et son chef, d’Arminius et Vercingétorix à Boudica et Décébale.
