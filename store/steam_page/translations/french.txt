@@ -1,0 +1,100 @@
+LEGIONUS MAXIMUS: STEAM STORE PAGE TEXT, FRENCH, french
+
+For Steamworks > Edit Store Page > Description tab, with the page's language set to French.
+Translated from ../short_description.txt and ../about_this_game.txt. Paste each section below into
+its own field, without the heading.
+
+
+SHORT DESCRIPTION (299 of 300 characters)
+
+Menez une légion romaine contre les hordes de huit provinces, des forêts de Germanie à la steppe sarmate. Vous ne faites que marcher : chaque soldat combat seul, et une poignée d’hommes devient cent. Recrutez sept types de soldats, invoquez les dieux et tenez le fort face à chaque chef de province.
+
+
+ABOUT THIS GAME
+
+[h2]Vous dirigez. La légion combat.[/h2]
+
+Legionus Maximus est un jeu d’action de type survivors en pixel art. Menez une légion romaine à travers huit provinces du monde antique, des forêts de Germanie à la steppe de Sarmatie. Vous ne déplacez que le commandant. Chaque légionnaire frappe, chaque archer tire et chaque arme fait feu toute seule, tandis que les barbares affluent de toutes parts. Chaque montée de niveau ajoute des hommes, une arme ou un entraînement : une expédition commencée avec une poignée de soldats finit avec cent hommes en formation face à un écran rempli d’ennemis.
+
+[h2]En bref[/h2]
+[list]
+[*]Une seule commande compte : la direction de votre marche. La formation tourne avec vous, boucliers devant et archers derrière.
+[*]Huit provinces, chacune avec son terrain, ses guerriers, ses élites et son chef : Arminius en Germanie, Vercingétorix en Gaule, Boudica en Bretagne, Viriathus en Hispanie, Achillas en Égypte, le shah de Parthie, Décébale en Dacie et Rasparaganus en Sarmatie.
+[*]Sept types de soldats à recruter, des légionnaires et archers à la cavalerie, en passant par un medicus, une équipe de baliste et un centurion.
+[*]D’une poignée d’hommes à une légion de cent, tous présents sur le terrain et tous au combat.
+[*]Cinq dieux de Rome à invoquer quand leur faveur est pleine : la foudre, un tremblement de terre, la frénésie de guerre, une pluie de feu et une lumière guérisseuse.
+[*]Abattez des arbres pour le bois, plantez des palissades sur le chemin des barbares et jetez des ponts sur les ravins et les canaux.
+[*]Reprenez les aigles, brûlez le bosquet sacré et entrez dans la forteresse romaine pour gagner la province.
+[/list]
+
+[h2]Huit provinces sur la route depuis Rome[/h2]
+La carte de campagne suit la vraie géographie de l’empire. Gagnez une province et la route s’ouvre vers la suivante.
+[list]
+[*][b]Germanie :[/b] de sombres forêts en longues crêtes et de profonds ravins. Guerriers à la massue, lanciers, lanceurs de haches et loups, avec le berserker, le chef de bande et le prêtre de guerre, et Arminius à leur tête.
+[*][b]Gaule :[/b] des terres agricoles faites de champs de blé, de haies et de villages. Épéistes, cavaliers, archers et sangliers qui chargent, avec le champion qui défie votre commandant en duel et le sonneur de cor, sous les ordres de Vercingétorix et de sa garde jurée.
+[*][b]Bretagne :[/b] landes humides, tourbières et cercles de pierres au bout du monde connu. Guerriers peints, chars, frondeurs et druides, le char à faux et le druide qui fait tomber le feu du ciel, sous les ordres de Boudica sur son char de guerre.
+[*][b]Hispanie :[/b] collines brûlées par le soleil, oliveraies et murs en pierres sèches. Guerriers celtibères, frondeurs baléares, caetrati légers et chiens de guerre, le chef celtibère qui galvanise ses guerriers et le pillard lusitanien qui mène une charge d’embuscade le long d’une voie marquée, sous les ordres de Viriathus, le général berger, qui lance des bandes de guerriers sur les deux flancs.
+[*][b]Égypte :[/b] la vallée du Nil, avec ses palmeraies, ses roselières et ses canaux d’irrigation à franchir par des ponts. Lanciers derrière de hauts boucliers, archers nubiens, pillards au khopesh et crocodiles, le prêtre de Sobek qui durcit la peau de ses guerriers et le capitaine méhariste qui charge le long d’une voie marquée, sous les ordres d’Achillas, qui inonde le chemin de la légion.
+[*][b]Parthie :[/b] des dunes qui ralentissent la marche, des oasis et des murs en ruines. Archers à cheval qui tirent en s’éloignant, cataphractes cuirassés, cavaliers de chameau et frondeurs, le coin de cataphractes et l’éléphant de guerre, sous les ordres du shah et de sa tempête de flèches.
+[*][b]Dacie :[/b] montagnes enneigées et ruisseaux gelés sur lesquels la légion glisse. Guerriers à la falx dont les lames tranchent les boucliers, archers qui tirent en salve, ours des hauts cols, le chef de bande à la falx qui charge le long d’une voie marquée et le prêtre qui appelle la tempête de neige, sous les ordres de Décébale, derrière son mur de guerriers à la falx.
+[*][b]Sarmatie :[/b] steppe ouverte d’herbe à plumes, tumulus funéraires et camps de chariots. Lanciers dont l’armure arrête les flèches, archers de steppe, cavaliers au lasso qui arrachent des soldats aux rangs et loups de steppe, le porte-draco dont l’étendard au dragon presse ses cavaliers et le chariot de guerre blindé avec des archers derrière ses flancs, sous les ordres de Rasparaganus, roi des Roxolans, et de ses lanciers cuirassés.
+[/list]
+
+[h2]Une légion qui grandit à chaque niveau[/h2]
+Les barbares tombés lâchent des deniers, et les deniers remplissent la barre de niveau. Chaque niveau met la bataille en pause et propose trois choix :
+[list]
+[*][b]Recrues :[/b] sept types de soldats, chacun avec sa propre santé. Les légionnaires tiennent le front, les archers tirent depuis l’arrière, les cavaliers s’élancent sur les flancs, un porteur d’étendard presse les hommes autour de lui, un medicus soigne les blessés, une équipe de baliste tire de lourds carreaux le long d’une ligne et le cri d’un centurion étourdit les ennemis autour de lui.
+[*][b]Armes :[/b] douze armes qui tirent toutes seules, des volées de pilums, du scorpion et de l’onagre aux chiens de guerre, aux pots de feu, aux chausse-trapes et à un cercle de torches. Chacune a cinq rangs.
+[*][b]Armes forgées :[/b] amenez deux armes à leur dernier rang et elles peuvent être forgées en une seule, comme le feu grec ou le train de siège. Il y en a six à découvrir.
+[*][b]Entraînements :[/b] quinze améliorations pour toute la légion, de la marche forcée et de meilleures armures aux réserves qui remplacent les morts.
+[/list]
+Le premier rang encaisse les coups destinés aux hommes derrière lui : une formation profonde garde donc ses archers en vie. Activez le testudo quand les haches et les lances commencent à voler, et les boucliers se verrouillent pendant quelques secondes.
+
+[h2]Des boss qui annoncent leurs coups[/h2]
+Les élites arrivent selon leur propre minuterie, de plus en plus nombreuses au fil de l’expédition, et chaque province a les siennes. Chaque capacité est signalée au sol avant de frapper : une légion attentive peut s’en écarter.
+[list]
+[*][b]Le berserker[/b] contourne la légion jusqu’aux archers à l’arrière, charge, puis tournoie comme un tourbillon dans un cercle rouge.
+[*][b]Le chef de bande à la falx[/b] trace une voie et la dévale en chargeant avec ses guerriers.
+[*][b]L’éléphant de guerre[/b] piétine tout le long d’une ligne marquée, projetant les soldats de côté, tandis que les archers de sa tour tirent.
+[*][b]Le druide[/b] fait tomber le feu sur une ligne de cercles marqués à travers la légion.
+[*][b]Chaque chef[/b] se bat à sa façon : Vercingétorix encercle la légion de pieux, Boudica traverse les rangs extérieurs sur son char et met le feu à la terre, Viriathus cache des lanceurs de javelots sur des cercles marqués au-dessus de la légion, Achillas inonde une bande de terrain sur votre chemin, le shah fait venir ses éléphants de guerre, Décébale fait tomber des rochers des hauteurs et bondit sur la légion, et Rasparaganus lance une ligne de lanciers le long d’une voie marquée et met le feu à la steppe.
+[/list]
+
+[h2]Les dieux de Rome[/h2]
+Chaque barbare tué remplit la faveur des dieux. Quand elle est pleine, invoquez-les et choisissez-en un parmi trois :
+[list]
+[*][b]Jupiter[/b] abat une tempête de foudre sur tout ce qui est à l’écran.
+[*][b]Neptune[/b] fait trembler la terre et repousse la horde, en partie jusque dans les ravins.
+[*][b]Mars[/b] emplit la légion d’une frénésie de guerre.
+[*][b]Vulcain[/b] fait pleuvoir le feu, et chaque barbare touché s’embrase.
+[*][b]Apollon[/b] soigne toute la légion et ramène les soldats tombés.
+[/list]
+
+[h2]Tracez votre propre route[/h2]
+En Germanie, la forêt pousse en longues crêtes trop denses pour passer, et de profonds ravins découpent le terrain en régions reliées par d’étroits passages : seuls certains chemins sont possibles, et une légion peut se retrouver acculée. Les soldats pressés contre un arbre l’abattent, et chaque arbre abattu donne une bûche de bois. Dépensez du bois pour planter une ligne de pieux sur le chemin des barbares, ou pour jeter un pont de planches sur un ravin ou un canal et ouvrir une voie que nul autre ne peut emprunter.
+
+[h2]Une mission, pas seulement un chrono[/h2]
+Chaque expédition est une campagne pour reprendre les aigles que Rome a perdues.
+[list]
+[*]Prenez d’assaut un camp barbare et reprenez son aigle, puis regardez les huttes brûler.
+[*]Rejoignez une colonne isolée qui tient bon autour de son chariot de ravitaillement, et ses survivants rallient vos rangs.
+[*]Tenez le bosquet sacré pendant que des bandes de guerriers viennent le défendre, puis brûlez-le.
+[*]À 15 minutes, un fort romain apparaît et le chef sort se battre. Entrez dans le fort et tenez-le pour gagner, pendant qu’il fait tout pour vous en empêcher.
+[/list]
+
+[h2]Entre deux expéditions[/h2]
+[list]
+[*]Les deniers rapportés achètent des améliorations permanentes chez le quartier-maître.
+[*]Six commandants à débloquer, chacun commençant l’expédition à sa manière.
+[*]Jouez chaque province en Facile, Moyen ou Difficile, et gagnez-la pour débloquer ses modes Infini et Decimatio.
+[*]Le tablinum garde chaque soldat, arme, ennemi et dieu rencontré, avec une ligne d’histoire réelle pour chacun.
+[*]Un bilan d’expédition avec votre temps, vos éliminations, vos deniers, les dégâts de chaque arme et la taille de votre légion au fil du temps.
+[/list]
+
+[h2]Jouez à votre façon[/h2]
+[list]
+[*]Prise en charge complète des manettes, et chaque touche ou bouton peut être réassigné.
+[*]Texte agrandi, secousse de l’écran et chiffres de dégâts se règlent chacun dans les options.
+[*]Un pixel art qui reste net à toutes les tailles d’écran.
+[*]Succès Steam, et 14 langues au choix.
+[/list]

@@ -16,5 +16,7 @@ Korean
 Simplified Chinese
 Traditional Chinese
 
-The store description is in English only for now. Steamworks lets you add a translated description per language
-later; the game's own translations are in game/translations/strings.csv.
+The store description is translated into every language above but English, and into Latin American Spanish, in the
+translations folder: one file per language, named with Steam's language code (french.txt, latam.txt, schinese.txt
+and so on). README.txt says which Steamworks field each part goes in. The translations use the same words as the
+game's own, which are in game/translations/strings.csv.

@@ -15,6 +15,13 @@ TEXT
 short_description.txt       Description tab > Short description (297 of 300 characters)
 about_this_game.txt         Description tab > About This Game (written in Steam's [h2], [list] and [b] formatting;
                             its "At a glance" list is the features list)
+translations/               The short description and About This Game in 14 languages, one file per language named
+                            with Steam's language code (french.txt, latam.txt, schinese.txt and so on). In
+                            Steamworks, switch the store page to that language, then paste the file's SHORT
+                            DESCRIPTION section into Description tab > Short description and its ABOUT THIS GAME
+                            section into Description tab > About This Game, without the headings. Each short
+                            description's heading gives its length, all 300 characters or fewer. When the English
+                            text changes, change the translations too.
 tags.txt                    Basic Info > Tags and Genres
 languages.txt               Basic Info > Supported Languages
 system_requirements.txt     System Requirements tab

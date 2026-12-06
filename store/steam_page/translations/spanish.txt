@@ -1,0 +1,100 @@
+LEGIONUS MAXIMUS: STEAM STORE PAGE TEXT, SPANISH - SPAIN, spanish
+
+For Steamworks > Edit Store Page > Description tab, with the page's language set to Spanish - Spain.
+Translated from ../short_description.txt and ../about_this_game.txt. Paste each section below into
+its own field, without the heading.
+
+
+SHORT DESCRIPTION (297 of 300 characters)
+
+Guía una legión romana entre las hordas de ocho provincias, de los bosques germanos a la estepa sármata. Solo marchas: cada soldado lucha por su cuenta y un puñado de hombres llega a cien. Recluta siete tipos de soldado, invoca a los dioses y defiende el fuerte ante el caudillo de cada provincia.
+
+
+ABOUT THIS GAME
+
+[h2]Tú guías. La legión lucha.[/h2]
+
+Legionus Maximus es un juego de acción estilo survivors en pixel art. Lleva una legión romana por ocho provincias del mundo antiguo, desde los bosques de Germania hasta la estepa de Sarmacia. Tú solo mueves al comandante, nada más. Cada legionario ataca, cada arquero dispara y cada arma actúa por su cuenta, mientras los bárbaros llegan por todos lados. Cada subida de nivel añade hombres, un arma o una instrucción, así que una campaña que empieza con un puñado de soldados termina con cien hombres en formación conteniendo una pantalla llena de enemigos.
+
+[h2]De un vistazo[/h2]
+[list]
+[*]Un único control importa: hacia dónde marchas. La formación gira contigo, escudos al frente y arqueros detrás.
+[*]Ocho provincias, cada una con su propio terreno, sus guerreros, sus élites y su caudillo: Arminius en Germania, Vercingétorix en la Galia, Boudica en Britania, Viriato en Hispania, Aquilas en Egipto, el sah de Partia, Decébalo en Dacia y Rasparaganus en Sarmacia.
+[*]Siete tipos de soldado que reclutar, desde legionarios y arqueros hasta jinetes, un medicus, una tripulación de balista y un centurión.
+[*]De un puñado de hombres a una legión de cien, todos ellos en el campo y luchando.
+[*]Cinco dioses de Roma a los que invocar cuando su favor está lleno: el rayo, un terremoto, el frenesí de guerra, una lluvia de fuego y una luz sanadora.
+[*]Tala árboles para conseguir madera, clava empalizadas en el camino de los bárbaros y tiende puentes sobre barrancos y canales.
+[*]Recupera las águilas, quema el bosque sagrado y entra con la legión en el fuerte romano para ganar la provincia.
+[/list]
+
+[h2]Ocho provincias en el camino desde Roma[/h2]
+El mapa de campaña sigue la geografía real del imperio. Gana una provincia y se abre el camino a la siguiente.
+[list]
+[*][b]Germania:[/b] bosques oscuros en largas crestas y barrancos profundos. Guerreros con maza, lanceros, lanzadores de hachas y lobos, con el berserker, el jefe de banda y el sacerdote de guerra, y Arminius al frente.
+[*][b]Galia:[/b] tierras de cultivo con trigales, setos y aldeas. Espadachines, jinetes, arqueros y jabalíes a la carga, con el campeón que reta a tu comandante a un duelo y el tañedor de cuerno, a las órdenes de Vercingétorix y su guardia juramentada.
+[*][b]Britania:[/b] páramos húmedos, ciénagas y círculos de piedra en el borde del mundo conocido. Guerreros pintados, carros, honderos y druidas, el carro falcado y el druida que hace caer fuego del cielo, a las órdenes de Boudica en su carro de guerra.
+[*][b]Hispania:[/b] colinas quemadas por el sol, olivares y muros de piedra seca. Guerreros celtíberos, honderos baleares, caetrati ligeros y sabuesos de guerra, el jefe celtíbero que enardece a sus guerreros y el saqueador lusitano que encabeza una carga de emboscada por un carril marcado, a las órdenes de Viriato, el general pastor, que lanza bandas de guerreros contra ambos flancos.
+[*][b]Egipto:[/b] el valle del Nilo, con palmerales, juncales y canales de riego que cruzar con puentes. Lanceros tras altos escudos, arqueros nubios, saqueadores con khopesh y cocodrilos, el sacerdote de Sobek que endurece la piel de sus guerreros y el capitán de camelleros que carga por un carril marcado, a las órdenes de Aquilas, que inunda el camino de la legión.
+[*][b]Partia:[/b] dunas del desierto que frenan la marcha, oasis y muros en ruinas. Arqueros a caballo que disparan mientras se alejan, catafractos acorazados, jinetes de camello y honderos, la cuña de catafractos y el elefante de guerra, a las órdenes del sah y su tormenta de flechas.
+[*][b]Dacia:[/b] montañas nevadas y arroyos helados por los que la legión resbala. Guerreros de falx cuyas hojas atraviesan los escudos, arqueros que disparan a la vez, osos de los altos pasos, el jefe de banda falx que carga por un carril marcado y el sacerdote que invoca una ventisca, a las órdenes de Decébalo, tras su muro de guerreros de falx.
+[*][b]Sarmacia:[/b] estepa abierta de hierba pluma, túmulos funerarios y campamentos de carretas. Lanceros cuya armadura detiene las flechas, arqueros de estepa, jinetes con lazo que arrancan soldados de las filas y lobos de la estepa, el portador del draco cuyo estandarte de dragón acelera a sus jinetes y el carro de guerra blindado con arqueros tras sus costados, a las órdenes de Rasparaganus, rey de los roxolanos, y sus lanceros acorazados.
+[/list]
+
+[h2]Una legión que crece con cada nivel[/h2]
+Los bárbaros caídos sueltan denarios, y los denarios llenan la barra de nivel. Cada nivel pausa la batalla y ofrece tres opciones:
+[list]
+[*][b]Reclutas:[/b] siete tipos de soldado, cada uno con su propia salud. Los legionarios sostienen el frente, los arqueros disparan desde la retaguardia, los jinetes salen por los flancos, un portaestandarte aviva a los hombres que lo rodean, un medicus cura a los heridos, una tripulación de balista dispara pesados virotes en línea y el grito de un centurión aturde a los enemigos a su alrededor.
+[*][b]Armas:[/b] doce armas que atacan solas, desde andanadas de pilums, el escorpión y el onagro hasta perros de guerra, ollas de fuego, abrojos y un anillo de antorchas. Cada una tiene cinco rangos.
+[*][b]Armas forjadas:[/b] lleva dos armas a su último rango y podrás forjarlas en una sola, como el fuego griego o el tren de asedio. Hay seis por descubrir.
+[*][b]Instrucciones:[/b] quince mejoras para toda la legión, desde la marcha forzada y mejores armaduras hasta reservas que sustituyen a los caídos.
+[/list]
+La primera fila recibe los golpes destinados a los hombres de detrás, así que una formación profunda mantiene vivos a sus arqueros. Activa el testudo cuando empiecen a volar hachas y lanzas, y los escudos se cierran durante unos segundos.
+
+[h2]Jefes que te avisan de lo que van a hacer[/h2]
+Las élites llegan con su propio temporizador, cada vez más a medida que avanza la campaña, y cada provincia tiene las suyas. Cada habilidad se marca en el suelo antes de caer, así que una legión atenta puede apartarse.
+[list]
+[*][b]El berserker[/b] rodea la legión hasta los arqueros de la retaguardia, carga y gira en un torbellino dentro de un anillo rojo.
+[*][b]El jefe de banda falx[/b] marca un carril y carga por él con sus guerreros.
+[*][b]El elefante de guerra[/b] arrasa a lo largo de una línea marcada, apartando a los soldados a su paso, mientras disparan los arqueros de su torre.
+[*][b]El druida[/b] hace caer fuego sobre una línea de círculos marcados que cruza la legión.
+[*][b]Cada caudillo[/b] lucha a su manera: Vercingétorix rodea la legión con estacas, Boudica atraviesa con su carro las filas exteriores y prende fuego a la tierra, Viriato esconde lanzadores de jabalinas en círculos marcados sobre la legión, Aquilas inunda una franja de terreno en tu camino, el sah llama a sus elefantes de guerra, Decébalo hace caer rocas desde las alturas y salta sobre la legión, y Rasparaganus lanza una línea de lanceros por un carril marcado y prende fuego a la estepa.
+[/list]
+
+[h2]Los dioses de Roma[/h2]
+Cada bárbaro abatido llena el favor de los dioses. Cuando está lleno, invócalos y elige uno de tres:
+[list]
+[*][b]Júpiter[/b] desata una tormenta de rayos sobre todo lo que hay en pantalla.
+[*][b]Neptuno[/b] sacude la tierra y hace retroceder a la horda, a algunos hasta los barrancos.
+[*][b]Marte[/b] llena la legión de frenesí de guerra.
+[*][b]Vulcano[/b] hace llover fuego, y cada bárbaro que toca arde.
+[*][b]Apolo[/b] cura a toda la legión y devuelve a los caídos.
+[/list]
+
+[h2]Abre tu propio camino[/h2]
+En Germania el bosque crece en largas crestas demasiado espesas para pasar, y barrancos profundos dividen el campo en regiones unidas por pasos estrechos, así que solo hay ciertos caminos y una legión puede quedar acorralada. Los soldados apretados contra un árbol lo talan, y cada árbol que derriban es un tronco de madera. Gasta madera para clavar una línea de estacas en el camino de los bárbaros, o para tender un puente de tablones sobre un barranco o un canal y abrir un paso que nadie más puede tomar.
+
+[h2]Una misión, no solo un temporizador[/h2]
+Cada campaña es una misión para recuperar las águilas que Roma ha perdido.
+[list]
+[*]Asalta un campamento bárbaro, recupera su águila y mira cómo arden las chozas.
+[*]Llega hasta una columna aislada que resiste en torno a su carro de suministros, y sus supervivientes se unirán a tus filas.
+[*]Defiende el bosque sagrado mientras las bandas de guerreros acuden a protegerlo, y quémalo.
+[*]A los 15 minutos aparece un fuerte romano y el caudillo sale a luchar. Entra en el fuerte y mantenlo para ganar, mientras él hace todo lo posible por impedírtelo.
+[/list]
+
+[h2]Entre campañas[/h2]
+[list]
+[*]Los denarios que traes a casa compran mejoras permanentes al intendente.
+[*]Seis comandantes que desbloquear, cada uno con su propia forma de empezar la campaña.
+[*]Juega cada provincia en Fácil, Medio o Difícil, y gánala para desbloquear sus modos Infinito y Decimatio.
+[*]El tablinum guarda cada soldado, arma, enemigo y dios que has conocido, con una línea de historia real sobre cada uno.
+[*]Un resumen de la campaña con tu tiempo, bajas, denarios, el daño de cada arma y el tamaño de tu legión a lo largo del tiempo.
+[/list]
+
+[h2]Hecho para jugar a tu manera[/h2]
+[list]
+[*]Compatibilidad total con mandos, y todas las teclas y botones se pueden reasignar.
+[*]El texto más grande, la vibración de pantalla y los números de daño se ajustan cada uno en las opciones.
+[*]Pixel art que se ve nítido en cualquier tamaño de pantalla.
+[*]Logros de Steam, y 14 idiomas para jugar.
+[/list]

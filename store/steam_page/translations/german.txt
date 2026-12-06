@@ -1,0 +1,100 @@
+LEGIONUS MAXIMUS: STEAM STORE PAGE TEXT, GERMAN, german
+
+For Steamworks > Edit Store Page > Description tab, with the page's language set to German.
+Translated from ../short_description.txt and ../about_this_game.txt. Paste each section below into
+its own field, without the heading.
+
+
+SHORT DESCRIPTION (299 of 300 characters)
+
+Führe eine römische Legion durch acht Provinzen voller Horden, vom Wald Germaniens zur Steppe Sarmatiens. Du marschierst nur: Jeder Soldat kämpft allein, aus einer Handvoll Männer werden hundert. Rekrutiere sieben Soldatentypen, rufe die Götter an und halte die Festung gegen jeden Provinzhäuptling.
+
+
+ABOUT THIS GAME
+
+[h2]Du lenkst. Die Legion kämpft.[/h2]
+
+Legionus Maximus ist ein Actionspiel im Survivors-Stil in Pixel-Art. Führe eine römische Legion durch acht Provinzen der antiken Welt, von den Wäldern Germaniens bis zur Steppe Sarmatiens. Du bewegst den Kommandanten und sonst nichts. Jeder Legionär sticht, jeder Bogenschütze schießt und jede Waffe feuert von selbst, während die Barbaren von allen Seiten heranströmen. Jeder Levelaufstieg bringt Männer, eine Waffe oder ein Training, sodass ein Feldzug, der mit einer Handvoll Soldaten beginnt, mit hundert Mann in Formation endet, die einen Bildschirm voller Feinde abwehren.
+
+[h2]Auf einen Blick[/h2]
+[list]
+[*]Nur eine Steuerung zählt: wohin du marschierst. Die Formation dreht sich mit dir, Schilde nach vorn, Bogenschützen dahinter.
+[*]Acht Provinzen, jede mit eigenem Gelände, eigenen Kriegern, eigenen Eliten und eigenem Häuptling: Arminius in Germanien, Vercingetorix in Gallien, Boudica in Britannien, Viriathus in Hispanien, Achillas in Ägypten, der Schah von Parthien, Decebalus in Dakien und Rasparaganus in Sarmatien.
+[*]Sieben Soldatentypen zum Rekrutieren, von Legionären und Bogenschützen bis zu Kavalleristen, einem Medicus, einer Ballista-Besatzung und einem Zenturio.
+[*]Von einer Handvoll Männer zu einer Legion von hundert, und jeder von ihnen steht auf dem Feld und kämpft.
+[*]Fünf Götter Roms, die du anrufst, wenn ihre Gunst voll ist: Blitze, ein Erdbeben, Kriegsrausch, ein Feuerregen und heilendes Licht.
+[*]Fälle Bäume für Holz, zieh Palisaden quer über den Weg der Barbaren und schlag Brücken über Schluchten und Kanäle.
+[*]Erobere die Adler zurück, brenne den heiligen Hain nieder und zieh in die römische Festung ein, um die Provinz zu gewinnen.
+[/list]
+
+[h2]Acht Provinzen an der Straße von Rom[/h2]
+Die Feldzugskarte folgt der echten Geografie des Reiches. Gewinne eine Provinz, und der Weg zur nächsten öffnet sich.
+[list]
+[*][b]Germanien:[/b] dunkle Wälder in langen Kämmen und tiefe Schluchten. Keulenkrieger, Speerträger, Axtwerfer und Wölfe, dazu der Berserker, der Bandenführer und der Kriegspriester, und Arminius an ihrer Spitze.
+[*][b]Gallien:[/b] Ackerland mit Weizenfeldern, Hecken und Dörfern. Schwertkämpfer, Reiter, Bogenschützen und anstürmende Wildschweine, dazu der Recke, der deinen Kommandanten zum Zweikampf fordert, und der Hornbläser, unter Vercingetorix und seiner eingeschworenen Leibwache.
+[*][b]Britannien:[/b] nasses Moorland, Sümpfe und Steinkreise am Rand der bekannten Welt. Bemalte Krieger, Streitwagen, Schleuderer und Druiden, dazu der Sichelwagen und der Druide, der Feuer vom Himmel ruft, unter Boudica in ihrem Streitwagen.
+[*][b]Hispanien:[/b] sonnenverbrannte Hügel, Olivenhaine und Trockenmauern. Keltiberische Krieger, balearische Schleuderer, leichte Caetrati und Kriegshunde, dazu der keltiberische Häuptling, der seine Krieger anfeuert, und der lusitanische Plünderer, der einen Überfall eine markierte Bahn entlangführt, unter Viriathus, dem Hirtengeneral, der Kriegsbanden auf beide Flanken hetzt.
+[*][b]Ägypten:[/b] das Niltal mit Palmenhainen, Schilfbeeten und Bewässerungskanälen, die du überbrückst. Speerträger hinter hohen Schilden, nubische Bogenschützen, Khopesh-Plünderer und Krokodile, dazu der Priester von Sobek, der die Haut seiner Krieger härtet, und der Kamelreiter-Hauptmann, der eine markierte Bahn entlangstürmt, unter Achillas, der den Weg der Legion flutet.
+[*][b]Parthien:[/b] Wüstendünen, die den Marsch bremsen, Oasen und zerstörte Mauern. Pferdebogenschützen, die im Davonreiten schießen, gepanzerte Kataphrakten, Kamelreiter und Schleuderer, dazu der Kataphrakten-Keil und der Kriegselefant, unter dem Schah und seinem Pfeilsturm.
+[*][b]Dakien:[/b] verschneite Berge und zugefrorene Bäche, über die die Legion schlittert. Falx-Krieger, deren Klingen Schilde durchschlagen, Bogenschützen, die gemeinsam schießen, Bären aus den hohen Pässen, dazu der Falx-Bandenführer, der eine markierte Bahn entlangstürmt, und der Priester, der einen Schneesturm herabruft, unter Decebalus hinter seiner Mauer aus Falx-Kriegern.
+[*][b]Sarmatien:[/b] offene Steppe mit Federgras, Grabhügeln und Wagenlagern. Lanzenreiter, an deren Rüstung Pfeile abprallen, Steppenbogenschützen, Lasso-Reiter, die Soldaten aus den Reihen zerren, und Steppenwölfe, dazu der Draco-Träger, dessen Drachenbanner seine Reiter antreibt, und der gepanzerte Kriegswagen mit Bogenschützen hinter seinen Seitenwänden, unter Rasparaganus, dem König der Roxolanen, und seinen gepanzerten Lanzenreitern.
+[/list]
+
+[h2]Eine Legion, die mit jedem Level wächst[/h2]
+Gefallene Barbaren lassen Denare fallen, und die Denare füllen die Levelleiste. Jeder Levelaufstieg hält die Schlacht an und bietet drei Möglichkeiten:
+[list]
+[*][b]Rekruten:[/b] sieben Soldatentypen, jeder mit eigener Gesundheit. Legionäre halten die Front, Bogenschützen schießen von hinten, Kavalleristen reiten an den Flanken hinaus, ein Fahnenträger treibt die Männer um sich herum an, ein Medicus heilt die Verwundeten, eine Ballista-Besatzung feuert schwere Bolzen eine Linie entlang, und der Ruf eines Zenturios betäubt die Feinde um ihn herum.
+[*][b]Waffen:[/b] zwölf Waffen, die von selbst feuern, von Pilumsalven, dem Skorpion und dem Onager bis zu Kriegshunden, Feuertöpfen, Krähenfüßen und einem Ring aus Fackeln. Jede hat fünf Ränge.
+[*][b]Schmiedewaffen:[/b] Bring zwei Waffen auf ihren letzten Rang, und sie lassen sich zu einer schmieden, etwa zu Griechischem Feuer oder zum Belagerungstross. Sechs gibt es zu entdecken.
+[*][b]Trainings:[/b] fünfzehn Verbesserungen für die ganze Legion, vom Gewaltmarsch und besserer Rüstung bis zu Reserven, die die Gefallenen ersetzen.
+[/list]
+Das vorderste Glied fängt die Schläge ab, die den Männern dahinter gelten, also hält eine tiefe Formation ihre Bogenschützen am Leben. Bilde die Testudo, wenn Äxte und Speere zu fliegen beginnen, und die Schilde schließen sich für ein paar Sekunden.
+
+[h2]Bosse, die zeigen, was sie gleich tun[/h2]
+Eliten kommen nach eigenem Zeitplan, immer mehr im Lauf des Feldzugs, und jede Provinz hat ihre eigenen. Jede Fähigkeit wird am Boden markiert, bevor sie trifft, sodass eine aufmerksame Legion ausweichen kann.
+[list]
+[*][b]Der Berserker[/b] umrundet die Legion bis zu den Bogenschützen hinten, stürmt an und wirbelt wie ein Wirbelsturm in einem roten Ring.
+[*][b]Der Falx-Bandenführer[/b] markiert eine Bahn und stürmt sie mit seinen Kriegern entlang.
+[*][b]Der Kriegselefant[/b] trampelt eine markierte Linie entlang und schleudert Soldaten beiseite, während die Bogenschützen in seinem Turm schießen.
+[*][b]Der Druide[/b] ruft Feuer auf eine Reihe markierter Ringe quer über die Legion herab.
+[*][b]Jeder Häuptling[/b] kämpft auf seine Weise: Vercingetorix umringt die Legion mit Pfählen, Boudica jagt mit ihrem Streitwagen durch die äußeren Reihen und setzt das Land in Brand, Viriathus versteckt Speerwerfer auf markierten Ringen über der Legion, Achillas flutet einen Streifen Boden auf deinem Weg, der Schah ruft seine Kriegselefanten herbei, Decebalus lässt Felsen von den Höhen stürzen und springt auf die Legion, und Rasparaganus schickt eine Reihe Lanzenreiter eine markierte Bahn entlang und setzt die Steppe in Brand.
+[/list]
+
+[h2]Die Götter Roms[/h2]
+Jeder getötete Barbar füllt die Gunst der Götter. Ist sie voll, rufe sie an und wähle einen von dreien:
+[list]
+[*][b]Jupiter[/b] lässt einen Blitzsturm auf alles auf dem Bildschirm niedergehen.
+[*][b]Neptun[/b] erschüttert die Erde und wirft die Horde zurück, manche davon in die Schluchten.
+[*][b]Mars[/b] erfüllt die Legion mit Kriegsrausch.
+[*][b]Vulcanus[/b] lässt Feuer regnen, und jeder Barbar, den es trifft, brennt.
+[*][b]Apollo[/b] heilt die ganze Legion und bringt die Gefallenen zurück.
+[/list]
+
+[h2]Bahne dir deinen eigenen Weg[/h2]
+In Germanien wächst der Wald in langen Kämmen, zu dicht zum Durchkommen, und tiefe Schluchten teilen das Feld in Gebiete, die nur an schmalen Übergängen verbunden sind. Es gibt also nur bestimmte Wege, und eine Legion kann in die Enge getrieben werden. Soldaten, die gegen einen Baum gedrängt werden, fällen ihn, und jeder gefällte Baum ist ein Stamm Holz. Gib Holz aus, um eine Reihe Pfähle quer über den Weg der Barbaren zu treiben oder eine Plankenbrücke über eine Schlucht oder einen Kanal zu legen und einen Weg zu öffnen, den sonst niemand nehmen kann.
+
+[h2]Eine Mission, nicht nur ein Timer[/h2]
+Jeder Feldzug ist ein Kampf um die Adler, die Rom verloren hat.
+[list]
+[*]Stürme ein Barbarenlager, hol dir seinen Adler zurück und sieh zu, wie die Hütten brennen.
+[*]Erreiche eine abgeschnittene Kolonne, die sich um ihren Versorgungswagen hält, und ihre Überlebenden schließen sich deinen Reihen an.
+[*]Halte den heiligen Hain, während Kriegsbanden zu seiner Verteidigung anrücken, und brenne ihn nieder.
+[*]Nach 15 Minuten erscheint eine römische Festung, und der Häuptling zieht zum Kampf heraus. Zieh in die Festung ein und halte sie, um zu gewinnen, während er alles tut, um dich aufzuhalten.
+[/list]
+
+[h2]Zwischen den Feldzügen[/h2]
+[list]
+[*]Mit den Denaren, die du heimbringst, kaufst du beim Quartiermeister dauerhafte Verbesserungen.
+[*]Sechs Kommandanten zum Freischalten, jeder beginnt den Feldzug auf seine Weise.
+[*]Spiele jede Provinz auf Leicht, Mittel oder Schwer, und gewinne sie, um ihre Modi Endlos und Decimatio freizuschalten.
+[*]Das Tablinum verzeichnet alle Soldaten, Waffen, Feinde und Götter, denen du begegnet bist, jeweils mit einer Zeile echter Geschichte.
+[*]Eine Feldzugsbilanz mit Zeit, Kills, Denaren, dem Schaden jeder Waffe und der Größe deiner Legion im Verlauf.
+[/list]
+
+[h2]Spiel, wie du willst[/h2]
+[list]
+[*]Volle Controller-Unterstützung, und jede Taste und jeder Knopf lässt sich neu belegen.
+[*]Größere Schrift, Bildschirmschütteln und Schadenszahlen lassen sich in den Einstellungen einzeln festlegen.
+[*]Pixel-Art, die bei jeder Bildschirmgröße scharf bleibt.
+[*]Steam-Errungenschaften, und spielbar in 14 Sprachen.
+[/list]

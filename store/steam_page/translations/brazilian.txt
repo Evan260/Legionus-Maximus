@@ -1,0 +1,100 @@
+LEGIONUS MAXIMUS: STEAM STORE PAGE TEXT, PORTUGUESE - BRAZIL, brazilian
+
+For Steamworks > Edit Store Page > Description tab, with the page's language set to Portuguese - Brazil.
+Translated from ../short_description.txt and ../about_this_game.txt. Paste each section below into
+its own field, without the heading.
+
+
+SHORT DESCRIPTION (283 of 300 characters)
+
+Conduza uma legião romana pelas hordas de oito províncias, das florestas da Germânia à estepe da Sarmácia. Você só marcha: cada soldado luta sozinho, e um punhado de homens vira cem. Recrute sete tipos de soldado, invoque os deuses e defenda o forte contra o chefe de cada província.
+
+
+ABOUT THIS GAME
+
+[h2]Você conduz. A legião luta.[/h2]
+
+Legionus Maximus é um jogo de ação no estilo survivors em pixel art. Leve uma legião romana por oito províncias do mundo antigo, das florestas da Germânia à estepe da Sarmácia. Você move só o comandante e mais nada. Cada legionário golpeia, cada arqueiro atira e cada arma dispara sozinha, enquanto os bárbaros chegam de todos os lados. Cada novo nível traz homens, uma arma ou um treino, então uma campanha que começa com um punhado de soldados termina com cem homens em formação segurando uma tela cheia de inimigos.
+
+[h2]Num relance[/h2]
+[list]
+[*]Um único controle importa: para onde você marcha. A formação vira quando você vira, escudos na frente e arqueiros atrás.
+[*]Oito províncias, cada uma com seu próprio terreno, seus guerreiros, suas elites e seu chefe: Arminius na Germânia, Vercingetórix na Gália, Boudica na Britânia, Viriato na Hispânia, Áquilas no Egito, o xá da Pártia, Decébalo na Dácia e Rasparaganus na Sarmácia.
+[*]Sete tipos de soldado para recrutar, de legionários e arqueiros a cavaleiros, um medicus, uma equipe de balista e um centurião.
+[*]De um punhado de homens a uma legião de cem, todos eles em campo e lutando.
+[*]Cinco deuses de Roma para invocar quando o favor deles estiver cheio: o raio, um terremoto, o frenesi de guerra, uma chuva de fogo e a luz curadora.
+[*]Derrube árvores para obter madeira, finque paliçadas no caminho dos bárbaros e construa pontes sobre ravinas e canais.
+[*]Retome as águias, queime o bosque sagrado e marche para dentro do forte romano para conquistar a província.
+[/list]
+
+[h2]Oito províncias na estrada a partir de Roma[/h2]
+O mapa da campanha segue a geografia real do império. Vença uma província e a estrada se abre para a próxima.
+[list]
+[*][b]Germânia:[/b] florestas sombrias em longas cristas e ravinas profundas. Guerreiros com clava, lanceiros, lançadores de machados e lobos, com o berserker, o líder do bando e o sacerdote de guerra, e Arminius à frente deles.
+[*][b]Gália:[/b] terras agrícolas com trigais, sebes e vilarejos. Espadachins, cavaleiros, arqueiros e javalis em disparada, com o campeão que desafia seu comandante para um duelo e o corneteiro, sob o comando de Vercingetórix e sua guarda juramentada.
+[*][b]Britânia:[/b] charnecas úmidas, pântanos e círculos de pedra na borda do mundo conhecido. Guerreiros pintados, carros de guerra, fundibulários e druidas, o carro falcado e o druida que faz chover fogo do céu, sob o comando de Boudica em seu carro de guerra.
+[*][b]Hispânia:[/b] colinas castigadas pelo sol, olivais e muros de pedra seca. Guerreiros celtíberos, fundibulários baleares, caetrati leves e cães de guerra, o chefe celtíbero que inflama seus guerreiros e o saqueador lusitano que lidera uma investida de emboscada por uma faixa marcada, sob o comando de Viriato, o general pastor, que lança bandos de guerreiros contra os dois flancos.
+[*][b]Egito:[/b] o vale do Nilo, com palmeirais, juncais e canais de irrigação para atravessar com pontes. Lanceiros atrás de escudos altos, arqueiros núbios, saqueadores com khopesh e crocodilos, o sacerdote de Sobek que endurece a pele de seus guerreiros e o capitão dos cameleiros que avança por uma faixa marcada, sob o comando de Áquilas, que inunda o caminho da legião.
+[*][b]Pártia:[/b] dunas do deserto que atrasam a marcha, oásis e muros em ruínas. Arqueiros a cavalo que atiram enquanto se afastam, catafratas blindados, cavaleiros de camelo e fundibulários, a cunha de catafratas e o elefante de guerra, sob o comando do xá e sua tempestade de flechas.
+[*][b]Dácia:[/b] montanhas nevadas e riachos congelados onde a legião escorrega. Guerreiros de falx cujas lâminas cortam escudos, arqueiros que atiram juntos, ursos dos passos altos, o líder de bando falx que avança por uma faixa marcada e o sacerdote que convoca uma nevasca, sob o comando de Decébalo, atrás de sua muralha de guerreiros de falx.
+[*][b]Sarmácia:[/b] estepe aberta de capim-de-penas, montes funerários e acampamentos de carroças. Lanceiros cuja armadura desvia flechas, arqueiros da estepe, cavaleiros com laço que arrancam soldados das fileiras e lobos da estepe, o portador do draco cujo estandarte de dragão acelera seus cavaleiros e o carro de guerra blindado com arqueiros atrás das laterais, sob o comando de Rasparaganus, rei dos roxolanos, e seus lanceiros blindados.
+[/list]
+
+[h2]Uma legião que cresce a cada nível[/h2]
+Os bárbaros abatidos deixam cair denários, e os denários enchem a barra de nível. Cada nível pausa a batalha e oferece três opções:
+[list]
+[*][b]Recrutas:[/b] sete tipos de soldado, cada um com sua própria vida. Os legionários seguram a frente, os arqueiros atiram da retaguarda, os cavaleiros saem pelos flancos, um porta-estandarte apressa os homens ao seu redor, um medicus cura os feridos, uma equipe de balista dispara virotes pesados em linha e o grito de um centurião atordoa os inimigos ao redor.
+[*][b]Armas:[/b] doze armas que disparam sozinhas, de saraivadas de pilum, o escorpião e o onagro a cães de guerra, potes de fogo, estrepes e um anel de tochas. Cada uma tem cinco níveis.
+[*][b]Armas forjadas:[/b] leve duas armas ao último nível e elas podem ser forjadas em uma só, como o fogo grego ou o comboio de cerco. Há seis para descobrir.
+[*][b]Treinos:[/b] quinze melhorias para a legião inteira, da marcha forçada e armaduras melhores a reservas que substituem os caídos.
+[/list]
+A primeira fileira recebe os golpes destinados aos homens atrás dela, então uma formação profunda mantém seus arqueiros vivos. Acione o testudo quando os machados e as lanças começarem a voar, e os escudos se travam por alguns segundos.
+
+[h2]Chefes que mostram o que vão fazer[/h2]
+As elites chegam com seu próprio cronômetro, cada vez mais numerosas conforme a campanha avança, e cada província tem as suas. Cada habilidade é marcada no chão antes de atingir, então uma legião atenta consegue sair do caminho.
+[list]
+[*][b]O berserker[/b] contorna a legião até os arqueiros lá atrás, avança e gira num redemoinho dentro de um anel vermelho.
+[*][b]O líder de bando falx[/b] marca uma faixa e avança por ela com seus guerreiros.
+[*][b]O elefante de guerra[/b] pisoteia uma linha marcada, jogando soldados para o lado, enquanto os arqueiros em sua torre atiram.
+[*][b]O druida[/b] faz chover fogo numa linha de círculos marcados que cruza a legião.
+[*][b]Cada chefe[/b] luta do seu jeito: Vercingetórix cerca a legião com estacas, Boudica atravessa as fileiras externas com seu carro e incendeia a terra, Viriato esconde lançadores de dardos em círculos marcados sobre a legião, Áquilas inunda uma faixa de terreno no seu caminho, o xá chama seus elefantes de guerra, Decébalo faz rochas despencarem das alturas e salta sobre a legião, e Rasparaganus lança uma linha de lanceiros por uma faixa marcada e incendeia a estepe.
+[/list]
+
+[h2]Os deuses de Roma[/h2]
+Cada bárbaro morto enche o favor dos deuses. Quando estiver cheio, invoque-os e escolha um entre três:
+[list]
+[*][b]Júpiter[/b] faz cair uma tempestade de raios sobre tudo o que está na tela.
+[*][b]Netuno[/b] sacode a terra e empurra a horda para trás, parte dela para dentro das ravinas.
+[*][b]Marte[/b] enche a legião de frenesi de guerra.
+[*][b]Vulcano[/b] faz chover fogo, e todo bárbaro atingido queima.
+[*][b]Apolo[/b] cura a legião inteira e traz de volta os caídos.
+[/list]
+
+[h2]Abra seu próprio caminho[/h2]
+Na Germânia, a floresta cresce em longas cristas densas demais para atravessar, e ravinas profundas dividem o campo em regiões ligadas por passagens estreitas, então só existem certos caminhos e uma legião pode ficar encurralada. Soldados pressionados contra uma árvore a derrubam, e cada árvore derrubada vira uma tora de madeira. Gaste madeira para fincar uma linha de estacas no caminho dos bárbaros, ou para construir uma ponte de tábuas sobre uma ravina ou um canal e abrir um caminho que ninguém mais pode usar.
+
+[h2]Uma missão, não só um cronômetro[/h2]
+Cada campanha é uma missão para recuperar as águias que Roma perdeu.
+[list]
+[*]Invada um acampamento bárbaro, retome a águia dele e veja as cabanas arderem.
+[*]Alcance uma coluna isolada que resiste ao redor da sua carroça de suprimentos, e os sobreviventes se juntam às suas fileiras.
+[*]Defenda o bosque sagrado enquanto bandos de guerreiros vêm protegê-lo, e queime-o.
+[*]Aos 15 minutos, um forte romano aparece e o chefe sai para lutar. Marche para dentro do forte e segure-o para vencer, enquanto ele faz de tudo para impedir você.
+[/list]
+
+[h2]Entre campanhas[/h2]
+[list]
+[*]Os denários que você leva para casa compram melhorias permanentes com o intendente.
+[*]Seis comandantes para desbloquear, cada um começando a campanha do seu jeito.
+[*]Jogue cada província no Fácil, no Médio ou no Difícil, e vença-a para desbloquear os modos Infinito e Decimatio dela.
+[*]O tablinum guarda cada soldado, arma, inimigo e deus que você encontrou, com uma linha de história real sobre cada um.
+[*]Um resumo da campanha com seu tempo, abates, denários, o dano de cada arma e o tamanho da sua legião ao longo do tempo.
+[/list]
+
+[h2]Feito para jogar do seu jeito[/h2]
+[list]
+[*]Suporte completo a controle, e toda tecla e todo botão podem ser remapeados.
+[*]Texto maior, tremor de tela e números de dano são ajustados cada um nas configurações.
+[*]Pixel art que fica nítida em qualquer tamanho de tela.
+[*]Conquistas Steam, e 14 idiomas para jogar.
+[/list]

@@ -1,0 +1,100 @@
+LEGIONUS MAXIMUS: STEAM STORE PAGE TEXT, POLISH, polish
+
+For Steamworks > Edit Store Page > Description tab, with the page's language set to Polish.
+Translated from ../short_description.txt and ../about_this_game.txt. Paste each section below into
+its own field, without the heading.
+
+
+SHORT DESCRIPTION (265 of 300 characters)
+
+Poprowadź rzymski legion przez hordy ośmiu prowincji, od lasów Germanii po step Sarmacji. Ty tylko maszerujesz: każdy żołnierz walczy sam, a garstka ludzi rośnie do setki. Werbuj siedem rodzajów żołnierzy, wzywaj bogów i utrzymaj fort przed wodzem każdej prowincji.
+
+
+ABOUT THIS GAME
+
+[h2]Ty sterujesz. Legion walczy.[/h2]
+
+Legionus Maximus to gra akcji w stylu survivors w pixel arcie. Poprowadź rzymski legion przez osiem prowincji starożytnego świata, od lasów Germanii po step Sarmacji. Poruszasz dowódcą i niczym więcej. Każdy legionista dźga, każdy łucznik strzela, a każda broń razi sama, podczas gdy barbarzyńcy napierają ze wszystkich stron. Każdy awans dodaje żołnierzy, broń albo szkolenie, więc wyprawa, która zaczyna się od garstki żołnierzy, kończy się setką ludzi w szyku, odpierających ekran pełen wrogów.
+
+[h2]W skrócie[/h2]
+[list]
+[*]Liczy się jedno sterowanie: dokąd maszerujesz. Szyk obraca się razem z tobą, tarcze z przodu, łucznicy z tyłu.
+[*]Osiem prowincji, każda z własnym terenem, własnymi wojownikami, własnymi elitami i własnym wodzem: Arminiusz w Germanii, Wercyngetoryks w Galii, Boudica w Brytanii, Viriathus w Hispanii, Achillas w Egipcie, szach w Partii, Decebalus w Dacji i Rasparaganus w Sarmacji.
+[*]Siedem rodzajów żołnierzy do zwerbowania, od legionistów i łuczników po kawalerzystów, medicusa, załogę balisty i centuriona.
+[*]Od garstki ludzi do legionu liczącego setkę, a każdy z nich stoi na polu i walczy.
+[*]Pięciu bogów Rzymu do wezwania, gdy ich łaska się zapełni: błyskawice, trzęsienie ziemi, szał bojowy, ognisty deszcz i lecznicze światło.
+[*]Ścinaj drzewa na drewno, stawiaj palisady na drodze barbarzyńców i przerzucaj mosty nad wąwozami i kanałami.
+[*]Odbij orły, spal święty gaj i wkrocz do rzymskiego fortu, by zdobyć prowincję.
+[/list]
+
+[h2]Osiem prowincji na drodze z Rzymu[/h2]
+Mapa kampanii odwzorowuje prawdziwą geografię imperium. Zdobądź prowincję, a otworzy się droga do następnej.
+[list]
+[*][b]Germania:[/b] mroczne lasy w długich grzbietach i głębokie wąwozy. Wojownicy z maczugami, włócznicy, miotacze toporów i wilki, a także berserker, wódz drużyny i kapłan wojenny, z Arminiuszem na czele.
+[*][b]Galia:[/b] ziemie uprawne z polami pszenicy, żywopłotami i wsiami. Szermierze, jeźdźcy, łucznicy i szarżujące dziki, a także czempion, który wyzywa twojego dowódcę na pojedynek, i trębacz, pod wodzą Wercyngetoryksa i jego zaprzysiężonej straży przybocznej.
+[*][b]Brytania:[/b] mokre wrzosowiska, bagna i kamienne kręgi na skraju znanego świata. Malowani wojownicy, rydwany, procarze i druidzi, a także rydwan z kosami i druid, który ściąga ogień z nieba, pod wodzą Boudiki w jej rydwanie bojowym.
+[*][b]Hispania:[/b] spalone słońcem wzgórza, gaje oliwne i murki z suchego kamienia. Celtyberyjscy wojownicy, balearscy procarze, lekcy caetrati i psy bojowe, a także celtyberyjski wódz, który porywa swoich wojowników do walki, i luzytański najeźdźca, który prowadzi szarżę z zasadzki oznaczonym pasem, pod wodzą Viriathusa, generała pasterza, który rzuca bandy wojowników na oba skrzydła.
+[*][b]Egipt:[/b] dolina Nilu z gajami palmowymi, trzcinowiskami i kanałami nawadniającymi, przez które trzeba przerzucać mosty. Włócznicy za wysokimi tarczami, nubijscy łucznicy, najeźdźcy z chopeszami i krokodyle, a także kapłan Sobeka, który utwardza skórę swoich wojowników, i kapitan jeźdźców na wielbłądach, który szarżuje oznaczonym pasem, pod wodzą Achillasa, który zalewa drogę legionu.
+[*][b]Partia:[/b] pustynne wydmy spowalniające marsz, oazy i zrujnowane mury. Konni łucznicy, którzy strzelają, odjeżdżając, opancerzeni katafrakci, jeźdźcy na wielbłądach i procarze, a także klin katafraktów i słoń wojenny, pod wodzą szacha i jego burzy strzał.
+[*][b]Dacja:[/b] zaśnieżone góry i zamarznięte strumienie, po których legion się ślizga. Wojownicy z falksami, których ostrza przecinają tarcze, łucznicy strzelający razem, niedźwiedzie z wysokich przełęczy, a także przywódca bandy z falksami, który szarżuje oznaczonym pasem, i kapłan, który wzywa zamieć, pod wodzą Decebalusa, ukrytego za murem wojowników z falksami.
+[*][b]Sarmacja:[/b] otwarty step porośnięty trawą piórową, kurhany i obozy wozów. Kopijnicy, od których zbroi odbijają się strzały, łucznicy stepowi, jeźdźcy z lassem, którzy wyciągają żołnierzy z szeregów, i wilki stepowe, a także chorąży z drakonem, którego smoczy sztandar przyspiesza jeźdźców, i opancerzony wóz wojenny z łucznikami za burtami, pod wodzą Rasparaganusa, króla Roksolanów, i jego opancerzonych kopijników.
+[/list]
+
+[h2]Legion, który rośnie z każdym poziomem[/h2]
+Polegli barbarzyńcy upuszczają denary, a denary wypełniają pasek poziomu. Każdy awans wstrzymuje bitwę i daje trzy możliwości do wyboru:
+[list]
+[*][b]Rekruci:[/b] siedem rodzajów żołnierzy, każdy z własnym zdrowiem. Legioniści trzymają front, łucznicy strzelają z tyłu, kawalerzyści wyjeżdżają na skrzydła, chorąży dodaje animuszu ludziom wokół siebie, medicus leczy rannych, załoga balisty wystrzeliwuje ciężkie pociski wzdłuż linii, a okrzyk centuriona ogłusza wrogów wokół niego.
+[*][b]Broń:[/b] dwanaście broni, które strzelają same, od salw pilum, skorpiona i onagra po psy wojenne, garnce z ogniem, kolczatki i krąg pochodni. Każda ma pięć poziomów.
+[*][b]Bronie kute:[/b] doprowadź dwie bronie do ostatniego poziomu, a dasz radę wykuć z nich jedną, na przykład ogień grecki albo tabor oblężniczy. Do odkrycia jest sześć.
+[*][b]Szkolenia:[/b] piętnaście ulepszeń dla całego legionu, od marszu forsownego i lepszej zbroi po rezerwy, które zastępują poległych.
+[/list]
+Pierwszy szereg przyjmuje ciosy wymierzone w ludzi za nim, więc głęboki szyk utrzymuje łuczników przy życiu. Uformuj testudo, gdy zaczną latać topory i włócznie, a tarcze zewrą się na kilka sekund.
+
+[h2]Bossowie, którzy pokazują, co zaraz zrobią[/h2]
+Elity nadchodzą według własnego zegara, coraz liczniej z biegiem wyprawy, a każda prowincja ma własne. Każda umiejętność jest zaznaczona na ziemi, zanim uderzy, więc czujny legion zdąży zejść z jej drogi.
+[list]
+[*][b]Berserker[/b] okrąża legion aż do łuczników z tyłu, szarżuje i wiruje jak trąba powietrzna w czerwonym pierścieniu.
+[*][b]Przywódca bandy z falksami[/b] wyznacza pas i szarżuje nim ze swoimi wojownikami.
+[*][b]Słoń wojenny[/b] tratuje wszystko wzdłuż zaznaczonej linii, odrzucając żołnierzy na boki, a łucznicy w jego wieży strzelają.
+[*][b]Druid[/b] ściąga ogień na linię oznaczonych kręgów przecinającą legion.
+[*][b]Każdy wódz[/b] walczy po swojemu: Wercyngetoryks otacza legion kołkami, Boudica przejeżdża rydwanem przez zewnętrzne szeregi i podpala ziemię, Viriathus ukrywa miotaczy oszczepów w oznaczonych kręgach nad legionem, Achillas zalewa pas ziemi na twojej drodze, szach wzywa swoje słonie wojenne, Decebalus zrzuca kamienie z wysokości i skacze na legion, a Rasparaganus posyła szereg kopijników oznaczonym pasem i podpala step.
+[/list]
+
+[h2]Bogowie Rzymu[/h2]
+Każdy zabity barbarzyńca napełnia łaskę bogów. Gdy się zapełni, wezwij ich i wybierz jednego z trzech:
+[list]
+[*][b]Jowisz[/b] ściąga burzę błyskawic na wszystko na ekranie.
+[*][b]Neptun[/b] wstrząsa ziemią i odrzuca hordę, część z niej prosto do wąwozów.
+[*][b]Mars[/b] napełnia legion szałem bojowym.
+[*][b]Wulkan[/b] zsyła deszcz ognia i każdy barbarzyńca, którego ogień dosięgnie, płonie.
+[*][b]Apollo[/b] leczy cały legion i przywraca poległych.
+[/list]
+
+[h2]Wytycz własną drogę[/h2]
+W Germanii las rośnie w długich grzbietach, zbyt gęstych, by przejść, a głębokie wąwozy dzielą pole na obszary połączone wąskimi przejściami, więc da się iść tylko niektórymi drogami, a legion może zostać osaczony. Żołnierze przyparci do drzewa ścinają je, a każde ścięte drzewo to kłoda drewna. Wydaj drewno, by wbić rząd kołków na drodze barbarzyńców albo przerzucić most z desek nad wąwozem lub kanałem i otworzyć drogę, którą nikt inny nie przejdzie.
+
+[h2]Misja, a nie tylko zegar[/h2]
+Każda wyprawa to kampania o odzyskanie orłów, które utracił Rzym.
+[list]
+[*]Zdobądź szturmem obóz barbarzyńców i odbij jego orła, a potem patrz, jak płoną chaty.
+[*]Dotrzyj do odciętej kolumny, która broni się wokół wozu z zaopatrzeniem, a jej ocaleni dołączą do twoich szeregów.
+[*]Utrzymaj święty gaj, gdy bandy wojowników nadciągają, by go bronić, i spal go.
+[*]Po 15 minutach pojawia się rzymski fort, a wódz wychodzi do walki. Wkrocz do fortu i utrzymaj go, by wygrać, podczas gdy on robi wszystko, by cię powstrzymać.
+[/list]
+
+[h2]Między wyprawami[/h2]
+[list]
+[*]Za denary przyniesione z wypraw kupisz u kwatermistrza trwałe ulepszenia.
+[*]Sześciu dowódców do odblokowania, a każdy zaczyna wyprawę po swojemu.
+[*]Graj w każdej prowincji na poziomie Łatwym, Średnim lub Trudnym, a po zwycięstwie odblokujesz jej tryby Nieskończony i Decimatio.
+[*]Tablinum gromadzi wszystkich napotkanych żołnierzy, bronie, wrogów i bogów, a przy każdym linijkę prawdziwej historii.
+[*]Podsumowanie wyprawy z czasem, liczbą zabitych, denarami, obrażeniami zadanymi przez każdą broń i wielkością legionu w czasie.
+[/list]
+
+[h2]Graj po swojemu[/h2]
+[list]
+[*]Pełna obsługa kontrolerów, a każdy klawisz i przycisk można przypisać na nowo.
+[*]Większy tekst, drganie ekranu i liczby obrażeń możesz osobno dostosować w opcjach.
+[*]Pixel art, który pozostaje ostry przy każdym rozmiarze ekranu.
+[*]Osiągnięcia Steam i gra w 14 językach.
+[/list]

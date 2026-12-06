@@ -1,0 +1,100 @@
+LEGIONUS MAXIMUS: STEAM STORE PAGE TEXT, TURKISH, turkish
+
+For Steamworks > Edit Store Page > Description tab, with the page's language set to Turkish.
+Translated from ../short_description.txt and ../about_this_game.txt. Paste each section below into
+its own field, without the heading.
+
+
+SHORT DESCRIPTION (298 of 300 characters)
+
+Bir Roma lejyonunu sekiz eyaletin barbar sürüleri arasından geçir, Germanya'nın ormanlarından Sarmatya'nın bozkırına. Sen yalnızca yürürsün: her asker kendi başına savaşır ve bir avuç asker yüz kişiye ulaşır. Yedi tür askeri saflarına kat, tanrılara seslen ve her eyaletin reisine karşı kaleyi tut.
+
+
+ABOUT THIS GAME
+
+[h2]Sen yön verirsin. Lejyon savaşır.[/h2]
+
+Legionus Maximus, piksel sanatlı, survivors tarzı bir aksiyon oyunu. Bir Roma lejyonunu antik dünyanın sekiz eyaleti boyunca yönet: Germanya'nın ormanlarından Sarmatya'nın bozkırlarına. Yalnızca komutanı hareket ettirirsin, başka hiçbir şeyi değil. Barbarlar her yandan akın ederken her lejyoner kılıcını, her okçu okunu kendiliğinden kullanır ve her silah kendiliğinden ateşlenir. Her seviye atlama asker, silah ya da eğitim ekler; bir avuç askerle başlayan bir sefer, ekranı dolduran düşmanlara karşı düzenini koruyan yüz askerle biter.
+
+[h2]Bir bakışta[/h2]
+[list]
+[*]Önemli olan tek kontrol: nereye yürüdüğün. Sen döndükçe düzen de döner; kalkanlar önde, okçular arkada.
+[*]Her birinin kendi zemini, kendi savaşçıları, kendi elitleri ve kendi reisi olan sekiz eyalet: Germanya'da Arminius, Galya'da Vercingetorix, Britanya'da Boudica, Hispanya'da Viriathus, Mısır'da Akhillas, Partya şahı, Dakya'da Decebalus ve Sarmatya'da Rasparaganus.
+[*]Saflarına katabileceğin yedi asker türü: lejyonerler ve okçulardan süvarilere, bir medicus'a, bir ballista ekibine ve bir centurion'a kadar.
+[*]Bir avuç askerden yüz kişilik bir lejyona; her biri sahada ve savaşıyor.
+[*]Lütufları dolunca yardıma çağırabileceğin beş Roma tanrısı: yıldırım, deprem, savaş çılgınlığı, ateş yağmuru ve şifa ışığı.
+[*]Kereste için ağaç kes, barbarların yoluna palisatlar dik, vadilerin ve kanalların üzerine köprüler kur.
+[*]Kartalları geri al, kutsal koruyu yak ve eyaleti kazanmak için Roma kalesine yürü.
+[/list]
+
+[h2]Roma'dan uzanan yolda sekiz eyalet[/h2]
+Kampanya haritası imparatorluğun gerçek coğrafyasını izler. Bir eyaleti kazandığında bir sonrakinin yolu açılır.
+[list]
+[*][b]Germanya:[/b] uzun sırtlar halinde uzanan karanlık ormanlar ve derin vadiler. Sopalı savaşçılar, mızrakçılar, balta atıcılar ve kurtlar; berserker, savaşçı reisi ve savaş rahibi; başlarında da Arminius.
+[*][b]Galya:[/b] buğday tarlaları, çitler ve köylerle dolu tarım arazisi. Kılıç ustaları, atlılar, okçular ve hücum eden domuzlar; komutanını düelloya çağıran kahraman ve boru çalan; hepsi Vercingetorix'in ve ona yemin etmiş muhafızlarının emrinde.
+[*][b]Britanya:[/b] bilinen dünyanın kıyısında ıslak fundalıklar, bataklıklar ve taş çemberler. Boyalı savaşçılar, savaş arabaları, sapancılar ve druidler; oraklı savaş arabası ve gökten ateş çağıran druid; hepsi savaş arabasındaki Boudica'nın emrinde.
+[*][b]Hispanya:[/b] güneşte kavrulmuş tepeler, zeytinlikler ve kuru taş duvarlar. Keltiberli savaşçılar, Balear sapancıları, hafif caetratuslar ve savaş köpekleri; savaşçılarını coşturan Keltiberyalı şef ve işaretli bir şerit boyunca pusudan hücuma kalkan Lusitanya yağmacısı; hepsi savaşçı gruplarını iki kanada birden saldırtan çoban general Viriathus'un emrinde.
+[*][b]Mısır:[/b] palmiye bahçeleri, sazlıklar ve üzerine köprü kurulacak sulama kanallarıyla Nil vadisi. Uzun kalkanların ardındaki mızrakçılar, Nubiyalı okçular, khopesh baskıncıları ve timsahlar; savaşçılarının derisini sertleştiren Sobek Rahibi ve işaretli bir şerit boyunca hücum eden deve süvarisi kaptanı; hepsi lejyonun yolunu sular altında bırakan Akhillas'ın emrinde.
+[*][b]Partya:[/b] yürüyüşü yavaşlatan çöl kumulları, vahalar ve yıkık duvarlar. Uzaklaşırken ok atan atlı okçular, zırhlı katafraktlar, deve binicileri ve sapancılar; katafrakt kama düzeni ve savaş fili; başlarında da ok fırtınası yağdıran şah.
+[*][b]Dakya:[/b] karlı dağlar ve lejyonun üzerinde kaydığı donmuş dereler. Bıçakları kalkanları biçen falx savaşçıları, birlikte ok salan okçular, yüksek geçitlerden inen ayılar, işaretli bir şerit boyunca hücum eden falx çetesi reisi ve kar fırtınası çağıran rahip; başlarında da falx savaşçılarından örülü duvarının ardındaki Decebalus.
+[*][b]Sarmatya:[/b] tüylü otlar, kurganlar ve araba kamplarıyla açık bozkır. Zırhı okları geri çeviren mızrakçılar, bozkır okçuları, askerleri saflardan kementle çekip alan kementli atlılar ve bozkır kurtları; ejder sancağıyla atlılarını hızlandıran draco sancaktarı ve yanlarının ardında okçular taşıyan zırhlı savaş arabası; hepsi Roksolan kralı Rasparaganus'un ve zırhlı mızrakçılarının emrinde.
+[/list]
+
+[h2]Her seviyede büyüyen bir lejyon[/h2]
+Düşen barbarlar dinar bırakır, dinarlar da seviye çubuğunu doldurur. Her seviye savaşı duraklatır ve üç seçenek sunar:
+[list]
+[*][b]Acemiler:[/b] her birinin kendi canı olan yedi asker türü. Lejyonerler ön safı tutar, okçular arkadan ok atar, süvariler kanatlara akın eder, bir sancaktar çevresindeki askerleri hızlandırır, bir medicus yaralıları iyileştirir, bir ballista ekibi bir hat boyunca ağır oklar fırlatır ve bir centurion'un haykırışı çevresindeki düşmanları sersemletir.
+[*][b]Silahlar:[/b] kendiliğinden ateşlenen on iki silah: pilum yaylımlarından, akrepten ve onagerden savaş köpeklerine, ateş çömleklerine, çivi tuzaklarına ve bir meşale halkasına kadar. Her birinin beş kademesi var.
+[*][b]Dövme silahlar:[/b] iki silahı son kademesine getirdiğinde onları tek bir silahta dövebilirsin; Yunan ateşi ya da kuşatma kafilesi gibi. Bulunacak altı tane var.
+[*][b]Eğitimler:[/b] bütün lejyon için on beş yükseltme: cebri yürüyüşlerden daha iyi zırha, düşenlerin yerini alan yedeklere kadar.
+[/list]
+Ön saf, arkasındaki askerlere yönelen darbeleri karşılar; bu yüzden derin bir düzen okçularını hayatta tutar. Baltalar ve mızraklar uçuşmaya başlayınca testudo düzenine geç, kalkanlar birkaç saniyeliğine kenetlensin.
+
+[h2]Ne yapacağını önceden gösteren bosslar[/h2]
+Elit düşmanlar kendi zamanlamalarıyla gelir, sefer ilerledikçe sayıları artar ve her eyaletin kendi elitleri vardır. Her yetenek, inmeden önce yerde gösterilir; dikkatli bir lejyon yolundan çekilebilir.
+[list]
+[*][b]Berserker[/b] arkadaki okçulara doğru dolanır, hücum eder ve kırmızı bir halkanın içinde kasırga gibi döner.
+[*][b]Falx çetesi reisi[/b] bir şerit işaretler ve savaşçılarıyla birlikte o şerit boyunca hücum eder.
+[*][b]Savaş fili[/b] işaretli bir çizgi boyunca ezip geçer ve askerleri savurur; bu sırada kulesindeki okçular ok atar.
+[*][b]Druid[/b] lejyonun üzerinden geçen bir dizi işaretli halkaya gökten ateş indirir.
+[*][b]Her reis[/b] kendi tarzında savaşır: Vercingetorix lejyonu kazıklarla çevirir, Boudica savaş arabasıyla dış saflardan geçer ve toprağı ateşe verir, Viriathus lejyonun üzerindeki işaretli halkalara cirit atıcılar gizler, Akhillas önündeki yolda bir şerit araziyi sular altında bırakır, şah savaş fillerini çağırır, Decebalus tepelerden kayalar yuvarlar ve lejyonun üstüne atlar, Rasparaganus ise işaretli bir şerit boyunca bir sıra mızrakçı gönderir ve bozkırı ateşe verir.
+[/list]
+
+[h2]Roma'nın tanrıları[/h2]
+Öldürülen her barbar tanrıların lütfunu doldurur. Lütuf dolunca onlara seslen ve üçünden birini seç:
+[list]
+[*][b]Jüpiter[/b] ekrandaki her şeyin üzerine bir yıldırım fırtınası indirir.
+[*][b]Neptün[/b] yeri sarsar ve sürüyü geri savurur, bazılarını vadilere.
+[*][b]Mars[/b] lejyonu savaş çılgınlığıyla doldurur.
+[*][b]Vulkan[/b] ateş yağdırır ve dokunduğu her barbar yanar.
+[*][b]Apollon[/b] bütün lejyonu iyileştirir ve düşenleri geri getirir.
+[/list]
+
+[h2]Kendi yolunu aç[/h2]
+Germanya'da orman, geçilemeyecek kadar sık, uzun sırtlar halinde büyür ve derin vadiler alanı dar geçitlerle birbirine bağlanan bölgelere ayırır; yani yalnızca belirli yollardan gidilebilir ve bir lejyon kıstırılabilir. Bir ağaca dayanan askerler onu keser ve kestikleri her ağaç bir kütük kereste olur. Barbarların yoluna bir sıra kazık dikmek ya da bir vadi veya kanalın üzerine tahta köprü kurup kimsenin kullanamayacağı bir yol açmak için kereste harca.
+
+[h2]Yalnızca bir sayaç değil, bir görev[/h2]
+Her sefer, Roma'nın yitirdiği kartal sancaklarını geri almak için bir harekâttır.
+[list]
+[*]Bir barbar kampına saldır, kartalını geri al ve kulübelerin yanışını izle.
+[*]İkmal arabasının çevresinde direnen mahsur birliğe ulaş; hayatta kalanlar saflarına katılır.
+[*]Savaşçı grupları onu savunmaya gelirken kutsal koruyu tut ve yak.
+[*]15. dakikada bir Roma kalesi belirir ve reis savaşmak için dışarı çıkar. Kazanmak için kaleye yürü ve onu tut; o ise seni durdurmak için elinden geleni yapar.
+[/list]
+
+[h2]Seferler arasında[/h2]
+[list]
+[*]Eve getirdiğin dinarlarla Levazım Subayı'ndan kalıcı yükseltmeler al.
+[*]Açılacak altı komutan; her biri sefere kendi yoluyla başlar.
+[*]Her eyaleti Kolay, Orta ya da Zor zorluk seviyesinde oyna; eyaleti kazanınca orada Sonsuz ve Decimatio modları açılır.
+[*]Tablinum karşılaştığın her askeri, silahı, düşmanı ve tanrıyı, her biri için gerçek tarihten bir satırla saklar.
+[*]Süren, öldürmelerin, dinarların, her silahın verdiği hasar ve lejyonunun zaman içindeki büyüklüğüyle bir sefer özeti.
+[/list]
+
+[h2]Kendi tarzında oyna[/h2]
+[list]
+[*]Tam kontrolcü desteği; her tuş ve düğme yeniden atanabilir.
+[*]Büyük metin, ekran sallanması ve hasar sayıları ayarlardan tek tek ayarlanabilir.
+[*]Her ekran boyutunda keskin kalan piksel sanatı.
+[*]Steam başarıları ve 14 dilde oynama imkânı.
+[/list]
