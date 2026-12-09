@@ -12,7 +12,7 @@ Usage:
   Add --cut=play_store to the first four for the Google Play video, whose shots, named in PHONE_SHOTS, are recorded
   with the phone's touch controls (--phone) into marketing/recordings/content/phone_shots/.
   Add --cut=NAME to the first four for one of the shorts named in SHORTS, whose shots, in SHORT_SHOTS, are recorded in a
-  tall 360 by 640 view into marketing/recordings/content/short_shots/. Each short goes to its own folder as an .avi, an
+  tall 360 by 640 view into marketing/recordings/content/short_shots/. Each short goes to its own folder in ads/ as an .avi, an
   .mp4 with the App Store and Google Play badges on its end card and a _steam_only.mp4 without them, all at the Google
   Play video's loudness, beside a thumbnail.
 
@@ -264,7 +264,7 @@ def render_short(name, start=0.0):
     """Renders a short, or with a start time a preview from that moment on into the work folder. The .avi and the
     _steam_only.mp4 end on the Steam scroll alone; the .mp4 is rendered again with the store badges under it."""
     folder, _, thumb_at = SHORTS[name]
-    out_dir = VIDEOS / f"short_{folder}"
+    out_dir = VIDEOS / "ads" / f"short_{folder}"
     avi = WORK / "preview.avi" if start else out_dir / f"short_{folder}.avi"
     avi.parent.mkdir(parents=True, exist_ok=True)
     edit = ["--fixed-fps", str(FPS), "--quit-after", str(200 * FPS), "res://tools/trailer/edit.tscn", "--", "--no-save",
