@@ -1,0 +1,153 @@
+extends RefCounted
+## A dev log episode and its timeline: when each take of the narration starts and when each word is said, so the edit and
+## the staging in devlog_acts.gd find the same moment for a cue.
+
+## Seconds of quiet before the first take, between a take and the gap after it, between a gap and the next take, and
+## after the last word.
+const LEAD_IN := 0.25
+const GAP_LEAD := 0.25
+const GAP_TAIL := 0.15
+const END_HOLD := 1.9
+## Seconds a shot is recorded before the part the edit uses, so the field has settled.
+const FROM := 1.0
+
+## One episode's edit. Times are given as cues: "start", "gap:0" for the pause after the first take, or a take and a
+## word, such as "0:Roman#2" for the second "Roman" in the first take. `gaps` are the pauses after each take but the
+## last; `pops` are the pictures laid over the shot, each shown from `at` until `until`; `night` darkens the field
+## between two cues; `caption_y` moves the captions to that height from a cue; `acts` are the moments the staging acts on.
+const DAY_1 := {
+	"day": 1,
+	"follow": "Follow for day 2",
+	"gaps": [0.7, 1.1],
+	"shot": "dev_day1",
+	"night": ["0:night#2", "end"],
+	"caption_y": {"at": "1:So", "y": 142},
+	"acts": {"grass": "0:grass", "trees": "0:trees", "roman": "0:Roman#2", "barbarian": "0:barbarian", "build": "1:builds"},
+	"pops": [
+		{"kind": "icon", "icon": "fortified_camp", "label": "MARCHING CAMP", "at": "0:fort", "until": "0:single"},
+		{"kind": "stamp", "text": "EVERY NIGHT", "at": "0:single", "until": "1:So"},
+	],
+	"end": "2:Follow",
+}
+const TESTUDO := {
+	"day": 9,
+	"follow": "Follow for day 10",
+	"gaps": [2.4, 0.8],
+	"shot": "dev_testudo",
+	"caption_y": {"at": "0:So", "y": 170},
+	"acts": {"raise": "0:testudo", "drive": "0:checked"},
+	"pops": [
+		{"kind": "icon", "icon": "testudo", "label": "TESTUDO", "swap": {"at": "0:tortoise", "label": "LATIN FOR TORTOISE"},
+			"at": "0:testudo", "until": "0:Then"},
+		{"kind": "card", "title": "CASSIUS DIO", "sub": "HISTORIAN, AROUND AD 200", "at": "0:historian", "until": "0:So"},
+	],
+	"end": "2:Follow",
+}
+const SOCKS := {
+	"day": 17,
+	"follow": "Follow for day 18",
+	"gaps": [0.5, 1.3],
+	"shot": "dev_socks",
+	"acts": {"rain": "0:Britannia", "cold": "0:cold", "cart": "1:supply", "socks": "1:socks", "cheer": "1:Morale"},
+	"pops": [
+		{"kind": "card", "title": "BRITANNIA", "sub": "ROMAN BRITAIN", "at": "0:Britannia", "until": "0:Then"},
+		{"kind": "card", "title": "VINDOLANDA TABLET", "sub": "A LETTER, AROUND AD 100", "wood": true,
+			"at": "0:letter", "until": "0:socks"},
+		{"kind": "icon", "icon": "sock", "label": "SOCKS", "small": true, "x": -116, "at": "0:socks", "until": "1:So"},
+		{"kind": "icon", "icon": "march", "label": "SANDALS", "small": true, "x": 0, "at": "0:Two", "until": "1:So"},
+		{"kind": "icon", "icon": "underpants", "label": "UNDERPANTS", "small": true, "x": 116, "at": "0:underpants",
+			"until": "1:So"},
+		{"kind": "word", "text": "MORALE: MAXIMUS", "at": "1:Morale", "until": "2:Follow"},
+	],
+	"end": "2:Follow",
+}
+const PIG := {
+	"day": 26,
+	"follow": "Follow for day 27",
+	"gaps": [1.4, 0.9],
+	"shot": "dev_pig",
+	"acts": {"elephant": "0:elephants", "pig": "0:added#2", "flee": "gap:0"},
+	"pops": [
+		{"kind": "sprite", "unit": "boar", "label": "PIGS", "at": "0:Pigs", "until": "0:writer"},
+		{"kind": "card", "title": "PLINY THE ELDER", "sub": "ROMAN WRITER, AD 77", "at": "0:writer", "until": "0:So"},
+		{"kind": "stamp", "text": "SQUEAL!", "at": "gap:0", "until": "1:Close"},
+	],
+	"end": "2:Follow",
+}
+const SEASHELLS := {
+	"day": 34,
+	"follow": "Follow for day 35",
+	"gaps": [0.5, 1.0],
+	"shot": "dev_seashells",
+	"acts": {"neptune": "0:Neptune", "line_up": "0:lined", "shells": "1:seashells"},
+	"pops": [
+		{"kind": "icon", "icon": "god_neptune", "label": "NEPTUNE", "swap": {"at": "0:god", "label": "GOD OF THE SEA"},
+			"at": "0:Neptune", "until": "0:Then"},
+		{"kind": "card", "title": "CALIGULA", "sub": "EMPEROR, AD 37 TO 41", "at": "0:Caligula", "until": "0:And"},
+		{"kind": "icon", "icon": "shell", "label": "SEASHELLS", "swap": {"at": "0:loot", "label": "SPOILS OF THE SEA"},
+			"at": "0:seashells", "until": "1:So"},
+		{"kind": "counter", "icon": "shell", "at": "1:seashells", "until": "1:afford", "to_value": 144},
+		{"kind": "stamp", "text": "WORTHLESS", "at": "1:afford", "until": "2:Follow"},
+	],
+	"end": "2:Follow",
+}
+const EPISODES := {"day_1": DAY_1, "testudo": TESTUDO, "socks": SOCKS, "pig": PIG, "seashells": SEASHELLS}
+
+var ep: Dictionary
+## Each take's words, with their times in the take.
+var words: Array = []
+var take_start: Array[float] = []
+var gap_start: Array[float] = []
+var total := 0.0
+var _cues := {}
+
+
+func _init(name: String, voice_dir: String) -> void:
+	ep = EPISODES[name]
+	while FileAccess.file_exists(voice_dir.path_join("take_%d.json" % words.size())):
+		words.append(JSON.parse_string(FileAccess.get_file_as_string(voice_dir.path_join("take_%d.json" % words.size()))))
+	var at := LEAD_IN
+	for i in words.size():
+		take_start.append(at)
+		var end := at + float(words[i][-1]["end"])
+		if i < words.size() - 1:
+			gap_start.append(end + GAP_LEAD)
+			at = gap_start[-1] + float(ep["gaps"][i]) + GAP_TAIL
+		else:
+			total = end + END_HOLD
+
+
+## When a cue falls, in seconds into the video.
+func cue(c: String) -> float:
+	if not _cues.has(c):
+		_cues[c] = _find(c)
+	return _cues[c]
+
+
+## When one of the episode's acts falls, in seconds into the video.
+func act(name: String) -> float:
+	return cue(String(ep["acts"][name]))
+
+
+func _find(c: String) -> float:
+	if c == "start":
+		return 0.0
+	if c == "end":
+		return total + 1.0
+	if c.begins_with("gap:"):
+		return gap_start[int(c.trim_prefix("gap:"))]
+	var take := int(c.get_slice(":", 0))
+	var word := c.get_slice(":", 1)
+	var nth := int(word.get_slice("#", 1)) if word.contains("#") else 1
+	word = word.get_slice("#", 0).to_lower()
+	for w in words[take]:
+		if bare(String(w["text"])).to_lower() == word:
+			nth -= 1
+			if nth == 0:
+				return take_start[take] + float(w["start"])
+	push_error("devlog: no cue %s" % c)
+	return 0.0
+
+
+static func bare(text: String) -> String:
+	return text.rstrip(".,!?:")

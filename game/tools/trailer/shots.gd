@@ -178,6 +178,9 @@ func _ready() -> void:
 		_horde(sim)
 	if has_method("_shot_" + shot):
 		call("_shot_" + shot, sim)
+	# A dev log's shot is staged on the narrator's words by its own script, added to the field.
+	if shot.begins_with("dev_"):
+		main.world.add_child(load("res://tools/trailer/devlog_acts.gd").new(main, shot))
 	if _march != Vector2.ZERO:
 		main.look_march = _march
 	_from = Vector3(sim.level, sim.time, sim.kills)
