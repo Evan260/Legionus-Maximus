@@ -57,65 +57,65 @@ EPISODES = {
                        "Legionus Maximus is a Roman legion game coming to Steam. Follow for day 2.",
     },
     "testudo": {
-        "folder": "dev_day_9",
+        "folder": "dev_day_2",
         "takes": [
-            "Day 9 of making a Roman legion game. Today I added the testudo. Your men lock their shields together, "
+            "Day 2 of making a Roman legion game. Today I added the testudo. Your men lock their shields together, "
             "like a tortoise. Then I read a Roman historian who wrote it was so strong, you could drive horses and "
             "carts across the top. So I checked.",
             "He was right.",
-            "Follow for day 10.",
+            "Follow for day 3.",
         ],
         "shot": "dev_testudo",
         "cover_at": 17.5,
-        "title": "Day 9 of making a Roman legion game",
+        "title": "Day 2 of making a Roman legion game",
         "description": "The historian Cassius Dio wrote that the testudo was so strong that horses and carts could be "
-                       "driven across it. Legionus Maximus is a Roman legion game coming to Steam. Follow for day 10.",
+                       "driven across it. Legionus Maximus is a Roman legion game coming to Steam. Follow for day 3.",
     },
     "socks": {
-        "folder": "dev_day_17",
+        "folder": "dev_day_3",
         "takes": [
-            "Day 17 of making a Roman legion game. Today I added Britannia. It's cold. Then I read a real letter, sent "
+            "Day 3 of making a Roman legion game. Today I added Britannia. It's cold. Then I read a real letter, sent "
             "to a Roman soldier in Britain. It says: I've sent you socks. Two pairs of sandals. And two pairs of "
             "underpants.",
             "So now the supply cart brings socks. Morale has never been higher.",
-            "Follow for day 18.",
+            "Follow for day 4.",
         ],
         "shot": "dev_socks",
         "cover_at": 19.35,
-        "title": "Day 17 of making a Roman legion game",
+        "title": "Day 3 of making a Roman legion game",
         "description": "A letter found at Vindolanda, the fort by Hadrian's Wall, tells a Roman soldier he has been sent "
                        "socks, two pairs of sandals and two pairs of underpants. Legionus Maximus is a Roman legion "
-                       "game coming to Steam. Follow for day 18.",
+                       "game coming to Steam. Follow for day 4.",
     },
     "pig": {
-        "folder": "dev_day_26",
+        "folder": "dev_day_4",
         "takes": [
-            "Day 26 of making a Roman legion game. Today I added war elephants. Then I read how the Romans dealt with "
+            "Day 4 of making a Roman legion game. Today I added war elephants. Then I read how the Romans dealt with "
             "elephants. Pigs. A Roman writer says elephants are terrified of a squealing pig. So I added a pig.",
             "It's a boar. Close enough.",
-            "Follow for day 27.",
+            "Follow for day 5.",
         ],
         "shot": "dev_pig",
         "cover_at": 15.9,
-        "title": "Day 26 of making a Roman legion game",
+        "title": "Day 4 of making a Roman legion game",
         "description": "Pliny the Elder wrote that the smallest squeal of a pig terrifies an elephant, and the Romans "
                        "are said to have used pigs against Pyrrhus's elephants. Legionus Maximus is a Roman legion game "
-                       "coming to Steam. Follow for day 27.",
+                       "coming to Steam. Follow for day 5.",
     },
     "seashells": {
-        "folder": "dev_day_34",
+        "folder": "dev_day_5",
         "takes": [
-            "Day 34 of making a Roman legion game. Today I added Neptune, god of the sea. Then I read that the emperor "
+            "Day 5 of making a Roman legion game. Today I added Neptune, god of the sea. Then I read that the emperor "
             "Caligula lined up his whole army on a beach, ready for battle. And made them pick up seashells. As loot.",
             "So now the coins are seashells. Nobody can afford anything.",
-            "Follow for day 35.",
+            "Follow for day 6.",
         ],
         "shot": "dev_seashells",
         "cover_at": 17.25,
-        "title": "Day 34 of making a Roman legion game",
+        "title": "Day 5 of making a Roman legion game",
         "description": "Suetonius writes that the emperor Caligula lined his army up on the shore of the Ocean and had "
                        "the soldiers fill their helmets with seashells, the spoils of the Ocean. Legionus Maximus is a "
-                       "Roman legion game coming to Steam. Follow for day 35.",
+                       "Roman legion game coming to Steam. Follow for day 6.",
     },
 }
 

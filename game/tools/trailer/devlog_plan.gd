@@ -30,8 +30,8 @@ const DAY_1 := {
 	"end": "2:Follow",
 }
 const TESTUDO := {
-	"day": 9,
-	"follow": "Follow for day 10",
+	"day": 2,
+	"follow": "Follow for day 3",
 	"gaps": [2.4, 0.8],
 	"shot": "dev_testudo",
 	"caption_y": {"at": "0:So", "y": 170},
@@ -44,8 +44,8 @@ const TESTUDO := {
 	"end": "2:Follow",
 }
 const SOCKS := {
-	"day": 17,
-	"follow": "Follow for day 18",
+	"day": 3,
+	"follow": "Follow for day 4",
 	"gaps": [0.5, 1.3],
 	"shot": "dev_socks",
 	"acts": {"rain": "0:Britannia", "cold": "0:cold", "cart": "1:supply", "socks": "1:socks", "cheer": "1:Morale"},
@@ -62,8 +62,8 @@ const SOCKS := {
 	"end": "2:Follow",
 }
 const PIG := {
-	"day": 26,
-	"follow": "Follow for day 27",
+	"day": 4,
+	"follow": "Follow for day 5",
 	"gaps": [1.4, 0.9],
 	"shot": "dev_pig",
 	"acts": {"elephant": "0:elephants", "pig": "0:added#2", "flee": "gap:0"},
@@ -75,8 +75,8 @@ const PIG := {
 	"end": "2:Follow",
 }
 const SEASHELLS := {
-	"day": 34,
-	"follow": "Follow for day 35",
+	"day": 5,
+	"follow": "Follow for day 6",
 	"gaps": [0.5, 1.0],
 	"shot": "dev_seashells",
 	"acts": {"neptune": "0:Neptune", "line_up": "0:lined", "shells": "1:seashells"},
