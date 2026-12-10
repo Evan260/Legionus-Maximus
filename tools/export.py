@@ -3,7 +3,7 @@
   python tools/export.py                 every platform
   python tools/export.py windows linux   only those
   python tools/export.py --demo          the demo (the "demo" feature) for every platform
-  python tools/export.py --website       the copy sold on slowsundaygames.com for Windows and macOS
+  python tools/export.py --website       the copy sold on slowsundaygames.com for Windows, macOS and Linux
   python tools/export.py --out DIR       into DIR/<platform> (or -demo, -website) instead of builds/
 GODOT may name the Godot console exe; the WinGet install is used otherwise.
 The demo is exported from a copy of game/ holding only what the demo shows (tools/demo_stage.py) and checked
@@ -36,6 +36,7 @@ DEMO_PRESETS = {
 WEBSITE_PRESETS = {
     "windows": ("Windows website", f"{GAME}.exe"),
     "macos": ("macOS website", f"{GAME}.zip"),
+    "linux": ("Linux website", f"{GAME}.x86_64"),
 }
 
 
