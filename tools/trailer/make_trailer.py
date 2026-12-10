@@ -11,6 +11,7 @@ Usage:
                                                     one frame per segment of the edit and the end card at 1920x1080
   Add --cut=play_store to the first four for the Google Play video, whose shots, named in PHONE_SHOTS, are recorded
   with the phone's touch controls (--phone) into marketing/recordings/content/phone_shots/.
+  Add --cut=website to the first four for the trailer with an end card for slowsundaygames.com, cut from the trailer's shots.
   Add --cut=NAME to the first four for one of the shorts named in SHORTS, whose shots, in SHORT_SHOTS, are recorded in a
   tall 360 by 640 view into marketing/recordings/content/short_shots/. Each short goes to its own folder in ads/ as an .avi, an
   .mp4 with the App Store and Google Play badges on its end card and a _steam_only.mp4 without them, all at the Google
@@ -159,6 +160,8 @@ THUMB_AT = 5.5
 THUMB_LOGO_SCALE = 4
 THUMB_LOGO_Y = 60
 OUT = VIDEOS / "steam_trailer" / "steam_trailer.avi"
+# The trailer again for slowsundaygames.com, whose end card sends people to the website instead of Steam.
+WEBSITE_OUT = VIDEOS / "website_trailer" / "website_trailer.avi"
 
 
 def godot(args, size=SIZE, full=False, view=None):
@@ -194,16 +197,17 @@ def record(name, phone=False):
            *(["--phone"] if phone else [])])
 
 
-def render(start=0.0, phone=False, apple=False):
-    """Renders the trailer, the Google Play video or the App Store preview, or with a start time a preview from that
-    moment on into the work folder."""
-    out = WORK / "preview.avi" if start else (APPLE_OUT if apple else (PHONE_OUT if phone else OUT))
+def render(start=0.0, phone=False, apple=False, website=False):
+    """Renders the trailer, the website's trailer, the Google Play video or the App Store preview, or with a start time a
+    preview from that moment on into the work folder."""
+    out = WORK / "preview.avi" if start else (APPLE_OUT if apple else (PHONE_OUT if phone else (WEBSITE_OUT if website else OUT)))
+    cut = "app_store" if apple else ("play_store" if phone else ("website" if website else "trailer"))
     out.parent.mkdir(parents=True, exist_ok=True)
     # The App Store preview is cut from the Google Play video's own shots.
     shots = PHONE_DIR if phone or apple else SHOTS_DIR
     # The edit quits when it ends; the frame limit only stops a run whose script failed to load from going on forever.
     godot(["--write-movie", str(out), "--fixed-fps", str(FPS), "--quit-after", str(200 * FPS), "res://tools/trailer/edit.tscn",
-           "--", "--no-save", f"--shots={shots}", f"--from={start}", f"--cut={'app_store' if apple else ('play_store' if phone else 'trailer')}"], full=True)
+           "--", "--no-save", f"--shots={shots}", f"--from={start}", f"--cut={cut}"], full=True)
     if start:
         print(f"ready: {out}")
         return
@@ -211,7 +215,7 @@ def render(start=0.0, phone=False, apple=False):
         app_store_mp4(out)
         return
     mp4_copy(out)
-    if not phone:
+    if not phone and not website:
         thumbnail(out.parent / "thumbnail.png")
     print(f"ready: {out}")
 
@@ -387,7 +391,7 @@ def stills(folder):
 def main():
     args = sys.argv[1:]
     short = next((a.split("=", 1)[1] for a in args
-                  if a.startswith("--cut=") and a not in ("--cut=play_store", "--cut=app_store")), None)
+                  if a.startswith("--cut=") and a not in ("--cut=play_store", "--cut=app_store", "--cut=website")), None)
     if short is not None:
         if short not in SHORTS:
             sys.exit(f"no short named {short}; the shorts are {', '.join(SHORTS)}")
@@ -405,7 +409,8 @@ def main():
         return
     apple = "--cut=app_store" in args
     phone = "--cut=play_store" in args or apple
-    args = [a for a in args if a not in ("--cut=play_store", "--cut=app_store")]
+    website = "--cut=website" in args
+    args = [a for a in args if a not in ("--cut=play_store", "--cut=app_store", "--cut=website")]
     if args[:1] == ["stills"]:
         stills(args[1])
         return
@@ -417,7 +422,7 @@ def main():
         for shot in PHONE_SHOTS if phone else SHOTS:
             if not ((PHONE_DIR if phone else SHOTS_DIR) / shot / "f.wav").exists():
                 record(shot, phone)
-    render(float(args[1]) if args[:1] == ["render"] and len(args) > 1 else 0.0, phone, apple)
+    render(float(args[1]) if args[:1] == ["render"] and len(args) > 1 else 0.0, phone, apple, website)
 
 
 if __name__ == "__main__":

@@ -176,6 +176,7 @@ const APP_STORE := [
 ]
 const CUTS := {
 	"trailer": {"edit": TRAILER, "music": MUSIC_CUTS, "stings": STINGS, "line": "Wishlist now on Steam", "badges": true},
+	"website": {"edit": TRAILER, "music": MUSIC_CUTS, "stings": STINGS, "line": "Free to try at slowsundaygames.com", "line_size": 8, "badges": false},
 	"play_store": {"edit": PLAY_STORE, "music": [[0, 0], [39, 275], [43, 279], [55, 471]],
 		"stings": [[7, "boom_1", 0.0], [39, "boom_2", -8.0], [55, "horn_1", -5.0]], "line": "Lead a Roman legion", "badges": false},
 	"app_store": {"edit": APP_STORE, "music": [[0, 0], [31, 275], [33, 279], [40, 471]],
@@ -380,7 +381,7 @@ func _build() -> void:
 	_overlay.add_child(_scroll)
 	_line = Label.new()
 	_line.add_theme_font_override("font", Ui.font())
-	_line.add_theme_font_size_override("font_size", 16)
+	_line.add_theme_font_size_override("font_size", int(_cut.get("line_size", 16)))
 	_line.add_theme_color_override("font_color", Color(0.29, 0.18, 0.14))
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
