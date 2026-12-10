@@ -5609,6 +5609,48 @@
       "en": "Design Roman mosaic floors and lay every stone yourself.",
       "pl": "Projektuj rzymskie mozaikowe posadzki i układaj każdy kamień samodzielnie.",
       "ru": "Создавайте римские мозаичные полы и укладывайте каждый камень сами."
+    },
+    "Finishing the payment in your browser...": {
+      "en": "Finishing the payment in your browser...",
+      "fr": "Paiement en cours dans votre navigateur..."
+    },
+    "If that address bought the full game, a code is on its way to it. It works for 15 minutes.": {
+      "en": "If that address bought the full game, a code is on its way to it. It works for 15 minutes.",
+      "de": "Wenn mit dieser Adresse das Vollspiel gekauft wurde, ist ein Code unterwegs. Er gilt 15 Minuten.",
+      "pl": "Jeśli z tego adresu kupiono pełną grę, kod jest już w drodze. Działa przez 15 minut.",
+      "ko": "이 주소로 정식판을 구매했다면 코드가 곧 도착합니다. 15분 동안 유효합니다."
+    },
+    "That code isn't right, or it has run out. Please check it, or send a new one.": {
+      "en": "That code isn't right, or it has run out. Please check it, or send a new one.",
+      "fr": "Ce code n’est pas bon, ou il a expiré. Vérifiez-le, ou envoyez-en un nouveau.",
+      "ru": "Код неверный или устарел. Проверьте его или отправьте новый.",
+      "uk": "Код неправильний або застарів. Перевірте його або надішліть новий.",
+      "ko": "코드가 맞지 않거나 만료되었습니다. 확인하거나 새 코드를 보내 주세요."
+    },
+    "That email address hasn't bought the full game. Please use the address you paid with.": {
+      "en": "That email address hasn't bought the full game. Please use the address you paid with.",
+      "fr": "Le jeu complet n’a pas été acheté avec cette adresse e-mail. Utilisez l’adresse avec laquelle vous avez payé.",
+      "de": "Mit dieser E-Mail-Adresse wurde das Vollspiel nicht gekauft. Bitte nimm die Adresse, mit der du bezahlt hast.",
+      "pl": "Z tego adresu e-mail nie kupiono pełnej gry. Użyj adresu podanego przy płatności.",
+      "ru": "С этого адреса полную версию игры не покупали. Укажите адрес, который был указан при оплате.",
+      "uk": "З цієї адреси повну версію гри не купували. Вкажіть адресу, яку вказували під час оплати.",
+      "ko": "이 이메일 주소로는 정식판을 구매하지 않았습니다. 결제할 때 쓴 주소를 입력해 주세요."
+    },
+    "That was a lot of tries in a short time. Please wait a few minutes and try again.": {
+      "en": "That was a lot of tries in a short time. Please wait a few minutes and try again.",
+      "fr": "Trop d’essais en peu de temps. Veuillez attendre quelques minutes, puis réessayer.",
+      "ru": "Слишком много попыток за короткое время. Подождите несколько минут и попробуйте снова.",
+      "uk": "Забагато спроб за короткий час. Зачекайте кілька хвилин і спробуйте ще раз.",
+      "ko": "짧은 시간에 너무 많이 시도했습니다. 몇 분 기다린 뒤 다시 시도해 주세요."
+    },
+    "Type the email address you bought the full game with, and we will send a code to it.": {
+      "en": "Type the email address you bought the full game with, and we will send a code to it.",
+      "fr": "Saisissez l’adresse e-mail avec laquelle vous avez acheté le jeu complet, et nous y enverrons un code.",
+      "de": "Gib die E-Mail-Adresse ein, mit der du das Vollspiel gekauft hast, und wir schicken dir einen Code dorthin.",
+      "pl": "Wpisz adres e-mail użyty przy zakupie pełnej gry, a wyślemy na niego kod.",
+      "ru": "Введите адрес почты, указанный при покупке полной версии игры, и мы пришлём на него код.",
+      "uk": "Введіть адресу пошти, вказану під час купівлі повної версії гри, і ми надішлемо на неї код.",
+      "ko": "정식판을 구매할 때 쓴 이메일 주소를 입력하면 그 주소로 코드를 보내 드립니다."
     }
   }
 }
