@@ -83,6 +83,9 @@ var god_at := -1.0
 var cart_at := -1.0
 # When the look started by --boss-act=die cuts the chieftain down, on the real clock.
 var slay_at := -1.0
+# When --press presses a button of the open screen and --type types its keys, on the real clock.
+var press_at := -1.0
+var type_at := -1.0
 ## The run's touch controls on a phone, or null.
 var touch_pad: TouchPad = null
 ## When the last back gesture came, on the real clock in milliseconds.
@@ -184,6 +187,9 @@ func _ready() -> void:
 		if state == "saves" and args.get("page", "") == "delete":
 			screens.saves.confirming = maxi(1, Profile.slot)
 			ui.focus = "no"
+		# The offer holds a run at the demo's limit, so a store answering later does not close it as it would a run below the limit.
+		if state == "offer":
+			sim.time = maxf(sim.time, sim.demo_seconds)
 	if args.has("autoplay") or args.has("skip"):
 		_start()
 		if args.has("skip"):
@@ -214,6 +220,10 @@ func _ready() -> void:
 		cart_at = float(args.get("cart-at", "2"))
 	if args.has("shot"):
 		shot_at = float(args.get("at", "3"))
+	if args.has("press"):
+		press_at = float(args.get("press-at", "2"))
+	if args.has("type"):
+		type_at = float(args.get("type-at", "2"))
 	if args.has("win-at"):
 		win_at = float(args["win-at"])
 	if args.has("trailer-shot"):
@@ -714,6 +724,25 @@ func _start() -> void:
 	state = "play"
 
 
+## Types the text into the open screen as keys would, each | pressing Enter and waiting --type-gap seconds.
+func _type_keys(text: String) -> void:
+	var parts := text.split("|")
+	for i in parts.size():
+		for ch in parts[i]:
+			_unhandled_input(_key_event(KEY_NONE, ch.unicode_at(0)))
+		if i < parts.size() - 1:
+			_unhandled_input(_key_event(KEY_ENTER, 0))
+			await get_tree().create_timer(float(args.get("type-gap", "1.5"))).timeout
+
+
+static func _key_event(code: Key, unicode: int) -> InputEventKey:
+	var k := InputEventKey.new()
+	k.keycode = code
+	k.unicode = unicode
+	k.pressed = true
+	return k
+
+
 func _setup_input() -> void:
 	Controls.install(Profile.settings.get("bindings", {}))
 
@@ -734,6 +763,12 @@ func _process(dt: float) -> void:
 		print("FPS %d with %d barbarians" % [Engine.get_frames_per_second(), sim.horde.e_pos.size()])
 		get_tree().quit()
 		return
+	if press_at >= 0.0 and clock >= press_at:
+		press_at = -1.0
+		_activate(str(args.press))
+	if type_at >= 0.0 and clock >= type_at:
+		type_at = -1.0
+		_type_keys(str(args.type))
 	if Input.is_action_just_pressed("fullscreen") and not Touch.phone:
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		Profile.settings.fullscreen = not full

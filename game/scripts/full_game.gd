@@ -1,14 +1,17 @@
 extends Node
-## The one purchase that opens the whole game on a phone, where the game is free and plays like the Steam demo until it
-## is bought. The store is the phone's native plugin (SlowSundayPhone's Google Play Billing on Android; an Apple one
-## later, with the same methods and signals), so a computer has none and nothing there is for sale or locked. Owning
-## the full game is written to user://store.cfg, so a phone without a connection keeps it. --store tries a pretend
-## store on a computer, and --store=owned one where the full game is already bought. Google Play's reviewers, who
-## cannot buy, open the full game with a code typed on the title (redeem()), which no answer from the store takes back.
+## The one purchase that opens the whole game on a phone or in the website's build, where the game is free and plays
+## like the Steam demo until it is bought. The store is the phone's native plugin (SlowSundayPhone's Google Play Billing
+## on Android; an Apple one later, with the same methods and signals), or WebStore in a build with the "web_store"
+## feature, so a Steam build has none and nothing there is for sale or locked. Owning the full game is written to
+## user://store.cfg, so a copy without a connection keeps it. --store tries a pretend store on a computer, and
+## --store=owned one where the full game is already bought; --web-store tries the website's store (with --store-url=
+## for a local server, and --no-browser to open no checkout page). Google Play's reviewers, who cannot buy, open the
+## full game with a code typed on the title (redeem()), which no answer from the store takes back.
 
 ## Whether the full game is owned or opened by a reviewer's code, or its price, changed.
 signal changed
-## How a purchase or restore ended: purchased, pending, cancelled, error, unavailable, restored or not_found.
+## How a purchase or restore ended: purchased, pending, cancelled, error, unavailable, busy, restored or not_found, and
+## on the website code_sent, wrong_code or not_bought.
 signal finished(result: String)
 
 ## The product's id on Google Play, where each game creates it in the Play Console.
@@ -43,9 +46,17 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--store" or arg.begins_with("--store="):
 			preview = arg
-	if preview != "":
+	# A copy sold on the website must not open itself with a dev option.
+	if preview != "" and not OS.has_feature("web_store"):
 		cache_path = ""
 		use_store(PreviewStore.new(preview == "--store=owned"))
+		return
+	if OS.has_feature("web_store") or "--web-store" in OS.get_cmdline_user_args():
+		var web := WebStore.new()
+		if "--no-browser" in OS.get_cmdline_user_args():
+			web.open_url = func(_url: String) -> void: pass
+		add_child(web)
+		use_store(web, web.game)
 		return
 	for plugin in PLUGINS:
 		if Engine.has_singleton(plugin):
@@ -65,12 +76,14 @@ func use_store(new_store: Object, product_id := PRODUCT) -> void:
 		for link in _links():
 			if store.is_connected(link[0], link[1]):
 				store.disconnect(link[0], link[1])
+		if store is Node and store.get_parent() == self and store != new_store:
+			store.queue_free()
 	store = new_store
 	_price = ""
 	_restoring = false
 	_pending = false
 	_owned = store != null and _cached(PRODUCT)
-	_redeemed = store != null and _cached(REVIEW)
+	_redeemed = store != null and product == PRODUCT and _cached(REVIEW)
 	_taps.clear()
 	changed.emit()
 	if store == null:
@@ -81,8 +94,10 @@ func use_store(new_store: Object, product_id := PRODUCT) -> void:
 
 
 func _links() -> Array:
-	return [["billing_connected", _on_connected], ["billing_unavailable", _on_unavailable], ["price_found", _on_price],
-		["purchase_finished", _on_purchase], ["owned_found", _on_owned]]
+	var links := [["billing_connected", _on_connected], ["billing_unavailable", _on_unavailable], ["price_found", _on_price],
+		["purchase_finished", _on_purchase], ["owned_found", _on_owned], ["code_sent", _on_code_sent],
+		["restore_failed", _on_restore_failed]]
+	return links.filter(func(link: Array) -> bool: return store.has_signal(link[0]))
 
 
 ## Whether this build sells the full game at all.
@@ -90,11 +105,17 @@ func sold_here() -> bool:
 	return store != null
 
 
+## Whether the full game is sold through slowsundaygames.com, which takes payment in the browser and restores a purchase
+## by a code emailed to the buyer.
+func website() -> bool:
+	return store is WebStore
+
+
 func owned() -> bool:
 	return _owned
 
 
-## True on a phone that has not bought the full game, which then plays by the demo's limits.
+## True on a phone or the website's build that has not bought the full game, which then plays by the demo's limits.
 func locked() -> bool:
 	return store != null and not _owned and not _redeemed
 
@@ -111,10 +132,14 @@ func buying() -> bool:
 
 
 func buy() -> void:
-	if locked() and not _buying:
+	if not locked():
+		return
+	if not _buying:
 		_buying = true
 		changed.emit()
 		store.call("buy", product)
+	elif website():
+		store.call("reopen_checkout")
 
 
 ## Asks the store again what the player owns, for a new phone or the game installed again.
@@ -122,6 +147,20 @@ func restore() -> void:
 	if store != null:
 		_restoring = true
 		store.call("query_owned")
+
+
+## On the website, emails a code to the address the full game was bought with, for restore_with_code().
+func send_code(email: String) -> void:
+	if website():
+		_restoring = true
+		store.call("send_code", email.strip_edges())
+
+
+## On the website, opens the full game on this computer with the code sent to `email`.
+func restore_with_code(email: String, code: String) -> void:
+	if website():
+		_restoring = true
+		store.call("restore_with_code", email.strip_edges(), code.strip_edges())
 
 
 ## The code as it is hashed: upper case, without the spaces and dashes a reviewer may type between its groups.
@@ -142,7 +181,7 @@ func redeem(code: String) -> bool:
 
 ## A tap at `now` seconds on the title's hidden spot; true for the REVIEW_TAPS-th within REVIEW_SECONDS while locked.
 func review_tap(now: float) -> bool:
-	# Apple allows no way to the full game but buying it, and its reviewers can buy in the sandbox.
+	# Only Google Play's reviewers need a way in without buying: Apple's buy in the sandbox, and the website has none.
 	if not locked() or product != PRODUCT:
 		return false
 	_taps = _taps.filter(func(t: float) -> bool: return now - t <= REVIEW_SECONDS)
@@ -161,6 +200,18 @@ func _on_unavailable(_message: String) -> void:
 	if _restoring:
 		_restoring = false
 		finished.emit("unavailable")
+
+
+func _on_code_sent() -> void:
+	if _restoring:
+		_restoring = false
+		finished.emit("code_sent")
+
+
+func _on_restore_failed(reason: String) -> void:
+	if _restoring:
+		_restoring = false
+		finished.emit(reason)
 
 
 func _on_price(product_id: String, text: String) -> void:
@@ -209,6 +260,8 @@ func _write() -> void:
 	if cache_path == "":
 		return
 	var cfg := ConfigFile.new()
+	# The file also keeps the website's install id, which must outlive every change of what is owned.
+	cfg.load(cache_path)
 	cfg.set_value("store", PRODUCT, _owned)
 	if _redeemed:
 		cfg.set_value("store", REVIEW, true)

@@ -3,6 +3,8 @@ extends RefCounted
 
 var failures := 0
 var passes := 0
+## Other files of tests, run as this file's own are, with their checks counted here.
+const SUITES := ["res://tests/test_web_store.gd"]
 const WAITING_FOR_ART := []
 
 # Built before their icons and small props are drawn; every other implemented entry must have all its art.
@@ -36,15 +38,19 @@ func run(balance: Dictionary) -> int:
 	var only := OS.get_environment("ONLY_TESTS")
 	var called := 0
 	var finished := 0
-	for m in get_method_list():
-		if m.name.begins_with("test_") and (only == "" or m.name.contains(only)):
-			called += 1
-			var before := errors.count
-			# A test stopped by a script error leaves its later checks unmade, and one that awaits hands back its unfinished state.
-			if call(m.name, balance) == null and errors.count == before:
-				finished += 1
-			else:
-				print("FAIL: %s did not finish" % m.name)
+	var suites: Array = [self]
+	for path in SUITES:
+		suites.append(load(path).new(self))
+	for suite in suites:
+		for m in suite.get_method_list():
+			if m.name.begins_with("test_") and (only == "" or m.name.contains(only)):
+				called += 1
+				var before := errors.count
+				# A test stopped by a script error leaves its later checks unmade, and one that awaits hands back its unfinished state.
+				if suite.call(m.name, balance) == null and errors.count == before:
+					finished += 1
+				else:
+					print("FAIL: %s did not finish" % m.name)
 	OS.remove_logger(errors)
 	print("%d passed, %d failed" % [passes, failures])
 	if finished < called:

@@ -323,8 +323,8 @@ func panel(c: CanvasItem, r: Rect2, fill: Color = PARCH) -> void:
 	c.draw_rect(Rect2(r.position + Vector2(2, 2), r.size - Vector2(4, 4)), PARCH_DARK, false, 1.0)
 
 
-## The sunken box a word is typed into, with a blinking cursor, so it reads as the place to type and not as another button.
-func field(c: CanvasItem, r: Rect2, typed: String, placeholder: String) -> void:
+## The sunken box a word is typed into, with a blinking cursor while it takes the keys, so it reads as the place to type.
+func field(c: CanvasItem, r: Rect2, typed: String, placeholder: String, cursor := true) -> void:
 	c.draw_rect(r.grow(1), INK)
 	c.draw_rect(r, CREAM)
 	c.draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), PARCH_DARK)
@@ -335,7 +335,7 @@ func field(c: CanvasItem, r: Rect2, typed: String, placeholder: String) -> void:
 	else:
 		var size := fit_size(typed, r.size.x - 24.0)
 		fit_text(c, typed, r.size.x - 24.0, Vector2(at.x, label_y(r, typed, size)), INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false, size)
-	if int(Time.get_ticks_msec() / 500) % 2 == 0:
+	if cursor and int(Time.get_ticks_msec() / 500) % 2 == 0:
 		var x := at.x + (width_at(typed, px) + 2.0 if typed != "" else 0.0)
 		c.draw_rect(Rect2(x, r.position.y + 5.0, 2.0, r.size.y - 10.0), INK)
 
@@ -462,13 +462,21 @@ static func label_y(r: Rect2, s: String, size := 0) -> float:
 	return middle(r.position.y, r.size.y, s, size)
 
 
-## The words of a phone's button that buys the full game, with the store's price once the store has said it.
+## The words of the button that buys the full game, with the store's price once the store has said it.
 static func unlock_label() -> String:
+	if FullGame.buying() and FullGame.website():
+		return TranslationServer.translate("Finishing the payment in your browser...")
 	if FullGame.buying():
 		return TranslationServer.translate("Buying...")
 	if FullGame.price() == "":
 		return TranslationServer.translate("Unlock the full game")
 	return TranslationServer.translate("Unlock the full game: %s") % FullGame.price()
+
+
+## Whether the unlock button waits for the store, which a press cannot hurry; the website's waits for a page in the browser,
+## which a press opens again.
+static func unlock_waits() -> bool:
+	return FullGame.buying() and not FullGame.website()
 
 
 static func icon_side(r: Rect2) -> float:

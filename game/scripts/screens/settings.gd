@@ -18,6 +18,8 @@ var page := "main"
 var _bars := {}
 # The slot being rebound as {"action", "kind", "slot"}, empty when none is.
 var waiting := {}
+## The website build's Restore purchase while its page is open.
+var restore_box: RestoreBox = null
 ## Opens a web page; the tests replace it so no browser starts.
 var open_url := func(url: String) -> void: OS.shell_open(url)
 
@@ -56,6 +58,7 @@ static func rows() -> Array:
 func enter() -> void:
 	page = "main"
 	waiting = {}
+	restore_box = null
 
 
 ## Makes the audio buses a later sound plays through and sets each one's volume from the 0 to 1 settings.
@@ -91,7 +94,7 @@ func back() -> bool:
 		waiting = {}
 		return true
 	if page != "main":
-		main.ui.focus = page
+		main.ui.focus = page if rows().has(page) else ""
 		page = "main"
 		return true
 	return false
@@ -117,7 +120,9 @@ func activate(id: String) -> void:
 	elif id == "privacy":
 		open_url.call(String(main.balance.privacy_policy))
 	elif id == "restore":
-		FullGame.restore()
+		_restore()
+	elif id.begins_with("restore_") and restore_box != null:
+		restore_box.activate(id)
 	elif id == "back":
 		if not back():
 			main.close_settings()
@@ -134,8 +139,26 @@ func activate(id: String) -> void:
 				_put(id, not bool(Profile.setting(id)))
 
 
-## Takes the next key or pad button for the slot being rebound; returns true when the event was used.
+## A new phone or a reinstall asks the store; the website has no accounts, so its buyer proves it by an emailed code.
+func _restore() -> void:
+	if FullGame.website():
+		page = "restore"
+		restore_box = RestoreBox.new(close_restore)
+		main.ui.focus = ""
+	else:
+		FullGame.restore()
+
+
+## Leaves Restore purchase for the main page, when it is the page open.
+func close_restore() -> void:
+	if page == "restore":
+		back()
+
+
+## Takes the next key or pad button for the slot being rebound, or the keys typed into Restore purchase; true when the event was used.
 func capture(event: InputEvent) -> bool:
+	if page == "restore" and restore_box != null:
+		return restore_box.capture(event)
 	if waiting.is_empty():
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -171,6 +194,8 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		_draw_controls(c, ui)
 	elif page == "language":
 		_draw_language(c, ui)
+	elif page == "restore" and restore_box != null:
+		restore_box.draw(c, ui)
 	else:
 		_draw_main(c, ui)
 

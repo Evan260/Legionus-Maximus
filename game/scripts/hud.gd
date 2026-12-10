@@ -234,6 +234,12 @@ static func store_lines(result: String) -> Array:
 			return [TranslationServer.translate("The store cannot be reached right now. Please try again later.")]
 		"not_found":
 			return [TranslationServer.translate("No purchase of the full game was found for this account.")]
+		"busy":
+			return [TranslationServer.translate("That was a lot of tries in a short time. Please wait a few minutes and try again.")]
+		"wrong_code":
+			return [TranslationServer.translate("That code isn't right, or it has run out. Please check it, or send a new one.")]
+		"not_bought":
+			return [TranslationServer.translate("That email address hasn't bought the full game. Please use the address you paid with.")]
 	return []
 
 

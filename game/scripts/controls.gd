@@ -221,6 +221,8 @@ static func hint(kind: String, count := 0) -> String:
 			parts = [TranslationServer.translate("Press the new key or button"), part(pad_of("back") if pad_in_use else key_name(KEY_ESCAPE), "cancel")]
 		"type":
 			parts = [part(key_name(KEY_ENTER), "delete"), part(key_name(KEY_ESCAPE), "cancel")]
+		"restore":
+			parts = [part(pad_of("back") if pad_in_use else key_name(KEY_ESCAPE), "back")]
 		"hold":
 			parts = [part(pad_of("confirm"), "hold to delete"), part(pad_of("back"), "cancel")]
 		"level":
