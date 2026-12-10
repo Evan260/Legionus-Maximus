@@ -3,10 +3,13 @@
   python tools/export.py                 every platform
   python tools/export.py windows linux   only those
   python tools/export.py --demo          the demo (the "demo" feature) for every platform
-  python tools/export.py --out DIR       into DIR/<platform> (or DIR/<platform>-demo) instead of builds/
+  python tools/export.py --website       the copy sold on slowsundaygames.com for Windows and macOS
+  python tools/export.py --out DIR       into DIR/<platform> (or -demo, -website) instead of builds/
 GODOT may name the Godot console exe; the WinGet install is used otherwise.
 The demo is exported from a copy of game/ holding only what the demo shows (tools/demo_stage.py) and checked
 afterwards by tools/check_demo.py.
+The website's copy is the whole game with the "web_store" feature, which plays as the demo until it is bought there. Its
+Windows build uses Godot's own engine, since the trimmed one has no TLS for the store's HTTPS.
 """
 import argparse
 import os
@@ -30,6 +33,10 @@ DEMO_PRESETS = {
     "macos": ("macOS demo", f"{GAME} Demo.zip"),
     "linux": ("Linux demo", f"{GAME} Demo.x86_64"),
 }
+WEBSITE_PRESETS = {
+    "windows": ("Windows website", f"{GAME}.exe"),
+    "macos": ("macOS website", f"{GAME}.zip"),
+}
 
 
 def godot(*args, project=None):
@@ -48,12 +55,12 @@ def project_for(demo):
     return demo_stage.staged(GODOT) if demo else nullcontext(ROOT / "game")
 
 
-def export(platform, folder, demo=False, project=None):
+def export(platform, folder, demo=False, project=None, website=False):
     """Exports one platform into folder, from `project` (from project_for) when given, so several share one demo copy."""
     if demo and project is None:
         with project_for(True) as staged:
             return export(platform, folder, demo, staged)
-    preset, name = (DEMO_PRESETS if demo else PRESETS)[platform]
+    preset, name = (WEBSITE_PRESETS if website else DEMO_PRESETS if demo else PRESETS)[platform]
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / name
     target.unlink(missing_ok=True)
@@ -66,7 +73,7 @@ def export(platform, folder, demo=False, project=None):
         check_demo.check(target)
     # The licences of the sounds, the font and Godot ask for their notices to ship with the game.
     godot("--script", "res://tools/write_credits.gd", "--", f"--out={folder / CREDITS_FILE}")
-    print(f"built {platform}{' demo' if demo else ''}: {target}")
+    print(f"built {platform}{' demo' if demo else ' website' if website else ''}: {target}")
     return target
 
 
@@ -74,15 +81,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("platforms", nargs="*", help="windows, macos or linux; every platform when none is given")
     parser.add_argument("--demo", action="store_true", help="build the free demo")
+    parser.add_argument("--website", action="store_true", help="build the copy sold on slowsundaygames.com")
     parser.add_argument("--out", type=Path, default=ROOT / "builds", help="the folder to build into (builds/ by default)")
     args = parser.parse_args()
-    unknown = [p for p in args.platforms if p not in PRESETS]
+    if args.demo and args.website:
+        parser.error("choose --demo or --website, not both")
+    presets = WEBSITE_PRESETS if args.website else PRESETS
+    unknown = [p for p in args.platforms if p not in presets]
     if unknown:
-        parser.error(f"unknown platform {', '.join(unknown)}; choose from {', '.join(PRESETS)}")
+        parser.error(f"unknown platform {', '.join(unknown)}; choose from {', '.join(presets)}")
     godot("--import")
+    suffix = "-demo" if args.demo else "-website" if args.website else ""
     with project_for(args.demo) as project:
-        for platform in args.platforms or PRESETS:
-            export(platform, args.out.resolve() / (f"{platform}-demo" if args.demo else platform), args.demo, project)
+        for platform in args.platforms or presets:
+            export(platform, args.out.resolve() / f"{platform}{suffix}", args.demo, project, args.website)
 
 
 if __name__ == "__main__":
