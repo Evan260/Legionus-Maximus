@@ -2796,6 +2796,78 @@ func test_denarii_are_banked_after_a_run(b: Dictionary) -> void:
 	_cleanup_profile_files()
 
 
+## Stands in for the Android plugin and counts the rating cards asked for.
+class FakePhone:
+	extends RefCounted
+	var asked := 0
+
+	func ask_for_review() -> void:
+		asked += 1
+
+
+const REVIEW_TEST_FILE := "user://test_review.cfg"
+
+
+## Runs `body` with a fake phone and a test-only asked file in PhoneReview, and puts both back afterwards.
+func _with_fake_phone(body: Callable) -> void:
+	var old_phone: Object = PhoneReview.phone
+	var old_path: String = PhoneReview.path
+	var fake := FakePhone.new()
+	PhoneReview.phone = fake
+	PhoneReview.path = REVIEW_TEST_FILE
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(REVIEW_TEST_FILE))
+	body.call(fake)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(REVIEW_TEST_FILE))
+	PhoneReview.phone = old_phone
+	PhoneReview.path = old_path
+
+
+func test_review_is_asked_once_at_the_first_province_won(b: Dictionary) -> void:
+	_with_fake_phone(func(fake: FakePhone) -> void:
+		var p := _fresh_profile()
+		var all := Content.with_all_art()
+		p.record_run(_finished(b, all, 900.0, true, {}))
+		check(p.provinces_won() == 1, "a win counts the province")
+		check(Game.review_after_win(p.provinces_won()), "the first province won asks for a rating")
+		check(fake.asked == 1, "the phone was asked once")
+		p.record_run(_finished(b, all, 800.0, true, {}))
+		check(p.provinces_won() == 1, "winning the same province again adds none")
+		check(not Game.review_after_win(p.provinces_won()), "the first moment does not ask again")
+		check(fake.asked == 1, "the phone was not asked again")
+		p.free()
+		_cleanup_profile_files())
+
+
+func test_review_is_asked_once_at_the_fourth_province_won(b: Dictionary) -> void:
+	_with_fake_phone(func(fake: FakePhone) -> void:
+		check(Game.review_after_win(1), "the first province asks")
+		check(not Game.review_after_win(3), "the second and third provinces ask nothing new")
+		check(fake.asked == 1, "only the first moment has asked so far")
+		check(Game.review_after_win(4), "the fourth province asks")
+		check(fake.asked == 2, "the later moment asks the phone once more")
+		check(not Game.review_after_win(4) and not Game.review_after_win(6), "the later moment does not ask again")
+		check(fake.asked == 2, "the phone was not asked a third time"))
+
+
+func test_review_is_not_asked_before_a_win(b: Dictionary) -> void:
+	_with_fake_phone(func(fake: FakePhone) -> void:
+		var p := _fresh_profile()
+		p.record_run(_finished(b, Content.with_all_art(), 300.0, false, {}))
+		check(p.provinces_won() == 0, "a lost run wins no province")
+		check(not Game.review_after_win(p.provinces_won()), "nothing is asked after a lost run")
+		check(fake.asked == 0, "the phone was not asked")
+		p.free()
+		_cleanup_profile_files())
+
+
+func test_review_asks_nothing_without_a_phone(_b: Dictionary) -> void:
+	_with_fake_phone(func(_fake: FakePhone) -> void:
+		PhoneReview.phone = null
+		check(not PhoneReview.ask("first_province"), "no plugin asks nothing")
+		check(not Game.review_after_win(1), "a win with no plugin asks nothing")
+		check(not FileAccess.file_exists(REVIEW_TEST_FILE), "nothing is remembered without a plugin"))
+
+
 ## A finished run in Germania of `seconds`, won or not, with its difficulty and modes.
 func _finished(b: Dictionary, c: Content, seconds: float, won: bool, options: Dictionary) -> Sim:
 	options.seed = 140

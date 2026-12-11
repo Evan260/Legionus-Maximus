@@ -546,6 +546,15 @@ func record_of(province: String) -> Dictionary:
 	return data.records.get(province, default_record())
 
 
+## How many provinces have been won.
+func provinces_won() -> int:
+	var n := 0
+	for id in data.records:
+		if bool(data.records[id].get("won", false)):
+			n += 1
+	return n
+
+
 ## The best time of one difficulty and mode in a province, 0 when there is none.
 func mode_time(province: String, difficulty: String, mode: String) -> float:
 	return float(times_of(record_of(province)).get(difficulty, {}).get(mode, 0.0))

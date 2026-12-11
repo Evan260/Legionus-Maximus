@@ -63,6 +63,14 @@ static func next_province(content: Content, balance: Dictionary, from: String) -
 	return ""
 
 
+## Asks Google Play for a rating once the player is back on a calm screen after a win: at the first province won, and from the
+## fourth on at the campaign's later stretch. Each moment asks once per player, and never before a win; true when Play was asked.
+static func review_after_win(provinces_won: int) -> bool:
+	if provinces_won < 1:
+		return false
+	return PhoneReview.ask("fourth_province" if provinces_won >= 4 else "first_province")
+
+
 ## The run's length limit in seconds, or 0 for none.
 static func run_cap(balance: Dictionary) -> float:
 	return float(balance.demo.seconds) if is_demo() else 0.0

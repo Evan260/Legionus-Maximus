@@ -62,6 +62,8 @@ var state := "title":
 		_picked = ""
 		banishing = false
 var choices: Array = []
+## Whether a province was just won and the camp has yet to ask for a rating.
+var review_due := false
 var selected := 0
 ## The march an autoplay look holds to instead of circling, or INF.
 var look_march := Vector2.INF
@@ -587,6 +589,10 @@ func close_settings() -> void:
 
 func go_to_camp() -> void:
 	_enter_camp()
+	# The rating card waits for the camp, after the summary and its unlock line are closed, and for any update card to be answered.
+	if review_due and not update_card.shown():
+		review_due = false
+		Game.review_after_win(Profile.provinces_won())
 
 
 func go_to_title(focus_id := "continue") -> void:
@@ -751,6 +757,7 @@ func _finish_run() -> void:
 	Profile.record_run(sim)
 	Steamworks.check(sim, true)
 	if sim.victory and not sim.demo_over:
+		review_due = true
 		Audio.play("laurels")
 		var next := Game.next_province(content, balance, sim.province)
 		if next != "":
