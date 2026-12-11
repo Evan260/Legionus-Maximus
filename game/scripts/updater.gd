@@ -50,6 +50,9 @@ var available_version := ""
 var available_page := ""
 ## Set by the game: returns a Dictionary saying where the player is, kept across the restart for take_resume().
 var resume_state: Callable
+## How the game closes once the new version has started: get_tree().quit() unless the game gives its own, for one that
+## has to wait for its own work to finish before it can exit cleanly.
+var quit_game: Callable
 var base_url := DEFAULT_URL
 
 var _game := ""
@@ -157,7 +160,10 @@ func install_and_restart() -> bool:
 	else:
 		pid = OS.create_process(_exe, args)
 	print("Updater: installed, started the new version (%d)" % pid)
-	get_tree().quit()
+	if quit_game.is_valid():
+		quit_game.call()
+	else:
+		get_tree().quit()
 	return true
 
 
