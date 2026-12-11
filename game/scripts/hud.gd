@@ -218,7 +218,7 @@ func _card(c: CanvasItem) -> void:
 	ui.wrap_fit(c, str(card.name).to_upper(), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4 + Ui.leading()), room, INK, 2)
 
 
-## What the panel says for each answer of the store, and for an update that could not be installed; nothing for a purchase the player closed.
+## What the panel says for each answer of the store, and for an update that could not be installed; nothing for a purchase the player closed on a phone.
 static func store_lines(result: String) -> Array:
 	match result:
 		"update_failed":
@@ -238,6 +238,10 @@ static func store_lines(result: String) -> Array:
 			return [TranslationServer.translate("No purchase of the full game was found for this account.")]
 		"busy":
 			return [TranslationServer.translate("That was a lot of tries in a short time. Please wait a few minutes and try again.")]
+		"cancelled":
+			# On a phone this means the player backed out, which needs no message; on the website the wait ran out.
+			if FullGame.website():
+				return [TranslationServer.translate("The payment wasn't finished, so the full game is still locked. If you did pay, it unlocks the next time you start the game.")]
 		"wrong_code":
 			return [TranslationServer.translate("That code isn't right, or it has run out. Please check it, or send a new one.")]
 		"not_bought":

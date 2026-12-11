@@ -164,7 +164,8 @@ func test_a_checkout_left_unpaid_for_30_minutes_is_given_up(b: Dictionary) -> vo
 	_clock += 60.0
 	web.poll()
 	check(not FullGame.buying() and FullGame.locked() and _heard == ["cancelled"], "after 30 the purchase counts as cancelled (%s)" % str(_heard))
-	check(Hud.store_lines("cancelled").is_empty(), "which says nothing, as closing a store's sheet does")
+	var said: Array = Hud.store_lines("cancelled").map(func(s: Variant) -> String: return str(s))
+	check(said == [tr("The payment wasn't finished, so the full game is still locked. If you did pay, it unlocks the next time you start the game.")], "which says the game is still locked (%s)" % str(said))
 	check(_offers(b, "unlock") == ["unlock", str(TranslationServer.translate("Unlock the full game")), true], "and the button is back (%s)" % str(_offers(b, "unlock")))
 	var asked := server.count("status")
 	web.poll()
