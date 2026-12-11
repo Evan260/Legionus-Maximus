@@ -72,6 +72,26 @@ gh secret set APPLE_TEAM_ID --repo Evan260/Legionus-Maximus
 
 GitHub never shows a secret again once saved, and the workflow keeps them out of its logs. To replace one, add it again with the same name.
 
+## The website build
+
+The copy slowsundaygames.com sells is the "website" export: the store and the updater (`scripts/updater.gd`) are in it, which Steam's builds leave out. `.github/workflows/website.yml`, **Website builds** on the Actions tab, runs the tests, exports the three website presets and signs and notarizes the Mac app with the same Apple secrets. It makes no GitHub release; its builds are picked up by the studio site's release script, which also signs the Windows exe, on this computer, with Azure Trusted Signing.
+
+To release a version:
+
+1. Set the new version in `config/version` in `game/project.godot` and in the website presets' version fields (or leave those blank, which takes `config/version`). Commit and push.
+2. In the studio site's folder, `C:\Users\evand\Desktop\Slow Sunday Games\slowsunday-site`, run `python tools/release_game.py legionus`. It starts Website builds for the pushed commit (or reuses a run of it that passed), waits about 15 minutes, signs the Windows exe, writes the signed version file and lays it all out in `C:\Users\evand\Desktop\Slow Sunday Games versions\Legionus Maximus\<version>\`.
+3. In FileZilla, open `public_html/slowsundaygames/` on the server and drag that folder's `downloads` folder in. When it has finished uploading, drag in `updates`.
+
+The site's buttons and the store's emails lead to `https://slowsundaygames.com/download/legionus/windows` (`mac`, `linux`), which always gives the version in `updates/legionus.json`. Players' games find the new version within a few hours of starting, download it in the background and offer "Update & restart" on a small card; one who closes the card gets it the next time the game closes.
+
+What the script needs on this computer, all set up once already:
+
+- `az login` with the Argo Books Azure account and the Trusted Signing client tools, as Argo Books' own release uses. The account and certificate profile are in `tools/trusted-signing-metadata.json` in the site folder.
+- The update key, `%LOCALAPPDATA%\slowsunday-update\update-private.pem` and `update-public.pem`, with a copy in `Desktop\Keys and certificates\slowsunday-update\`. The public half is `PUBLIC_KEY` in `updater.gd`, so a game refuses any version file the key did not sign. A lost key means a new one, and every copy sold before it has to be downloaded again by hand.
+- `gh`, signed in, and Git's `openssl`.
+
+A version is never rebuilt once uploaded: the script stops when its folder exists. To try an update without the real site, serve a folder laid out like the server's with `python -m http.server`, point a website build at it with `SLOWSUNDAY_UPDATE_URL=http://127.0.0.1:8000/updates/` (and `SLOWSUNDAY_UPDATE_DELAY=1` to check at once), and start an older website build. `--no-update` turns the updater off, and `--update-card` (or `--update-card=out`) shows the card with a pretend version, for screenshots.
+
 ## The Steam upload
 
 The Steam job is written but switched off. It uploads the builds from the same run with steamcmd and makes them live on the `testing` branch, never the default branch, which is still set live by hand in Steamworks (`Steam-publishing.md`). It refuses a target whose branch in `tools/steam/steam.json` is not `testing`, a demo whose `demo.store_app_id` does not match the game's App ID, and a Mac depot without the signed Mac build, so the Apple secrets come first. To switch it on:

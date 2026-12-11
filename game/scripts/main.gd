@@ -49,6 +49,9 @@ extends Node
 ##   --no-save          leave the real save unread and untouched, as every flag above also does
 ##   --phone            show the phone's layout and touch controls, with the mouse as a finger (--phone-insets=L,T,R,B for a camera)
 ##   --store            sell the full game from a pretend store, as a phone that has not bought it; --store=owned as one that has
+##   --update-card      show the card offering a pretend version 1.0.1 to update to; --update-card=out as a link to its download page
+##   --press=ID,ID      press each of these buttons of the open screen in turn, as a click would, at the seconds --press-at=S,S lists
+##                      (default 2), each without a time of its own a second after the one before
 
 var balance: Dictionary
 var content: Content
@@ -69,6 +72,7 @@ var shot_at := -1.0
 var clock := 0.0
 var ui := Ui.new()
 var screens := {}
+var update_card: UpdateCard
 var camp_sim: Sim
 var settings_from := "title"
 var swallow_input := false
@@ -83,8 +87,8 @@ var god_at := -1.0
 var cart_at := -1.0
 # When the look started by --boss-act=die cuts the chieftain down, on the real clock.
 var slay_at := -1.0
-# When --press presses a button of the open screen and --type types its keys, on the real clock.
-var press_at := -1.0
+# The buttons --press has still to press, each as [second on the real clock, id], and when --type types its keys.
+var presses: Array = []
 var type_at := -1.0
 ## The run's touch controls on a phone, or null.
 var touch_pad: TouchPad = null
@@ -167,6 +171,7 @@ func _ready() -> void:
 		"map": MapScreen.new(self), "commanders": CommandersScreen.new(self), "title": TitleScreen.new(self), "pause": PauseScreen.new(self),
 		"settings": SettingsScreen.new(self), "over": SummaryScreen.new(self), "saves": SavesScreen.new(self), "more_games": MoreGamesScreen.new(self),
 		"offer": OfferScreen.new(self)}
+	update_card = UpdateCard.new(self)
 	if args.has("text-size"):
 		Profile.settings.text_size = int(args["text-size"])
 	apply_settings()
@@ -221,13 +226,47 @@ func _ready() -> void:
 	if args.has("shot"):
 		shot_at = float(args.get("at", "3"))
 	if args.has("press"):
-		press_at = float(args.get("press-at", "2"))
+		var times := str(args.get("press-at", "2")).split(",")
+		var at := 0.0
+		for id in str(args.press).split(","):
+			at = float(times[presses.size()]) if presses.size() < times.size() else at + 1.0
+			presses.append([at, id])
 	if args.has("type"):
 		type_at = float(args.get("type-at", "2"))
 	if args.has("win-at"):
 		win_at = float(args["win-at"])
 	if args.has("trailer-shot"):
 		add_child(load("res://tools/trailer/shots.gd").new())
+	Updater.resume_state = _where_now
+	var back := Updater.take_resume()
+	if not back.is_empty():
+		_return_to(back)
+
+
+## Where the player is, kept across an update's restart: the screen, the province the map shows, the modes ticked for the next
+## run, which are not saved, and the button picked out. A run is never saved, so one under way comes back to the camp.
+func _where_now() -> Dictionary:
+	var screen := state if state in ["title", "camp", "map", "quartermaster", "tablinum", "commanders"] else "camp"
+	return {"screen": screen, "province": screens.map.selected, "endless": run_setup.endless, "decimatio": run_setup.decimatio,
+		"focus": "" if UpdateCard.owns(ui.focus) else ui.focus}
+
+
+## Opens the game where it was before an update restarted it, in place of the title, unless that is where it was.
+func _return_to(back: Dictionary) -> void:
+	var screen := str(back.get("screen", ""))
+	if screen == "title" or Profile.slot < 1:
+		return
+	for mode in ["endless", "decimatio"]:
+		run_setup[mode] = bool(back.get(mode, false))
+	var focus := str(back.get("focus", ""))
+	_enter_camp(focus if focus != "" else "march")
+	if screen in ["map", "quartermaster", "tablinum", "commanders"]:
+		state = screen
+		ui.focus = focus
+	if screen == "map":
+		screens.map.selected = str(back.get("province", ""))
+		if focus == "":
+			ui.focus = "prov:" + screens.map.selected
 
 
 ## Brings a boss close beside the legion and has him use one ability at once, for a screenshot.
@@ -763,9 +802,10 @@ func _process(dt: float) -> void:
 		print("FPS %d with %d barbarians" % [Engine.get_frames_per_second(), sim.horde.e_pos.size()])
 		get_tree().quit()
 		return
-	if press_at >= 0.0 and clock >= press_at:
-		press_at = -1.0
-		_activate(str(args.press))
+	if not presses.is_empty() and clock >= float(presses[0][0]):
+		var id: String = presses.pop_front()[1]
+		ui.focus = id
+		_activate(id)
 	if type_at >= 0.0 and clock >= type_at:
 		type_at = -1.0
 		_type_keys(str(args.type))
@@ -981,6 +1021,10 @@ func _overlay_opened() -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and Game.pauses_on_focus_loss(state, args.has("autoplay") or args.has("skip")):
 		_pause()
+	# The game saves as it goes, and once more as the window closes, which an update's restart also does before it swaps the files.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Profile.save()
+		Profile.save_settings()
 	if not Touch.phone:
 		return
 	match what:
@@ -1061,7 +1105,9 @@ func _activate(id: String) -> void:
 			Audio.play("back")
 		return
 	Audio.play("click")
-	if state == "camp":
+	if UpdateCard.owns(id):
+		update_card.activate(id)
+	elif state == "camp":
 		if id == "march":
 			_start()
 			Input.action_release("testudo")

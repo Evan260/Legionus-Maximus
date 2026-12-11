@@ -218,9 +218,11 @@ func _card(c: CanvasItem) -> void:
 	ui.wrap_fit(c, str(card.name).to_upper(), Vector2(tx, r.position.y + 6.0 + Ui.px * 3 / 4 + Ui.leading()), room, INK, 2)
 
 
-## What the panel says for each answer of the store, and nothing for a purchase the player closed.
+## What the panel says for each answer of the store, and for an update that could not be installed; nothing for a purchase the player closed.
 static func store_lines(result: String) -> Array:
 	match result:
+		"update_failed":
+			return [TranslationServer.translate("The update will try again when you close the game")]
 		"purchased":
 			return [TranslationServer.translate("Thank you for buying the full game!"),
 				TranslationServer.translate("The whole campaign is open to you now, and your legion marches on just as you left it.")]
@@ -310,6 +312,7 @@ func _scene() -> void:
 		ui.begin()
 		draw_set_transform(Ui.offset)
 		main.screens[main.state].draw(self, ui)
+		main.update_card.draw(self, ui)
 		ui.end()
 		return
 	var white := sim.flash()

@@ -346,6 +346,9 @@ func _banner(c: CanvasItem, p: Vector2) -> void:
 ## Each province's name and state on a dark plate by its node, clear of the rest; with large text only the selected one's state is written.
 func _labels(c: CanvasItem, ui: Ui, ids: Array) -> void:
 	var placed: Array = [panel_rect().grow(4.0), Rect2(spot("roma") - Vector2(12, 46), Vector2(24, 58))]
+	var card: Rect2 = main.update_card.rect()
+	if card.has_area():
+		placed.append(card.grow(4.0))
 	for id in ids:
 		var p := spot(id)
 		placed.append(Rect2(p - Vector2.ONE * (NODE_R + 4.0), Vector2.ONE * (NODE_R + 4.0) * 2.0))
@@ -601,6 +604,9 @@ func _links(ui: Ui, ids: Array) -> void:
 		ui.link(here, Vector2.RIGHT, after)
 		ui.link(here, Vector2.DOWN, after)
 		ui.link(here, Vector2.UP, chosen if chosen != "" and ids[i] == selected else before)
+	# Left from the start of the road, where it goes nowhere, reaches the update's card in the corner.
+	if main.update_card.shown():
+		ui.link("prov:" + ids[0], Vector2.LEFT, UpdateCard.BUTTON)
 	for k in levels.size():
 		ui.link(levels[k], Vector2.LEFT, levels[maxi(k - 1, 0)])
 		ui.link(levels[k], Vector2.RIGHT, levels[mini(k + 1, levels.size() - 1)])

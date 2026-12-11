@@ -41,14 +41,27 @@ static func arch_clearing() -> Array:
 	return [ARCH_FOOT + Vector2(26, -2) - Vector2(Ui.W, Ui.H) / 2.0, 180.0]
 
 
+## The plate under the camp's name at the top middle.
+static func title_plate() -> Rect2:
+	var tw := Ui.width_at(TranslationServer.translate("The camp").to_upper(), Ui.px)
+	return Rect2(Ui.W / 2 - tw / 2 - 10, 8, tw + 20, 30 if Ui.scale > 1 else 22)
+
+
+## The red plate under the camp's name that says the last save failed, while it does.
+static func warning_plate() -> Rect2:
+	var warn := TranslationServer.translate("Your progress could not be saved")
+	var ww := minf(Ui.width_at(warn, Ui.fit_size(warn, Ui.W - 40.0)), Ui.W - 40.0)
+	var wy := 58.0 if Ui.scale > 1 else 46.0
+	return Rect2(Ui.W / 2 - ww / 2 - 8, wy - Ui.px - 2, ww + 16, Ui.leading() + 2)
+
+
 func draw(c: CanvasItem, ui: Ui) -> void:
 	var big := Ui.scale > 1
 	_monument(c, ARCH_FOOT - Vector2(0, 0 if not big else 6))
 	if Touch.phone:
 		ui.corner_back(c)
 	var title := tr("The camp").to_upper()
-	var tw := Ui.width_at(title, Ui.px)
-	c.draw_rect(Rect2(Ui.W / 2 - tw / 2 - 10, 8, tw + 20, 30 if big else 22), PLATE)
+	c.draw_rect(title_plate(), PLATE)
 	ui.text(c, title, Vector2(0, 31 if big else 23), Ui.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, Ui.W, true)
 	var money := (tr("%d denarii") % int(Profile.data.denarii)).to_upper()
 	var mw := Ui.width_at(money, Ui.px)
@@ -61,11 +74,8 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	c.draw_circle(coin_at + Vector2(-1, -1), coin_r * 0.45, Ui.GOLD_LIGHT)
 	ui.text(c, money, Vector2(0, 31 if big else 23), Ui.GOLD_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, Ui.W - 24, true)
 	if Profile.last_save_failed:
-		var warn := tr("Your progress could not be saved")
-		var ww := minf(Ui.width_at(warn, Ui.fit_size(warn, Ui.W - 40.0)), Ui.W - 40.0)
-		var wy := 58.0 if big else 46.0
-		c.draw_rect(Rect2(Ui.W / 2 - ww / 2 - 8, wy - Ui.px - 2, ww + 16, Ui.leading() + 2), Color(Ui.RED, 0.9))
-		ui.fit_text(c, warn, Ui.W - 40.0, Vector2(0, wy), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, Ui.W, true)
+		c.draw_rect(warning_plate(), Color(Ui.RED, 0.9))
+		ui.fit_text(c, tr("Your progress could not be saved"), Ui.W - 40.0, Vector2(0, 58.0 if big else 46.0), Ui.CREAM, HORIZONTAL_ALIGNMENT_CENTER, Ui.W, true)
 	var setup: Dictionary = main.run_setup
 	var modes: Array = []
 	if setup.difficulty != "medium":

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Exports one platform of the full game or the demo with tools/export.py and packs it into dist/.
+# Exports one platform of the full game, the demo or the copy sold on slowsundaygames.com (<full|demo|website>) with
+# tools/export.py and packs it into dist/.
 set -euo pipefail
 
 PLATFORM="$1"
@@ -14,6 +15,9 @@ mkdir -p "$STAGE" "$DIST"
 if [ "$EDITION" = demo ]; then
   GODOT="${GODOT:-godot}" python3 tools/export.py --demo "$PLATFORM"
   cp -r "$ROOT/builds/$PLATFORM-demo" "$STAGE/$GAME_NAME"
+elif [ "$EDITION" = website ]; then
+  GODOT="${GODOT:-godot}" python3 tools/export.py "$PLATFORM" --website
+  cp -r "$ROOT/builds/$PLATFORM-website" "$STAGE/$GAME_NAME"
 else
   GODOT="${GODOT:-godot}" python3 tools/export.py "$PLATFORM"
   cp -r "$ROOT/builds/$PLATFORM" "$STAGE/$GAME_NAME"

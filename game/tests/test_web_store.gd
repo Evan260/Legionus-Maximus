@@ -80,9 +80,12 @@ func test_a_steam_build_has_no_website_store(_b: Dictionary) -> void:
 	check(not OS.has_feature("web_store") and not FullGame.website(), "a build without the web_store feature has no website store")
 	check(not FullGame.sold_here() and not FullGame.locked() and not Game.is_demo(), "so the Steam build plays the whole game, as before")
 	FullGame.cache_path = CACHE
-	FullGame.use_store(FakePhoneStore.new())
+	var phone := FakePhoneStore.new()
+	FullGame.use_store(phone)
 	FullGame.buy()
 	check(not FullGame.website() and Ui.unlock_waits() and Ui.unlock_label() == TranslationServer.translate("Buying..."), "and a phone's unlock still waits for its store, which a press cannot hurry")
+	# The pretend purchase is closed, so the tests after this one do not start with a purchase under way.
+	phone.purchase_finished.emit(FullGame.product, "cancelled")
 	FullGame.use_store(null)
 	FullGame.cache_path = "user://store.cfg"
 	_forget()

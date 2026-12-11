@@ -417,6 +417,21 @@ func back_button(c: CanvasItem, r: Rect2, reach: Rect2) -> void:
 	c.draw_polyline(arrow, INK, 2.0 if r.size.y < 22.0 else 3.0)
 
 
+## A small square button with a cross, which closes the card it sits on.
+func close_button(c: CanvasItem, r: Rect2, id: String) -> void:
+	register(r, id)
+	if focus == id:
+		c.draw_rect(r.grow(2), GOLD)
+	panel(c, r, CREAM if focus == id else PARCH)
+	# The cross is laid in whole pixels as thick as the letters' strokes, so it stays as sharp as the font.
+	var stroke := float(scale)
+	var mid := (r.position + (r.size - Vector2.ONE * stroke) / 2.0).floor()
+	var arm := int(r.size.x / 4.0)
+	for i in range(-arm, arm + 1):
+		c.draw_rect(Rect2(mid.x + i, mid.y + i, stroke, stroke), INK)
+		c.draw_rect(Rect2(mid.x + i, mid.y - i, stroke, stroke), INK)
+
+
 ## The back button in the corner of the whole window, clear of a phone's corners.
 func corner_back(c: CanvasItem) -> void:
 	var b := corner_back_rect()

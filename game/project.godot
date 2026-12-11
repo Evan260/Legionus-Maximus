@@ -20,6 +20,7 @@ boot_splash/use_filter=false
 
 [autoload]
 
+Updater="*res://scripts/updater.gd"
 FullGame="*res://scripts/full_game.gd"
 Profile="*res://scripts/profile.gd"
 Lang="*res://scripts/lang.gd"

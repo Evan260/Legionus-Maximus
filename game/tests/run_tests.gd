@@ -4,7 +4,7 @@ extends RefCounted
 var failures := 0
 var passes := 0
 ## Other files of tests, run as this file's own are, with their checks counted here.
-const SUITES := ["res://tests/test_web_store.gd"]
+const SUITES := ["res://tests/test_web_store.gd", "res://tests/test_updater.gd"]
 const WAITING_FOR_ART := []
 
 # Built before their icons and small props are drawn; every other implemented entry must have all its art.
@@ -8783,7 +8783,7 @@ func test_the_old_centurion_can_be_earned_in_a_run_that_ends_at_the_fort(b: Dict
 
 
 func test_every_look_flag_keeps_the_profile_unsaved(_b: Dictionary) -> void:
-	for flag in ["easy", "hard", "endless", "decimatio", "commander=legate", "chieftain-at=60", "as-demo", "objectives-near", "boss=berserker", "boss-act=whirl", "god=vulcan", "god-at=3", "give=pilum:3", "go-to=fort", "hold-choice", "lang=fr", "card=kills_1000", "page=controls", "province=britannia", "seed=7", "men=20", "mortal", "trailer-shot=fort", "cart=twice", "cart-at=3", "select=1", "livery=2,1", "store", "store=owned", "no-save"]:
+	for flag in ["easy", "hard", "endless", "decimatio", "commander=legate", "chieftain-at=60", "as-demo", "objectives-near", "boss=berserker", "boss-act=whirl", "god=vulcan", "god-at=3", "give=pilum:3", "go-to=fort", "hold-choice", "lang=fr", "card=kills_1000", "page=controls", "province=britannia", "seed=7", "men=20", "mortal", "trailer-shot=fort", "cart=twice", "cart-at=3", "select=1", "livery=2,1", "store", "store=owned", "update-card", "update-card=out", "no-save"]:
 		check(Profile.blocks_saving(PackedStringArray(["--" + flag])), "--%s is not saved" % flag)
 
 
@@ -14873,11 +14873,118 @@ func test_a_phones_touch_buttons_wait_while_the_stores_answer_is_open(_b: Dictio
 
 
 func test_the_stores_answer_sits_in_the_middle_with_its_button_inside(_b: Dictionary) -> void:
-	for result in ["purchased", "restored", "pending", "error", "unavailable", "not_found"]:
+	for result in ["purchased", "restored", "pending", "error", "unavailable", "not_found", "update_failed"]:
 		var r: Dictionary = Hud.store_answer_rects(result)
 		var centre: Vector2 = r.panel.get_center()
 		check(absf(centre.x - Ui.W / 2.0) <= 1.0 and absf(centre.y - Ui.H / 2.0) <= 1.0, "the %s answer is in the middle of the screen (%s)" % [result, r.panel])
 		check(r.panel.encloses(r.button) and r.button.position.y > r.panel.position.y + Ui.leading(), "with its Continue button inside the panel, under the words (%s %s)" % [r.panel, r.button])
+
+
+func test_the_update_card_waits_for_the_camp_and_the_map(b: Dictionary) -> void:
+	var m := _bare_main(b)
+	m.args = {"update-card": ""}
+	m.screens = {"map": MapScreen.new(m)}
+	m.update_card = UpdateCard.new(m)
+	var card: UpdateCard = m.update_card
+	var before := Ui.scale
+	Ui.set_text_size(1, b)
+	for state in ["camp", "map"]:
+		m.state = state
+		check(card.shown(), "the card shows on the %s" % state)
+	for state in ["title", "play", "choose", "pray", "supply", "pause", "offer", "over", "quartermaster", "tablinum", "commanders", "settings", "saves"]:
+		m.state = state
+		check(not card.shown(), "but not on %s, which a restart cannot reopen as it was or which has no free corner" % state)
+	m.state = "map"
+	Ui.set_text_size(2, b)
+	check(not card.shown(), "nor on the map with large text, whose provinces fill that corner")
+	m.state = "camp"
+	check(card.shown(), "while the camp keeps it with large text")
+	m.ui.begin()
+	m.ui.register(Rect2(0, 0, 10, 10), UpdateCard.CLOSE)
+	m.ui.end()
+	m._activate(UpdateCard.CLOSE)
+	check(card.closed and not card.shown(), "closing it hides it")
+	Updater.update_ready.emit("1.0.2")
+	check(card.shown(), "and a newer update shows it again")
+	m.args = {}
+	check(card.words().is_empty() and not card.shown(), "with no update to offer there is no card")
+	m.args = {"update-card": "out"}
+	check(card.words() == [tr("Version %s is out") % "1.0.1", tr("Download")], "a copy that cannot update itself is offered the download")
+	Ui.set_text_size(before, b)
+	_free_main(m)
+
+
+func test_the_update_cards_words_fit_and_keep_clear_of_the_camp_and_the_provinces(b: Dictionary) -> void:
+	var m := _bare_main(b)
+	m.screens = {"map": MapScreen.new(m)}
+	m.update_card = UpdateCard.new(m)
+	var card: UpdateCard = m.update_card
+	var lang_before := Lang.code
+	var scale_before := Ui.scale
+	var problems := []
+	for loc in LANGUAGES:
+		Lang.apply(loc, false)
+		for scale in [1, 2]:
+			Ui.set_text_size(scale, b)
+			for offer in ["", "out"]:
+				m.args = {"update-card": offer}
+				for state in ["camp", "map"]:
+					m.state = state
+					if not card.shown():
+						continue
+					var said := card.words()
+					var label := str(said[1]).to_upper()
+					var lay := UpdateCard.layout(said[0], label, card.space())
+					var panel: Rect2 = lay.panel
+					var what := "%s x%d %s %s" % [loc, scale, state, offer]
+					if Ui.block(said[0], lay.room, 2).lines > 2:
+						problems.append("%s: '%s' takes more than two lines" % [what, said[0]])
+					if Ui.width_at(label, Ui.small_px()) > lay.button.size.x - 12.0:
+						problems.append("%s: '%s' does not fit its button" % [what, label])
+					if lay.close.intersects(lay.button) or not panel.encloses(lay.close) or not panel.encloses(lay.button):
+						problems.append("%s: the buttons are not inside the card apart" % what)
+					if state == "camp" and panel.intersects(CampScreen.title_plate().grow(4.0)):
+						problems.append("%s: the card reaches the camp's name" % what)
+					for id in MapScreen.PLACES:
+						if state == "map" and panel.grow(MapScreen.NODE_R + 2.0).has_point(MapScreen.spot(id)):
+							problems.append("%s: the card covers %s" % [what, id])
+	Lang.apply(lang_before, false)
+	Ui.set_text_size(scale_before, b)
+	for p in problems.slice(0, 12):
+		print("  ", p)
+	check(problems.is_empty(), "the card's words fit it in every language at both text sizes, clear of the camp's name and the map's provinces (%d problems)" % problems.size())
+	_free_main(m)
+
+
+func test_an_update_reopens_the_camp_or_the_map_just_as_they_were(b: Dictionary) -> void:
+	var kept := _borrow_profile()
+	Profile.new_game()
+	var m := _bare_main(b)
+	m.screens = {"map": MapScreen.new(m)}
+	m._enter_camp()
+	m.state = "map"
+	m.screens.map.selected = "germania"
+	m.run_setup.endless = true
+	m.ui.focus = UpdateCard.BUTTON
+	var back: Dictionary = m._where_now()
+	check(back.screen == "map" and back.province == "germania" and back.endless and not back.decimatio, "the map, its province and the modes ticked are kept (%s)" % back)
+	check(back.focus == "", "but not the card's button, which is gone after the restart")
+	var again := _bare_main(b)
+	again.screens = {"map": MapScreen.new(again)}
+	again.state = "title"
+	again._return_to(back)
+	check(again.state == "map" and again.screens.map.selected == "germania" and again.run_setup.endless, "the restart opens the map on that province with Endless still ticked, in place of the title")
+	check(again.ui.focus == "prov:germania", "with the province picked out for the keys")
+	m.state = "pause"
+	check(m._where_now().screen == "camp", "a run cannot be kept, so one under way comes back to the camp")
+	var title := _bare_main(b)
+	title.screens = {"map": MapScreen.new(title)}
+	title.state = "title"
+	title._return_to({"screen": "title"})
+	check(title.state == "title", "and a player on the title stays there")
+	for n in [m, again, title]:
+		_free_main(n)
+	_return_profile(kept)
 
 
 func test_buying_in_a_run_or_the_camp_lifts_the_demos_limits_at_once(b: Dictionary) -> void:
