@@ -31,6 +31,8 @@ const SCROLL_Y := 215.0
 ## Where the scroll's line of text sits, from the top of its picture, so it is centred on the sheet between the rolls.
 const SCROLL_TEXT_TOP := 2
 const SCROLL_TEXT_HEIGHT := 51
+## Under the scroll, so viewers who never open the description still see where to get the game.
+const WEB_LINE := "Free to try at slowsundaygames.com"
 ## The field after dark, and how long it takes to get there.
 const NIGHT := Color(0.5, 0.56, 0.86)
 const DUSK := 0.6
@@ -54,6 +56,7 @@ var _caption: RichTextLabel
 var _logo: TextureRect
 var _scroll: TextureRect
 var _line: Label
+var _web: Label
 var _music: AudioStreamPlayer
 var _sound: AudioStreamPlayer
 var _shake := 0.0
@@ -213,6 +216,7 @@ func _build() -> void:
 	_line.size = Vector2(_scroll.texture.get_width(), SCROLL_TEXT_HEIGHT)
 	_line.text = String(_ep["follow"])
 	_overlay.add_child(_line)
+	_web = _label(WEB_LINE, 8, Vector2(0, SCROLL_Y + _scroll.texture.get_height() + 2), area.x)
 
 
 func _label(text: String, size: int, at: Vector2, width: float, parent: Node = null) -> Label:
@@ -388,6 +392,7 @@ func _draw_overlay(t: float) -> void:
 	_logo.visible = ending
 	_scroll.visible = ending
 	_line.visible = ending
+	_web.visible = ending
 	_shade.color.a = 0.0
 	if ending:
 		var local := t - end_at
@@ -397,6 +402,7 @@ func _draw_overlay(t: float) -> void:
 		var s := clampf((local - 0.5) / 0.5, 0.0, 1.0)
 		_scroll.modulate.a = s
 		_line.modulate.a = s
+		_web.modulate.a = s
 
 
 func _draw_pop(p: Dictionary, t: float, ending: bool) -> void:

@@ -54,7 +54,8 @@ EPISODES = {
         "cover_at": 21.0,
         "title": "Day 1 of making a Roman legion game",
         "description": "Roman soldiers on the march really did dig and wall a whole fortified camp every single night. "
-                       "Legionus Maximus is a Roman legion game coming to Steam. Follow for day 2.",
+                       "Legionus Maximus is a Roman legion game, out now and free to try at slowsundaygames.com. "
+                       "Follow for day 2.",
     },
     "testudo": {
         "folder": "dev_day_2",
@@ -69,7 +70,8 @@ EPISODES = {
         "cover_at": 17.5,
         "title": "Day 2 of making a Roman legion game",
         "description": "The historian Cassius Dio wrote that the testudo was so strong that horses and carts could be "
-                       "driven across it. Legionus Maximus is a Roman legion game coming to Steam. Follow for day 3.",
+                       "driven across it. Legionus Maximus is a Roman legion game, out now and free to try at "
+                       "slowsundaygames.com. Follow for day 3.",
     },
     "socks": {
         "folder": "dev_day_3",
@@ -85,7 +87,7 @@ EPISODES = {
         "title": "Day 3 of making a Roman legion game",
         "description": "A letter found at Vindolanda, the fort by Hadrian's Wall, tells a Roman soldier he has been sent "
                        "socks, two pairs of sandals and two pairs of underpants. Legionus Maximus is a Roman legion "
-                       "game coming to Steam. Follow for day 4.",
+                       "game, out now and free to try at slowsundaygames.com. Follow for day 4.",
     },
     "pig": {
         "folder": "dev_day_4",
@@ -99,8 +101,8 @@ EPISODES = {
         "cover_at": 15.9,
         "title": "Day 4 of making a Roman legion game",
         "description": "Pliny the Elder wrote that the smallest squeal of a pig terrifies an elephant, and the Romans "
-                       "are said to have used pigs against Pyrrhus's elephants. Legionus Maximus is a Roman legion game "
-                       "coming to Steam. Follow for day 5.",
+                       "are said to have used pigs against Pyrrhus's elephants. Legionus Maximus is a Roman legion game, "
+                       "out now and free to try at slowsundaygames.com. Follow for day 5.",
     },
     "seashells": {
         "folder": "dev_day_5",
@@ -115,7 +117,7 @@ EPISODES = {
         "title": "Day 5 of making a Roman legion game",
         "description": "Suetonius writes that the emperor Caligula lined his army up on the shore of the Ocean and had "
                        "the soldiers fill their helmets with seashells, the spoils of the Ocean. Legionus Maximus is a "
-                       "Roman legion game coming to Steam. Follow for day 6.",
+                       "Roman legion game, out now and free to try at slowsundaygames.com. Follow for day 6.",
     },
 }
 
