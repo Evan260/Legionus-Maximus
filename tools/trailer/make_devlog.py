@@ -30,6 +30,7 @@ VOICE_ID = "iP95p4xoKVk53GoZ742B"
 MODEL = "eleven_v4"
 VOICE_LUFS = -22.0
 DEV_LOGS = trailer.VIDEOS / "dev_logs"
+LINK = "https://slowsundaygames.com/legionus-maximus/"
 LOOK = ["--autoplay", "--no-save", "--seed=7", "--livery=0,0"]
 # Each shot is staged on the narrator's words, so it is recorded again whenever the narration is.
 SHOTS = {
@@ -246,7 +247,7 @@ def main():
         folder = DEV_LOGS / episode["folder"]
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "title.txt").write_text(episode["title"] + "\n", encoding="utf-8")
-        (folder / "description.txt").write_text(episode["description"] + "\n", encoding="utf-8")
+        (folder / "description.txt").write_text(episode["description"] + "\n\n" + LINK + "\n", encoding="utf-8")
         for music in (True, False):
             render(name, episode, voice_dir, music)
 
