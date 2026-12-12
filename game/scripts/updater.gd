@@ -1,5 +1,5 @@
 extends Node
-## Keeps the copy of the game sold on slowsundaygames.com up to date; the same file in all four games. A little after
+## Keeps the copy of the game sold on slowsundaygames.com up to date; the same file in every game. A little after
 ## the start, and every few hours while the game runs, it reads the game's version file there (updates/<game>.json)
 ## and its signature, made with the studio's update key and checked against PUBLIC_KEY. A newer version for this
 ## computer downloads in the background, is checked against the SHA-256 in the version file, and is unpacked into a
@@ -11,7 +11,8 @@ extends Node
 ## update_available instead, for a link to the download page. Only an exported website build (the "web_store" feature)
 ## updates itself; Steam, the phones and the editor never do. SLOWSUNDAY_UPDATE_URL points it at another server for
 ## checks, SLOWSUNDAY_UPDATE_DELAY sets the seconds before the first check, and SLOWSUNDAY_UPDATE_AUTO=1 installs as soon
-## as an update is ready, for the cloud checks of the Mac and Linux builds.
+## as an update is ready, for the cloud checks of the Mac and Linux builds. As the first autoload it also ends the game
+## at once when the Windows installer (Velopack) starts it for a setup step, which the game has none of.
 
 ## A newer version is unpacked and waits for install_and_restart().
 signal update_ready(version: String)
@@ -67,6 +68,10 @@ var _thread: Thread
 
 
 func _init() -> void:
+	if setup_step(OS.get_cmdline_args()):
+		# The installer waits for the game to close, and closing before the first frame keeps the step free of side effects.
+		OS.kill(OS.get_process_id())
+		return
 	_game = str(ProjectSettings.get_setting("slowsunday/store_game", ""))
 	_platform = platform_key(OS.get_name())
 	# The path is read before anything is renamed, since Linux would afterwards report where the old file went.
@@ -397,6 +402,15 @@ func _write_json(path: String, data: Dictionary) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
+
+
+## Whether the Windows installer (Velopack) started the game to run a setup step, such as after installing it or before
+## removing it.
+static func setup_step(args: PackedStringArray) -> bool:
+	for arg in args:
+		if arg.begins_with("--veloapp-"):
+			return true
+	return false
 
 
 static func platform_key(os_name: String) -> String:
