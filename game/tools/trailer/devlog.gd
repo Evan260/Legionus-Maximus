@@ -32,7 +32,13 @@ const SCROLL_Y := 215.0
 const SCROLL_TEXT_TOP := 2
 const SCROLL_TEXT_HEIGHT := 51
 ## Under the scroll, so viewers who never open the description still see where to get the game.
-const WEB_LINE := "Free to try at slowsundaygames.com"
+const WEB_INTRO := "Free to try at"
+const WEB_ADDRESS := "slowsundaygames.com"
+## The web plate's height, and its border and diamonds in the scroll's own faded ink and gold.
+const PLATE_HEIGHT := 35.0
+const PLATE_EDGE := Color(0.67, 0.47, 0.3)
+const DIAMOND_LIGHT := Color(0.89, 0.63, 0.24)
+const DIAMOND_DARK := Color(0.59, 0.36, 0.17)
 ## The field after dark, and how long it takes to get there.
 const NIGHT := Color(0.5, 0.56, 0.86)
 const DUSK := 0.6
@@ -56,7 +62,7 @@ var _caption: RichTextLabel
 var _logo: TextureRect
 var _scroll: TextureRect
 var _line: Label
-var _web: Label
+var _web: Control
 var _music: AudioStreamPlayer
 var _sound: AudioStreamPlayer
 var _shake := 0.0
@@ -216,7 +222,33 @@ func _build() -> void:
 	_line.size = Vector2(_scroll.texture.get_width(), SCROLL_TEXT_HEIGHT)
 	_line.text = String(_ep["follow"])
 	_overlay.add_child(_line)
-	_web = _label(WEB_LINE, 8, Vector2(0, SCROLL_Y + _scroll.texture.get_height() + 2), area.x)
+	_web = _web_plate(area)
+
+
+## A dark plate keeps the address readable over any shot, and is edged like the scroll so it reads as part of the card.
+func _web_plate(area: Vector2) -> Control:
+	var plate := Control.new()
+	var width := Ui.font().get_string_size(WEB_ADDRESS, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 32.0
+	plate.size = Vector2(roundf(width / 2.0) * 2.0, PLATE_HEIGHT)
+	plate.position = Vector2(roundf((area.x - plate.size.x) / 2.0), SCROLL_Y + _scroll.texture.get_height() + 4.0)
+	_inked(_label(WEB_INTRO, 8, Vector2(0, -1), plate.size.x, plate), CREAM)
+	var address := _inked(_label(WEB_ADDRESS, 16, Vector2(0, 9), plate.size.x, plate), CREAM)
+	var mid := int(address.position.y + address.size.y / 2.0)
+	plate.draw.connect(func() -> void:
+		var w := plate.size.x
+		var h := plate.size.y
+		plate.draw_rect(Rect2(0, h, w, 1), Color(INK, 0.35))
+		plate.draw_rect(Rect2(0, h + 1, w, 1), Color(INK, 0.16))
+		plate.draw_rect(Rect2(0, 0, w, h), INK)
+		plate.draw_rect(Rect2(2, 2, w - 4, h - 4), PLATE_EDGE)
+		plate.draw_rect(Rect2(3, 3, w - 6, h - 6), INK)
+		for cx in [9, int(w) - 10]:
+			for dy in range(-2, 3):
+				for dx in range(-2 + absi(dy), 3 - absi(dy)):
+					var c := DIAMOND_LIGHT if absi(dx) + absi(dy) < 2 else DIAMOND_DARK
+					plate.draw_rect(Rect2(cx + dx, mid + dy, 1, 1), c))
+	_overlay.add_child(plate)
+	return plate
 
 
 func _label(text: String, size: int, at: Vector2, width: float, parent: Node = null) -> Label:
