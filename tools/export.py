@@ -4,7 +4,7 @@
   python tools/export.py windows linux   only those
   python tools/export.py --demo          the demo (the "demo" feature) for every platform
   python tools/export.py --website       the copy sold on slowsundaygames.com for Windows, macOS and Linux
-  python tools/export.py --out DIR       into DIR/<platform> (or -demo, -website) instead of builds/
+  python tools/export.py --out DIR       into DIR/<platform> (DIR/<platform>-demo, DIR/website/<platform>) instead of builds/
 GODOT may name the Godot console exe; the WinGet install is used otherwise.
 The demo is exported from a copy of game/ holding only what the demo shows (tools/demo_stage.py) and checked
 afterwards by tools/check_demo.py.
@@ -92,10 +92,11 @@ def main():
     if unknown:
         parser.error(f"unknown platform {', '.join(unknown)}; choose from {', '.join(presets)}")
     godot("--import")
-    suffix = "-demo" if args.demo else "-website" if args.website else ""
+    suffix = "-demo" if args.demo else ""
+    out = args.out.resolve() / ("website" if args.website else "")
     with project_for(args.demo) as project:
         for platform in args.platforms or presets:
-            export(platform, args.out.resolve() / f"{platform}{suffix}", args.demo, project, args.website)
+            export(platform, out / f"{platform}{suffix}", args.demo, project, args.website)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ if [ "$EDITION" = demo ]; then
   cp -r "$ROOT/builds/$PLATFORM-demo" "$STAGE/$GAME_NAME"
 elif [ "$EDITION" = website ]; then
   GODOT="${GODOT:-godot}" python3 tools/export.py "$PLATFORM" --website
-  cp -r "$ROOT/builds/$PLATFORM-website" "$STAGE/$GAME_NAME"
+  cp -r "$ROOT/builds/website/$PLATFORM" "$STAGE/$GAME_NAME"
 else
   GODOT="${GODOT:-godot}" python3 tools/export.py "$PLATFORM"
   cp -r "$ROOT/builds/$PLATFORM" "$STAGE/$GAME_NAME"
