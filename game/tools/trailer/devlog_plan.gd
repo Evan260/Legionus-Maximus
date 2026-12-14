@@ -22,7 +22,7 @@ const DAY_1 := {
 	"shot": "dev_day1",
 	"night": ["0:night#2", "end"],
 	"caption_y": {"at": "1:So", "y": 142},
-	"acts": {"grass": "0:grass", "trees": "0:trees", "roman": "0:Roman#2", "barbarian": "0:barbarian", "build": "1:builds"},
+	"acts": {"grass": "0:grass", "trees": "0:trees", "roman": "0:Roman", "barbarian": "0:barbarian", "build": "1:builds"},
 	"pops": [
 		{"kind": "icon", "icon": "fortified_camp", "label": "MARCHING CAMP", "at": "0:fort", "until": "0:single"},
 		{"kind": "stamp", "text": "EVERY NIGHT", "at": "0:single", "until": "1:So"},

@@ -44,14 +44,14 @@ EPISODES = {
         "folder": "dev_day_1",
         # Each take is spoken in one go, so its sentences keep their natural rhythm; the edit cuts between takes.
         "takes": [
-            "Day 1 of making a Roman legion game. Here's everything I have so far... Today I added grass. Some trees. "
+            "Here's everything I have so far... Today I added grass. Some trees. "
             "One Roman. And one barbarian. Then I read that Roman soldiers built a whole fort every night. Every single "
             "night.",
             "So now he builds a fort. The barbarian waits outside. Politely.",
             "Follow for day 2.",
         ],
         "shot": "dev_day1",
-        "cover_at": 21.0,
+        "cover_at": 18.4,
         "title": "Day 1 of making a Roman legion game",
         "description": "Roman soldiers on the march really did dig and wall a whole fortified camp every single night. "
                        "Legionus Maximus is a Roman legion game, out now and free to try at slowsundaygames.com. "
