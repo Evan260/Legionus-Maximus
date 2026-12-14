@@ -36,6 +36,16 @@ const WALK := 80.0
 const RUN := 170.0
 const ELEPHANT_STOP := 140.0
 const PIG_STOP := 30.0
+## Socks: how slowly the cold legion trudges through the rain, how far right of the middle it starts, and how fast it
+## marches off once its socks are on.
+const TRUDGE := 0.17
+const TRUDGE_FROM := 50.0
+const WARM_PACE := 0.9
+## The pig: how fast the legion advances on the elephant, and how fast it charges after him once he runs.
+const ADVANCE := 0.16
+const CHARGE := 1.0
+## Seashells: how fast the legion sweeps round the beach gathering the shells.
+const SWEEP := 0.7
 ## How far from its start the legion is moved for the pig's episode, onto open sand away from the ruined wall.
 const PIG_GROUND := Vector2(0, 300)
 ## The seashells' episode: how many coins lie on the sand and what each is worth.
@@ -76,6 +86,7 @@ var _elephant: Dictionary
 var _pig: Dictionary
 var _coins := PackedVector2Array()
 var _released := false
+var _elephant_stop := 0.0
 
 
 func _init(game: Node, name: String) -> void:
@@ -417,9 +428,11 @@ func _step_volleys(t: float, up: bool, shooting: bool) -> void:
 # Day 17: socks -----------------------------------------------------------------
 
 func _setup_socks() -> void:
+	_face(PI)
 	_block = _legion_box()
 	_zoom = 2.0
-	_focus = _block.get_center()
+	# The view holds still with the legion to the right, so it is seen to trudge left through the rain.
+	_focus = _block.get_center() + Vector2(-TRUDGE_FROM, 0)
 	_screen = Vector2(180, 410)
 	_cart = _actor("prop", "supply_cart", Vector2(_block.position.x - 34.0, _focus.y + 10.0))
 	var tex := ImageTexture.create_from_image(_outside("sock_small.png"))
@@ -438,8 +451,19 @@ func _step_socks(t: float) -> void:
 		men[i].afraid = 1.0 if cold >= 0.0 and not _warm.has(i) else 0.0
 		men[i].fear = 0.0
 	var cart := _since(t, "cart")
+	var cheer := _since(t, "cheer")
+	if cheer >= 1.2:
+		main.look_march = Vector2(0, -WARM_PACE)
+	elif cold >= 0.0 and cart < 0.0 and fposmod(cold, 1.0) < 0.5:
+		# The game marches a legion no slower than this, so short halts make the cold trudge slower still.
+		main.look_march = Vector2(-TRUDGE, 0)
+	else:
+		main.look_march = Vector2.ZERO
 	_cart.shown = cart >= 0.0
 	_cart.scale = _pop(cart / POP)
+	if cart >= 0.0 and _once("cart_at"):
+		_block = _legion_box()
+		_cart.pos = Vector2(_block.position.x - 34.0, _block.get_center().y + 10.0)
 	if cart >= 0.0 and _once("cart"):
 		_sound("thump_2", -6.0, 0.8)
 		_puff(_cart.pos, 8)
@@ -459,11 +483,10 @@ func _step_socks(t: float) -> void:
 			_warm[a.man] = true
 			if i % 3 == 0:
 				_sound("coin_1", -15.0, 1.4)
-	var cheer := _since(t, "cheer")
-	if cheer >= 0.0:
+	if cheer >= 0.0 and cheer < 1.2:
 		if _once("cheer"):
 			_sound("roar_1", -5.0)
-		# Every man turns to the front and hops, each a little out of step with his neighbours.
+		# Every man turns to the front and hops, each a little out of step with his neighbours, then they march off warm.
 		for i in sim.soldiers.size():
 			var s: Dictionary = sim.soldiers[i]
 			s.pos = s.target + Vector2(0, -roundf(absf(sin(cheer * 7.0 + i * 0.9)) * 3.0))
@@ -523,14 +546,25 @@ func _setup_pig() -> void:
 	_focus = _block.get_center()
 	_screen = Vector2(118, 440)
 	var y := _focus.y + 2.0
-	_elephant = _actor("unit", "war_elephant", Vector2(_block.end.x + ELEPHANT_STOP + 200.0, y), {"dir": "west", "anim": "move", "shadow": 64})
+	_elephant_stop = _block.end.x + ELEPHANT_STOP
+	_elephant = _actor("unit", "war_elephant", Vector2(_elephant_stop + 200.0, y), {"dir": "west", "anim": "move", "shadow": 64})
 	_pig = _actor("unit", "boar", Vector2(_block.end.x + PIG_STOP, y + 4.0), {"dir": "east", "shadow": 20})
 
 
 func _step_pig(t: float) -> void:
-	var stop := _block.end.x + ELEPHANT_STOP
+	var stop := _elephant_stop
 	var walk := _since(t, "elephant")
 	var flee := _since(t, "flee") - 0.25
+	# The legion advances to meet the elephant, halts when the pig goes down, and charges after him once he runs.
+	if flee >= 1.0:
+		main.look_march = Vector2(CHARGE, 0)
+	elif walk >= 0.0 and _since(t, "pig") < 0.0:
+		main.look_march = Vector2(ADVANCE, 0)
+	else:
+		main.look_march = Vector2.ZERO
+	if _since(t, "pig") >= 0.0 and _once("pig_at"):
+		_block = _legion_box()
+		_pig.pos = Vector2(_block.end.x + PIG_STOP, _pig.pos.y)
 	_elephant.shown = walk >= 0.0
 	if walk >= 0.0 and flee < 0.0:
 		_elephant.pos = Vector2(maxf(stop, stop + 200.0 - WALK * walk), _elephant.pos.y)
@@ -563,7 +597,7 @@ func _step_pig(t: float) -> void:
 		var trot := clampf((squeal - 0.7) / 0.5, 0.0, 1.0)
 		_pig.anim = "move" if trot > 0.0 and trot < 1.0 else "idle"
 		_pig.clock = squeal
-		_pig.pos = Vector2(_block.end.x + PIG_STOP + 24.0 * trot, _pig.pos.y)
+		_pig.pos = Vector2(_block.end.x + PIG_STOP + 24.0 * trot + maxf(0.0, (squeal - 1.2) * 60.0), _pig.pos.y)
 
 
 # Day 34: seashells -------------------------------------------------------------
@@ -586,6 +620,16 @@ func _step_seashells(t: float) -> void:
 		main._look_at_god("neptune")
 	if _since(t, "line_up") >= 0.0 and _once("line_up"):
 		_sound("horn_1", -9.0)
+	# Once the loot is seashells the legion sweeps round the beach for them.
+	if _since(t, "shells") >= 0.35:
+		var off: Vector2 = sim.commander.pos - _focus
+		var r := off.length()
+		var out := off.normalized() if r > 1.0 else Vector2.RIGHT
+		# Out to the ring of shells first, then round it.
+		var along: Vector2 = Vector2(-out.y, out.x) * (1.0 if r > 45.0 else 0.2) + out * clampf((65.0 - r) / 25.0, -1.0, 1.0)
+		main.look_march = along.normalized() * SWEEP
+	else:
+		main.look_march = Vector2.ZERO
 	var shells := _since(t, "shells")
 	if shells >= 0.0 and _once("shells"):
 		_sound("godready_1", -5.0)
