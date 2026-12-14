@@ -35,7 +35,7 @@ const TESTUDO := {
 	"gaps": [2.4, 0.8],
 	"shot": "dev_testudo",
 	"caption_y": {"at": "0:So", "y": 170},
-	"acts": {"raise": "0:testudo", "drive": "0:checked"},
+	"acts": {"shoot": "0:of", "raise": "0:testudo", "halt": "0:Then", "drive": "0:checked"},
 	"pops": [
 		{"kind": "icon", "icon": "testudo", "label": "TESTUDO", "swap": {"at": "0:tortoise", "label": "LATIN FOR TORTOISE"},
 			"at": "0:testudo", "until": "0:Then"},

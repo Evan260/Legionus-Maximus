@@ -19,7 +19,15 @@ const TREES := [["oak", Vector2(-55, -40)], ["pine", Vector2(45, -62)], ["birch"
 const BARBARIAN := Vector2(30, 46)
 const OUTSIDE := Vector2(4, 98)
 const BUILD := 1.3
-## The testudo: how fast the chariot drives on the ground and across the shields, and how high the shields lift it.
+## The testudo: how fast the legion marches up the field, how far ahead the archers stand and how far apart, how far the
+## view is set above the legion's start, how often each archer shoots and how long his arrows fly.
+const MARCH_PACE := 0.26
+const ARCHERS_AHEAD := 212.0
+const ARCHERS_X := [-72.0, -46.0, 46.0, 72.0]
+const MARCH_VIEW := 110.0
+const VOLLEY_EVERY := 0.8
+const ARROW_FLIGHT := 0.9
+## How fast the chariot drives on the ground and across the shields, and how high the shields lift it.
 const DRIVE_SPEED := 110.0
 const ON_TOP_SPEED := 50.0
 const SHIELD_TOP := 24.0
@@ -57,6 +65,8 @@ var _pieces: Array = []
 var _cleared: Array = []
 var _shove_at := INF
 var _chariot: Dictionary
+var _archers: Array = []
+var _arrows: Array = []
 var _block := Rect2()
 var _cart: Dictionary
 var _socks: Array = []
@@ -329,17 +339,30 @@ func _setup_testudo() -> void:
 	_face(-PI / 2.0)
 	_block = _legion_box()
 	_zoom = 2.0
-	_focus = _block.get_center()
+	var start := _block.get_center()
+	# The view holds still, so the legion is seen to march up the screen towards the archers.
+	_focus = start + Vector2(0, -MARCH_VIEW)
 	_screen = Vector2(180, 410)
-	_chariot = _actor("unit", "chariot", Vector2(_focus.x - 150.0, _focus.y + 2.0), {"dir": "east", "anim": "move", "shadow": 30})
+	# Two archers each side, clear of the badge that names the testudo between them.
+	for x in ARCHERS_X:
+		_archers.append(_actor("unit", "gaul_archer", Vector2(start.x + x, start.y - ARCHERS_AHEAD),
+			{"dir": "south", "shadow": 14, "shown": true}))
+	_chariot = _actor("unit", "chariot", Vector2(start.x - 150.0, start.y + 2.0), {"dir": "east", "anim": "move", "shadow": 30})
 
 
 func _step_testudo(t: float) -> void:
-	if _since(t, "raise") >= 0.0:
+	var up := _since(t, "raise") >= 0.0
+	if up:
 		sim.testudo_left = 99.0
 		if _once("raise"):
 			sim.event("testudo", sim.commander.pos)
 			sim.shake = maxf(sim.shake, 0.15)
+	var halt := _since(t, "halt")
+	main.look_march = Vector2(0, -MARCH_PACE) if t >= 0.0 and halt < 0.0 else Vector2.ZERO
+	if halt >= 0.0 and _once("halt"):
+		_block = _legion_box()
+		_chariot.pos = Vector2(_chariot.pos.x, _block.get_center().y + 2.0)
+	_step_volleys(t, up, halt < 0.0)
 	var d := _since(t, "drive") - 0.3
 	_chariot.shown = d >= 0.0 and _chariot.pos.x < _focus.x + 150.0
 	if d < 0.0:
@@ -360,6 +383,35 @@ func _step_testudo(t: float) -> void:
 		var beat := int(d / 0.15)
 		if _once("rattle%d" % beat):
 			_sound("thump_%d" % (1 + beat % 3), -13.0, 1.35)
+
+
+## The archers take turns to loose a volley at the marching legion; before the shields lock the arrows strike men, after
+## it they glance off the shields with a clang.
+func _step_volleys(t: float, up: bool, shooting: bool) -> void:
+	var shoot := _since(t, "shoot")
+	for i in _archers.size():
+		var a: Dictionary = _archers[i]
+		var since := shoot - i * VOLLEY_EVERY / _archers.size()
+		var n := int(since / VOLLEY_EVERY) if since >= 0.0 else -1
+		a.anim = "attack" if since >= 0.0 and fposmod(since, VOLLEY_EVERY) < 0.5 and shooting else "idle"
+		a.clock = fposmod(since, VOLLEY_EVERY) if a.anim == "attack" else t
+		if shooting and n >= 0 and _once("volley%d_%d" % [i, n]):
+			var box := _legion_box()
+			# Aimed at the front ranks, a little ahead of where they are, since the legion marches on while the arrows fly.
+			var to := Vector2(_rng.randf_range(box.position.x + 6.0, box.end.x - 6.0), _rng.randf_range(box.position.y - 14.0, box.get_center().y - 14.0))
+			sim.horde.foe_lobs.append({"from": a.pos, "to": to, "t": 0.0, "dur": ARROW_FLIGHT, "radius": 12.0, "dmg": 0.0, "volley": true})
+			_arrows.append({"at": t + ARROW_FLIGHT, "to": to})
+			_sound("arrow_%d" % (1 + n % 2), -10.0, 0.9 + 0.05 * i)
+	for r in _arrows.duplicate():
+		if t < r.at:
+			continue
+		_arrows.erase(r)
+		if up:
+			sim.event("shield", r.to)
+			_puff(r.to, 3, 6.0)
+	if up:
+		for u in sim.units:
+			u.flash = 0.0
 
 
 # Day 17: socks -----------------------------------------------------------------
