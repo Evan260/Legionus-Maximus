@@ -14,6 +14,8 @@ const POP := 0.25
 ## Day 1: the half width of the fort's yard, the trees round the commander as [kind, offset], where the barbarian
 ## stands and where he is put down outside the wall, and how long the fort takes to go up.
 const FORT_HALF := 70.0
+## How far past the wall the ground is cleared of trees, since a camp stood in open ground.
+const CLEARING := 30.0
 const TREES := [["oak", Vector2(-55, -40)], ["pine", Vector2(45, -62)], ["birch", Vector2(-88, 38)], ["fir", Vector2(88, -8)],
 	["oak", Vector2(-35, -118)], ["pine", Vector2(40, -128)]]
 const BARBARIAN := Vector2(30, 46)
@@ -249,10 +251,10 @@ func _setup_day1() -> void:
 	_focus = _home
 	_screen = Vector2(180, 400)
 	for tr in TREES:
-		var inside: bool = absf(tr[1].x) < FORT_HALF + 8.0 and absf(tr[1].y) < FORT_HALF + 8.0
+		var near: bool = absf(tr[1].x) < FORT_HALF + CLEARING and absf(tr[1].y) < FORT_HALF + CLEARING
 		var a := _actor("prop", tr[0], _home + tr[1])
 		_trees.append(a)
-		if inside:
+		if near:
 			_cleared.append(a)
 	_roman = _actor("unit", "commander", _home, {"dir": "south-east", "shadow": 16})
 	_barbarian = _actor("unit", "barbarian_club", _home + BARBARIAN, {"dir": "north-west", "shadow": 16})
@@ -292,7 +294,7 @@ func _step_day1(t: float) -> void:
 	back = back * back * (3.0 - 2.0 * back)
 	_zoom = lerpf(2.0, 1.0, back)
 	_screen = Vector2(180, lerpf(400.0, 365.0, back))
-	# The trees standing where the yard goes are felled first, as the soldiers cleared the ground before they dug.
+	# The trees on and around the yard are felled first, as the soldiers cleared the ground before they dug.
 	for a in _cleared:
 		if build >= -0.2 and a.name != "stump":
 			a.name = "stump"
