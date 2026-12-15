@@ -181,12 +181,13 @@ func _ready() -> void:
 	# A dev log's shot is staged on the narrator's words by its own script, added to the field.
 	if shot.begins_with("dev_"):
 		main.world.add_child(load("res://tools/trailer/devlog_acts.gd").new(main, shot))
-	if _march != Vector2.ZERO:
-		main.look_march = _march
 	_from = Vector3(sim.level, sim.time, sim.kills)
 
 
 func _process(dt: float) -> void:
+	# The march is given on the first frame, since main's --go-to runs after this node's setup and stands the legion still.
+	if _clock == 0.0 and _march != Vector2.ZERO:
+		main.look_march = _march
 	_clock += dt
 	Steamworks.queue.clear()
 	var sim: Sim = main.sim

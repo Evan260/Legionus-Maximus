@@ -13,9 +13,8 @@ Usage:
   with the phone's touch controls (--phone) into marketing/recordings/content/phone_shots/.
   Add --cut=website to the first four for the trailer with an end card for slowsundaygames.com, cut from the trailer's shots.
   Add --cut=NAME to the first four for one of the shorts named in SHORTS, whose shots, in SHORT_SHOTS, are recorded in a
-  tall 360 by 640 view into marketing/recordings/content/short_shots/. Each short goes to its own folder in ads/ as an .avi, an
-  .mp4 with the App Store and Google Play badges on its end card and a _steam_only.mp4 without them, all at the Google
-  Play video's loudness, beside a thumbnail.
+  tall 360 by 640 view into marketing/recordings/content/short_shots/. Each short goes to its own folder in ads/ as an .mp4 whose
+  end card sends people to slowsundaygames.com, at the Google Play video's loudness, beside a thumbnail.
 
 The finished trailer goes to marketing/recordings/videos/steam_trailer/, beside its title, description and thumbnail;
 the shot frames it is cut from, at the game's own 640 by 360, are kept in marketing/recordings/content/trailer_shots/, so a change to the edit renders
@@ -122,7 +121,7 @@ SHORT_SHOTS = {
     "how_many": (19, [*LOOK, "--trailer-shot=hook", "--province=gaul", "--men=8", "--give=archer:2,centurion:1", "--livery=2,2",
                       "--fixed"]),
     "storm": (20, [*LOOK, "--trailer-shot=storm", "--men=12", f"--give={MIXED}", "--livery=1,1", "--god=jupiter",
-                   "--god-at=12.65"]),
+                   "--god-at=12.65", "--march=0.3,-0.4"]),
     "whirl": (5, [*LOOK, "--trailer-shot=whirl", "--men=10", f"--give={MIXED}", "--boss=berserker", "--boss-act=whirl",
                   "--zoom=2", "--livery=1,1"]),
     "cliff": (20, [*LOOK, "--trailer-shot=ravine", "--give=legionary:24,centurion:2,standard_bearer:1,medicus:1",
@@ -135,7 +134,7 @@ SHORT_SHOTS = {
                             "--boss=war_elephant", "--boss-act=trample", "--livery=0,0", "--testudo"]),
     "first": (8, [*LOOK, "--trailer-shot=skirmish", "--men=2", "--zoom=2", "--livery=0,0", "--march=0,-0.45"]),
     "last": (10, [*LOOK, "--trailer-shot=hold", "--province=sarmatia", "--men=45", f"--give={LARGE}", "--go-to=kurgan",
-                  "--livery=2,2", "--march=0,-0.4"]),
+                  "--livery=2,2", "--march=0.4,0"]),
     "close": (22, [*LOOK, "--trailer-shot=close", "--province=sarmatia", "--hard", "--men=4", "--mortal", "--fixed",
                    "--livery=0,0", "--crowd=80", "--zoom=2"]),
     "endcard": (9, [*LOOK, "--trailer-shot=endcard", "--province=gaul", "--men=85", f"--give={LARGE}", "--go-to=field",
@@ -265,8 +264,8 @@ def record_short(name):
 
 
 def render_short(name, start=0.0):
-    """Renders a short, or with a start time a preview from that moment on into the work folder. The .avi and the
-    _steam_only.mp4 end on the Steam scroll alone; the .mp4 is rendered again with the store badges under it."""
+    """Renders a short, or with a start time a preview from that moment on into the work folder. Its end card sends
+    people to slowsundaygames.com, and only the .mp4 is kept."""
     folder, _, thumb_at = SHORTS[name]
     out_dir = VIDEOS / "ads" / f"short_{folder}"
     avi = WORK / "preview.avi" if start else out_dir / f"short_{folder}.avi"
@@ -278,18 +277,11 @@ def render_short(name, start=0.0):
         print(f"ready: {avi}")
         return
     # One steady change of volume brings the short to the Google Play video's loudness without touching its dynamics.
-    gain = SHORT_LUFS - loudness(avi)[0]
-    level_avi(avi, gain)
-    mp4_copy(avi, avi.with_name(f"short_{folder}_steam_only.mp4"), gain=0.0, rate=SHORT_RATE)
-    badged = WORK / "badged.avi"
-    try:
-        godot(["--write-movie", str(badged), *edit, "--badges"], TALL, full=True)
-        mp4_copy(badged, avi.with_suffix(".mp4"), gain=gain, rate=SHORT_RATE)
-    finally:
-        badged.unlink(missing_ok=True)
+    mp4_copy(avi, gain=SHORT_LUFS - loudness(avi)[0], rate=SHORT_RATE)
     subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-ss", str(thumb_at), "-i", str(avi), "-frames:v", "1",
                     str(out_dir / "thumbnail.png")], check=True)
-    print(f"ready: {avi}")
+    avi.unlink()
+    print(f"ready: {avi.with_suffix('.mp4')}")
 
 
 def loudness(media):
@@ -300,14 +292,6 @@ def loudness(media):
     summary = run.stderr[run.stderr.rindex("Summary:"):]
     peak = re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summary).group(1)
     return float(re.search(r"I:\s+(-?[\d.]+) LUFS", summary).group(1)), float(peak.replace("-inf", "-1e9"))
-
-
-def level_avi(avi, gain):
-    """Changes the .avi's sound by `gain` decibels, leaving its picture as it is."""
-    tmp = avi.with_name("levelled.avi")
-    subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-i", str(avi), "-c:v", "copy", "-af", f"volume={gain:.2f}dB",
-                    "-c:a", "pcm_s16le", str(tmp)], check=True)
-    tmp.replace(avi)
 
 
 def edit_frame(at, out):
