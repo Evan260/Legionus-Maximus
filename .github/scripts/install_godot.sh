@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the pinned Godot editor or its Linux, Windows, macOS and iOS export templates: editor | templates.
-# The website edition exports Windows with the stock template, as it needs the HTTPS and zip modules the trimmed one leaves out.
+# The website edition exports Windows with the stock template, as it needs the zip module the trimmed one leaves out.
 set -euo pipefail
 
 VERSION=4.7.2

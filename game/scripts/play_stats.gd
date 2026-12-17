@@ -25,6 +25,8 @@ const CHIEFTAIN := "stage:03-chieftain"
 const PROVINCES_WON := {"germania": "stage:04-won-germania", "gaul": "stage:05-won-gaul", "britannia": "stage:06-won-britannia",
 	"hispania": "stage:07-won-hispania", "aegyptus": "stage:08-won-aegyptus", "parthia": "stage:09-won-parthia",
 	"dacia": "stage:10-won-dacia", "sarmatia": "stage:11-won-sarmatia"}
+## The file the itch.io download carries beside the game, the only thing that tells it from the website's copy.
+const ITCH_MARKER := "itch.txt"
 ## The letters an achievement's id keeps in its milestone.
 const ID_LETTERS := "abcdefghijklmnopqrstuvwxyz0123456789_-"
 
@@ -111,19 +113,40 @@ static func url() -> String:
 
 
 ## Where this copy came from: itch, the website, the Steam demo or Steam.
-static func channel() -> String:
-	return channel_for(func(feature: String) -> bool: return OS.has_feature(feature))
+func channel() -> String:
+	return channel_for(func(feature: String) -> bool: return OS.has_feature(feature), func() -> bool: return itch_marker(), cache_path)
 
 
-## The channel of a build that has the features `has` answers true for.
-static func channel_for(has: Callable) -> String:
-	if has.call("itch"):
-		return "itch"
+## The channel of a build that has the features `has` answers true for. itch.io sells the website's own files, so a copy with
+## the web_store feature is itch's when `marked` finds the itch marker beside it, or once play.cfg at `cfg_path` says so; the
+## marker is written there when seen, since an update replaces the files and the marker with them.
+static func channel_for(has: Callable, marked: Callable, cfg_path: String) -> String:
 	if has.call("web_store"):
-		return "website"
+		var cfg := ConfigFile.new()
+		cfg.load(cfg_path)
+		if str(cfg.get_value("play", "channel", "")) == "itch":
+			return "itch"
+		if not marked.call():
+			return "website"
+		cfg.set_value("play", "channel", "itch")
+		cfg.save(cfg_path)
+		return "itch"
 	if has.call("demo"):
 		return "steam_demo"
 	return "steam"
+
+
+## Whether the itch marker lies beside this copy's executable, or on a Mac beside the .app that holds it.
+static func itch_marker() -> bool:
+	return marked_itch(OS.get_executable_path(), OS.has_feature("macos"))
+
+
+## Whether ITCH_MARKER lies beside `executable`, or with `mac` in the folder holding its .app, three folders above the executable's own.
+static func marked_itch(executable: String, mac: bool) -> bool:
+	var folder := executable.get_base_dir()
+	if FileAccess.file_exists(folder.path_join(ITCH_MARKER)):
+		return true
+	return mac and FileAccess.file_exists(folder.get_base_dir().get_base_dir().get_base_dir().path_join(ITCH_MARKER))
 
 
 ## The milestone of an achievement: its id in lower case with anything but letters, figures, _ and - turned into _.
@@ -167,7 +190,6 @@ func player() -> String:
 	cfg.load(cache_path)
 	var key := str(cfg.get_value("play", "key", ""))
 	if key.length() != 64 or not key.is_valid_hex_number():
-		# The engine's own random source works in the trimmed Windows engine too, which has no Crypto class.
 		key = OS.get_entropy(32).hex_encode()
 		cfg.set_value("play", "key", key)
 		cfg.save(cache_path)

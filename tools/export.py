@@ -4,15 +4,12 @@
   python tools/export.py windows linux   only those
   python tools/export.py --demo          the demo (the "demo" feature) for every platform
   python tools/export.py --website       the copy sold on slowsundaygames.com for Windows, macOS and Linux
-  python tools/export.py --itch          the copy for itch.io, the website's with the "itch" feature, into builds/itch/
-  python tools/export.py --out DIR       into DIR/<platform> (DIR/<platform>-demo, DIR/website/<platform>, DIR/itch/<platform>)
-                                         instead of builds/
+  python tools/export.py --out DIR       into DIR/<platform> (DIR/<platform>-demo, DIR/website/<platform>) instead of builds/
 GODOT may name the Godot console exe; the WinGet install is used otherwise.
 The demo is exported from a copy of game/ holding only what the demo shows (tools/demo_stage.py) and checked
 afterwards by tools/check_demo.py.
 The website's copy is the whole game with the "web_store" feature, which plays as the demo until it is bought there. Its
-Windows build uses Godot's own engine, since the trimmed one has no TLS for the store's HTTPS. The itch.io copy is the
-website's with the "itch" feature as well, so its play stats say where it came from.
+Windows build uses Godot's standard engine, as the trimmed one has no zip module for the updater.
 """
 import argparse
 import os
@@ -41,11 +38,6 @@ WEBSITE_PRESETS = {
     "macos": ("macOS website", f"{GAME}.zip"),
     "linux": ("Linux website", f"{GAME}.x86_64"),
 }
-ITCH_PRESETS = {
-    "windows": ("Windows itch", f"{GAME}.exe"),
-    "macos": ("macOS itch", f"{GAME}.zip"),
-    "linux": ("Linux itch", f"{GAME}.x86_64"),
-}
 
 
 def godot(*args, project=None):
@@ -64,12 +56,12 @@ def project_for(demo):
     return demo_stage.staged(GODOT) if demo else nullcontext(ROOT / "game")
 
 
-def export(platform, folder, demo=False, project=None, website=False, itch=False):
+def export(platform, folder, demo=False, project=None, website=False):
     """Exports one platform into folder, from `project` (from project_for) when given, so several share one demo copy."""
     if demo and project is None:
         with project_for(True) as staged:
             return export(platform, folder, demo, staged)
-    preset, name = (ITCH_PRESETS if itch else WEBSITE_PRESETS if website else DEMO_PRESETS if demo else PRESETS)[platform]
+    preset, name = (WEBSITE_PRESETS if website else DEMO_PRESETS if demo else PRESETS)[platform]
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / name
     target.unlink(missing_ok=True)
@@ -82,7 +74,7 @@ def export(platform, folder, demo=False, project=None, website=False, itch=False
         check_demo.check(target)
     # The licences of the sounds, the font and Godot ask for their notices to ship with the game.
     godot("--script", "res://tools/write_credits.gd", "--", f"--out={folder / CREDITS_FILE}")
-    print(f"built {platform}{' demo' if demo else ' itch' if itch else ' website' if website else ''}: {target}")
+    print(f"built {platform}{' demo' if demo else ' website' if website else ''}: {target}")
     return target
 
 
@@ -91,21 +83,20 @@ def main():
     parser.add_argument("platforms", nargs="*", help="windows, macos or linux; every platform when none is given")
     parser.add_argument("--demo", action="store_true", help="build the free demo")
     parser.add_argument("--website", action="store_true", help="build the copy sold on slowsundaygames.com")
-    parser.add_argument("--itch", action="store_true", help="build the copy for itch.io")
     parser.add_argument("--out", type=Path, default=ROOT / "builds", help="the folder to build into (builds/ by default)")
     args = parser.parse_args()
-    if args.demo + args.website + args.itch > 1:
-        parser.error("choose one of --demo, --website and --itch")
-    presets = ITCH_PRESETS if args.itch else WEBSITE_PRESETS if args.website else PRESETS
+    if args.demo and args.website:
+        parser.error("choose --demo or --website, not both")
+    presets = WEBSITE_PRESETS if args.website else PRESETS
     unknown = [p for p in args.platforms if p not in presets]
     if unknown:
         parser.error(f"unknown platform {', '.join(unknown)}; choose from {', '.join(presets)}")
     godot("--import")
     suffix = "-demo" if args.demo else ""
-    out = args.out.resolve() / ("itch" if args.itch else "website" if args.website else "")
+    out = args.out.resolve() / ("website" if args.website else "")
     with project_for(args.demo) as project:
         for platform in args.platforms or presets:
-            export(platform, out / f"{platform}{suffix}", args.demo, project, args.website, args.itch)
+            export(platform, out / f"{platform}{suffix}", args.demo, project, args.website)
 
 
 if __name__ == "__main__":

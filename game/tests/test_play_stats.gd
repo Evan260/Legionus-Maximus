@@ -69,11 +69,39 @@ func _sent_in(path: String) -> PackedStringArray:
 
 
 func test_a_copy_says_where_it_came_from(_b: Dictionary) -> void:
-	check(PLAY.channel_for(_features(["web_store", "itch"])) == "itch", "an itch copy, which has the website's store too, says itch")
-	check(PLAY.channel_for(_features(["web_store"])) == "website", "the website's copy says website")
-	check(PLAY.channel_for(_features(["demo"])) == "steam_demo", "the Steam demo says steam_demo")
-	check(PLAY.channel_for(_features([])) == "steam", "and a copy with none of those is Steam's")
-	check(PLAY.channel() == "steam", "as the editor running the tests is (%s)" % PLAY.channel())
+	_forget()
+	var marked := func() -> bool: return true
+	var unmarked := func() -> bool: return false
+	check(PLAY.channel_for(_features(["web_store"]), unmarked, CACHE) == "website", "the website's copy says website")
+	check(not FileAccess.file_exists(CACHE), "and writes nothing down")
+	check(PLAY.channel_for(_features(["web_store"]), marked, CACHE) == "itch", "the same files with the itch marker beside them say itch")
+	var cfg := ConfigFile.new()
+	cfg.load(CACHE)
+	check(cfg.get_value("play", "channel", "") == "itch", "and play.cfg keeps it")
+	check(PLAY.channel_for(_features(["web_store"]), unmarked, CACHE) == "itch", "so the copy stays itch's once an update has replaced the files and the marker")
+	check(PLAY.channel_for(_features(["demo"]), marked, CACHE) == "steam_demo", "the Steam demo says steam_demo, whatever play.cfg or a marker says")
+	check(PLAY.channel_for(_features([]), marked, CACHE) == "steam", "and a copy with neither feature is Steam's")
+	_forget()
+	var p: Node = PLAY.new()
+	p.cache_path = CACHE
+	check(p.channel() == "steam", "as the editor running the tests is (%s)" % p.channel())
+	_done(p)
+
+
+func test_the_itch_marker_is_found_beside_the_game_or_its_mac_app(_b: Dictionary) -> void:
+	var root := ProjectSettings.globalize_path("user://test_itch")
+	var macos := root.path_join("Legionus Maximus.app/Contents/MacOS")
+	DirAccess.make_dir_recursive_absolute(macos)
+	var exe := root.path_join("Legionus Maximus.exe")
+	var mac_exe := macos.path_join("Legionus Maximus")
+	check(not PLAY.marked_itch(exe, false) and not PLAY.marked_itch(mac_exe, true), "with no marker, no copy is itch's")
+	FileAccess.open(root.path_join(PLAY.ITCH_MARKER), FileAccess.WRITE).store_string("")
+	check(PLAY.marked_itch(exe, false), "the marker beside a Windows or Linux executable is found")
+	check(PLAY.marked_itch(mac_exe, true), "and on a Mac beside the .app, three folders above the executable's own")
+	check(not PLAY.marked_itch(mac_exe, false), "which only a Mac looks at")
+	DirAccess.remove_absolute(root.path_join(PLAY.ITCH_MARKER))
+	for dir in [macos, macos.get_base_dir(), macos.get_base_dir().get_base_dir(), root]:
+		DirAccess.remove_absolute(dir)
 
 
 func test_only_a_computers_exported_copy_reports(_b: Dictionary) -> void:
