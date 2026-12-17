@@ -5651,6 +5651,29 @@
       "ru": "Введите адрес почты, указанный при покупке полной версии игры, и мы пришлём на него код.",
       "uk": "Введіть адресу пошти, вказану під час купівлі повної версії гри, і ми надішлемо на неї код.",
       "ko": "정식판을 구매할 때 쓴 이메일 주소를 입력하면 그 주소로 코드를 보내 드립니다."
+    },
+    "Share anonymous play stats": {
+      "en": "Share anonymous play stats",
+      "fr": "Partager des statistiques de jeu anonymes",
+      "es": "Compartir estadísticas de juego anónimas",
+      "it": "Condividi statistiche di gioco anonime",
+      "pt_BR": "Compartilhar estatísticas de jogo anônimas",
+      "pl": "Udostępniaj anonimowe statystyki gry",
+      "ru": "Делиться анонимной статистикой игры",
+      "uk": "Ділитися анонімною статистикою гри"
+    },
+    "Sends how long you play and how far you get, nothing about who you are.": {
+      "en": "Sends how long you play and how far you get, nothing about who you are.",
+      "fr": "Envoie combien de temps vous jouez et jusqu’où vous allez, rien sur qui vous êtes.",
+      "de": "Sendet, wie lange du spielst und wie weit du kommst, nichts darüber, wer du bist.",
+      "it": "Invia quanto tempo giochi e fin dove arrivi, niente su chi sei.",
+      "pt_BR": "Envia quanto tempo você joga e até onde chega, nada sobre quem você é.",
+      "pl": "Wysyła, jak długo grasz i jak daleko docierasz, nic o tym, kim jesteś.",
+      "uk": "Надсилає, скільки часу ви граєте і як далеко просунулися, нічого про те, хто ви.",
+      "ja": "プレイ時間と進み具合だけを送り、あなたが誰かは一切送りません。",
+      "ko": "플레이 시간과 진행 정도만 보내며, 누구인지에 대한 정보는 보내지 않습니다.",
+      "zh_CN": "只发送游玩时长和进度，不含任何关于你是谁的信息。",
+      "zh_TW": "只傳送遊玩時間和進度，不含任何關於你是誰的資訊。"
     }
   }
 }

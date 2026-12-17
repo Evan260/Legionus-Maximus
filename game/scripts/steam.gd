@@ -155,7 +155,7 @@ static func progress_due(before: int, after: int, target: int, steps: int) -> bo
 	return after * steps / target > before * steps / target
 
 
-## Earns an achievement: kept in the profile, queued as a card and sent to Steam. Does nothing when it is already earned.
+## Earns an achievement: kept in the profile, queued as a card, and sent to Steam and the play stats. Does nothing when it is already earned.
 func unlock(id: String) -> bool:
 	if Profile.data.achievements.has(id) or not content_of().achievements.has(id):
 		return false
@@ -163,6 +163,7 @@ func unlock(id: String) -> bool:
 	var info: Dictionary = content_of().achievements[id]
 	queue.append({"id": id, "name": info.name, "text": info.text})
 	_send(id)
+	PlayStats.reach(PlayStats.achievement(id))
 	return true
 
 

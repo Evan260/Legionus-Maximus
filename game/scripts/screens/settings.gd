@@ -1,6 +1,7 @@
 class_name SettingsScreen
 extends RefCounted
-## The settings: volumes, full screen, screen shake, damage numbers, blood, text size, language, and the key and button bindings.
+## The settings: volumes, full screen, screen shake, damage numbers, blood, text size, language, the key and button bindings, and
+## on a computer whether anonymous play stats are sent.
 ## Every change applies and is saved at once, so closing the window on this screen keeps it.
 
 const VOLUMES := ["master", "music", "effects"]
@@ -33,8 +34,8 @@ static func toggles() -> Array:
 	return TOGGLES.filter(func(t: Array) -> bool: return not (Touch.phone and t[0] == "fullscreen"))
 
 
-## The rows of the main page, top to bottom; a phone keeps no music folder the player can reach and has no keys to bind,
-## and offers to restore a purchase until it has the full game.
+## The rows of the main page, top to bottom; a phone keeps no music folder the player can reach, has no keys to bind and
+## sends no play stats, and offers to restore a purchase until it has the full game.
 static func rows() -> Array:
 	var out: Array = VOLUMES.duplicate()
 	if not Touch.phone:
@@ -46,6 +47,7 @@ static func rows() -> Array:
 	out.append("language")
 	if not Touch.phone:
 		out.append("controls")
+		out.append("play_stats")
 	# Google Play and the App Store ask for the privacy policy to be reachable from inside the game.
 	if Touch.phone:
 		out.append("privacy")
@@ -117,6 +119,8 @@ func activate(id: String) -> void:
 	elif id == "controls":
 		page = "controls"
 		main.ui.focus = ""
+	elif id == "play_stats":
+		_put("play_stats", not bool(Profile.setting("play_stats")))
 	elif id == "privacy":
 		open_url.call(String(main.balance.privacy_policy))
 	elif id == "restore":
@@ -208,8 +212,13 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 	var x := (Ui.W - w) / 2.0
 	var y := r.position.y + Ui.below_title() + 4.0
 	var list := rows()
+	# The line under the play stats switch is drawn at the smallest size, so the rows keep their room at large text.
+	var note := tr("Sends how long you play and how far you get, nothing about who you are.")
+	var note_w := r.size.x - 24.0
+	var note_size := Ui.small_px()
+	var note_h := Ui.lead_for(note_size) if list.has("play_stats") else 0.0
 	# Every row fits inside the frame, and on a phone the rows grow into the room a computer's own rows take.
-	var fit := floorf((r.end.y - 6.0 - y) / list.size())
+	var fit := floorf((r.end.y - 6.0 - y - note_h) / list.size())
 	if fit < step:
 		h -= step - fit
 		step = fit
@@ -244,6 +253,11 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 				ui.text(c, tr("Language"), Vector2(x + 6.0, Ui.middle(rect.position.y, h, tr("Language"))), Ui.INK)
 			"controls":
 				ui.button(c, rect, "controls", tr("Keys and buttons"), "")
+			"play_stats":
+				ui.button(c, rect, "play_stats", tr("Share anonymous play stats"), tr("On") if bool(Profile.setting("play_stats")) else tr("Off"))
+				var at := Vector2((Ui.W - note_w) / 2.0, Ui.middle(y, note_h, note, note_size))
+				ui.fit_text(c, note, note_w, at, Ui.BROWN, HORIZONTAL_ALIGNMENT_CENTER, note_w, false, note_size)
+				y += note_h
 			"privacy":
 				ui.button(c, rect, "privacy", tr("Privacy policy"), "")
 			"restore":

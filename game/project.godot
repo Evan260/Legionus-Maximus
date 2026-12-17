@@ -27,6 +27,7 @@ Lang="*res://scripts/lang.gd"
 Audio="*res://scripts/audio.gd"
 Steamworks="*res://scripts/steam.gd"
 Landscape="*res://scripts/landscape.gd"
+PlayStats="*res://scripts/play_stats.gd"
 
 [display]
 

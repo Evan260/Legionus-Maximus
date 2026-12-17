@@ -620,6 +620,7 @@ func use_profile() -> void:
 	run_setup = RUN_SETUP.duplicate()
 	_load_run_setup()
 	Steamworks.sync()
+	PlayStats.note_save(Profile.data)
 
 
 ## Buying the full game, or a refund, applies at once: a run under way gains or loses the demo's time limit, and the camp's choices
@@ -756,6 +757,10 @@ func _finish_run() -> void:
 	Steamworks.bank_kills(sim.kills)
 	Profile.record_run(sim)
 	Steamworks.check(sim, true)
+	PlayStats.note_save(Profile.data)
+	# Only the Steam demo ends a run at its limit; the website's copy offers the full game there instead, which is trial_end.
+	if sim.demo_over and not sim.demo_offer:
+		PlayStats.reach(PlayStats.DEMO_END)
 	if sim.victory and not sim.demo_over:
 		review_due = true
 		Audio.play("laurels")
@@ -932,6 +937,7 @@ func _after_steps() -> void:
 ## Holds the run at the demo's limit and offers the full game, so a player who buys it keeps this legion and marches on.
 func _offer_full_game() -> void:
 	state = "offer"
+	PlayStats.reach(PlayStats.TRIAL_END)
 	opened_at = clock
 	ui.focus = "unlock"
 
@@ -969,13 +975,14 @@ func _not_now() -> void:
 	state = "play"
 
 
-## Earns achievements the run meets while it is on, and tells Steam where the player is.
+## Earns achievements the run meets while it is on, keeps how far it has got for the play stats, and tells Steam where the player is.
 func _steam_update(dt: float) -> void:
 	if sim != null and Game.in_run(state, settings_from):
 		check_clock += dt
 		if check_clock >= float(balance.steam.check_every):
 			check_clock = 0.0
 			Steamworks.check(sim)
+			PlayStats.note_run(sim.time)
 		Steamworks.presence(sim.province, int(sim.time / 60.0), sim.soldiers.size() + 1)
 	else:
 		Steamworks.presence("", 0, 0)
