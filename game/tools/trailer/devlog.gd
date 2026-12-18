@@ -90,6 +90,10 @@ func _ready() -> void:
 	_rng.seed = 3
 	_plan = DevlogPlan.new(episode, voice_dir)
 	_ep = _plan.ep
+	if _ep.has("cuts"):
+		add_child(load("res://tools/trailer/devlog_cuts.gd").new(_plan, _shots_dir, voice_dir, _music_on))
+		set_process(false)
+		return
 	_atlas = load("res://assets/atlas.png")
 	_units = JSON.parse_string(FileAccess.get_file_as_string("res://assets/atlas.json")).units
 	for i in _plan.words.size():

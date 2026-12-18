@@ -43,7 +43,7 @@ const CHIEF_FALLS_AT := 2.2
 const LIP_MARCH := 0.6
 ## The great horde's shots, the gap between its barbarians, the open ground left round the commander and how far it reaches
 ## past the edges of the view, in game pixels.
-const HORDE_SHOTS := ["hook", "gods", "reveal", "storm"]
+const HORDE_SHOTS := ["hook", "gods", "reveal", "storm", "dev_aaa_legion"]
 const HORDE_STEP := 28.0
 const HORDE_CLEAR := 110.0
 const HORDE_BEYOND := Vector2(60.0, 50.0)

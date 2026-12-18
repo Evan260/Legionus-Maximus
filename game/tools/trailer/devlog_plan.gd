@@ -91,7 +91,68 @@ const SEASHELLS := {
 	],
 	"end": "2:Follow",
 }
-const EPISODES := {"day_1": DAY_1, "testudo": TESTUDO, "socks": SOCKS, "pig": PIG, "seashells": SEASHELLS}
+## Cut by devlog_cuts.gd like a solo developer's "Day 1" short; it ends mid-sentence with no hold, so it loops into its start.
+const AAA := {
+	"lead_in": 0.1,
+	"end_hold": 0.1,
+	"gaps": [-0.15, -0.15, 0.05, 1.0, -0.15, -0.15, -0.15],
+	"shots": {"dev_aaa_horde": "1:the#2", "dev_aaa_grass": "3:Next", "dev_aaa_ridge": "5:just", "dev_aaa_legion": "7:Nevertheless"},
+	"acts": {"horde": "1:and", "jupiter": "2:Jupiter", "soldier": "gap:3", "march": "4:and#2", "look": "4:But",
+		"close": "5:So#2"},
+	"cuts": [
+		{"at": "start", "kind": "grain"},
+		{"at": "1:To", "kind": "editor"},
+		{"at": "1:the#2", "kind": "shot", "shot": "dev_aaa_horde"},
+		{"at": "1:and", "kind": "shot", "shot": "dev_aaa_horde", "punches": ["1:moment"]},
+		{"at": "2:Either", "kind": "grain"},
+		{"at": "2:may", "kind": "shot", "shot": "dev_aaa_horde"},
+		{"at": "3:Next", "kind": "shot", "shot": "dev_aaa_grass"},
+		{"at": "3:And", "kind": "sprites", "draw": ["3:drawing", "3:pixel#2"], "pops": ["3:PixelLab", "3:directions"],
+			"punches": ["3:PixelLab"]},
+		{"at": "gap:3", "kind": "shot", "shot": "dev_aaa_grass"},
+		{"at": "4:Just", "kind": "grain"},
+		{"at": "4:Since", "kind": "code", "code": "code_march"},
+		{"at": "4:let", "kind": "code", "code": "code_fight"},
+		{"at": "4:and#2", "kind": "shot", "shot": "dev_aaa_grass"},
+		{"at": "4:But", "kind": "shot", "shot": "dev_aaa_grass"},
+		{"at": "5:So", "kind": "map", "zoom": ["5:and", "5:Germania"]},
+		{"at": "5:just", "kind": "shot", "shot": "dev_aaa_ridge"},
+		{"at": "5:So#2", "kind": "shot", "shot": "dev_aaa_ridge"},
+		{"at": "6:Huh", "kind": "shot", "shot": "dev_aaa_ridge"},
+		{"at": "7:Nevertheless", "kind": "shot", "shot": "dev_aaa_legion", "blur": 1.0, "punches": ["7:interesting"]},
+		{"at": "7:Follow", "kind": "grain"},
+	],
+	"cards": [
+		{"layer": "this", "at": "0:This", "until": "0:Roman"},
+		{"layer": "day1", "at": "0:day", "until": "0:Roman"},
+		{"layer": "roman", "at": "0:Roman", "until": "1:To"},
+		{"layer": "army", "at": "0:army", "until": "1:To"},
+		{"layer": "game", "at": "0:game", "until": "1:To"},
+		{"layer": "either", "at": "2:Either", "until": "2:may"},
+		{"layer": "way", "at": "2:way", "until": "2:may"},
+		{"layer": "just", "at": "4:Just", "until": "4:Since"},
+		{"layer": "like", "at": "4:like", "until": "4:Since"},
+		{"layer": "a", "at": "4:a", "until": "4:Since"},
+		{"layer": "pro", "at": "4:pro", "until": "4:Since"},
+		{"layer": "germania_ring", "at": "5:Germania", "until": "5:just"},
+		{"layer": "to", "at": "6:to", "until": "7:Nevertheless"},
+		{"layer": "make", "at": "6:make", "until": "7:Nevertheless"},
+		{"layer": "interesting", "at": "7:interesting", "until": "7:Follow"},
+		{"layer": "ideas", "at": "7:ideas", "until": "7:Follow"},
+		{"layer": "ideas_arrow_1", "at": "7:ideas", "until": "7:Follow", "after": 0.15},
+		{"layer": "ideas_arrow_2", "at": "7:ideas", "until": "7:Follow", "after": 0.35},
+		{"layer": "ideas_arrow_3", "at": "7:ideas", "until": "7:Follow", "after": 0.55},
+		{"layer": "handle", "at": "7:Follow", "until": "end"},
+		{"layer": "handle_red", "at": "7:Follow", "until": "end"},
+		{"layer": "follow", "at": "7:see", "until": "end"},
+		{"layer": "more", "at": "7:what", "until": "end"},
+		{"layer": "follow_arrow", "at": "7:build", "until": "end"},
+	],
+	"counter": {"at": "1:time", "from": "1:ticking", "to": "1:screen", "red": "1:eleven", "until": "2:Either"},
+	"sounds": [{"at": "2:potato", "name": "thunder_1", "db": 0.0}, {"at": "2:potato", "name": "slam_1", "db": -3.0}],
+	"flash": "2:potato",
+}
+const EPISODES := {"day_1": DAY_1, "testudo": TESTUDO, "socks": SOCKS, "pig": PIG, "seashells": SEASHELLS, "aaa": AAA}
 
 var ep: Dictionary
 ## Each take's words, with their times in the take.
@@ -106,7 +167,7 @@ func _init(name: String, voice_dir: String) -> void:
 	ep = EPISODES[name]
 	while FileAccess.file_exists(voice_dir.path_join("take_%d.json" % words.size())):
 		words.append(JSON.parse_string(FileAccess.get_file_as_string(voice_dir.path_join("take_%d.json" % words.size()))))
-	var at := LEAD_IN
+	var at := float(ep.get("lead_in", LEAD_IN))
 	for i in words.size():
 		take_start.append(at)
 		var end := at + float(words[i][-1]["end"])
@@ -114,7 +175,7 @@ func _init(name: String, voice_dir: String) -> void:
 			gap_start.append(end + GAP_LEAD)
 			at = gap_start[-1] + float(ep["gaps"][i]) + GAP_TAIL
 		else:
-			total = end + END_HOLD
+			total = end + float(ep.get("end_hold", END_HOLD))
 
 
 ## When a cue falls, in seconds into the video.
@@ -127,6 +188,11 @@ func cue(c: String) -> float:
 ## When one of the episode's acts falls, in seconds into the video.
 func act(name: String) -> float:
 	return cue(String(ep["acts"][name]))
+
+
+## The second of the video a shot's recording starts at, after its FROM seconds of settling.
+func shot_start(shot: String) -> float:
+	return cue(String(ep["shots"][shot])) if ep.has("shots") else 0.0
 
 
 func _find(c: String) -> float:

@@ -53,6 +53,17 @@ const PIG_GROUND := Vector2(0, 300)
 ## The seashells' episode: how many coins lie on the sand and what each is worth.
 const COINS := 16
 const COIN_VALUE := 9
+## The AAA short's horde cap, poured in just beyond the view but no further than a barbarian chases.
+const HORDE_CAP := 1100
+const POUR_BEYOND := 260.0
+const POUR_REACH := 580.0
+## The legion's calm march before the horde, and the lone legionary's march through the forest, as shares of full pace.
+const CALM_PACE := Vector2(0.3, -0.25)
+const RIDGE_PACE := 0.8
+## The lone legionary's stroll on the empty grass, in game pixels and radians a second, so he shows several of his sides.
+const STROLL := 52.0
+const STROLL_TURN := 0.9
+const LOOK_AROUND := ["south", "south-west", "west", "south", "east", "south-east"]
 
 var main: Node
 var sim: Sim
@@ -115,7 +126,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	# The movie writer draws one frame per process step, so the frame count is the recording's own clock.
-	var t := Engine.get_frames_drawn() / FPS - DevlogPlan.FROM
+	var t := Engine.get_frames_drawn() / FPS - DevlogPlan.FROM + plan.shot_start(shot)
 	call("_step_" + shot.trim_prefix("dev_"), t)
 	for d in _dust.duplicate():
 		d.life -= dt
@@ -660,3 +671,105 @@ func _to_shells() -> void:
 		img.fill_rect(Rect2i(rect), Color(0, 0, 0, 0))
 		img.blit_rect(shell, Rect2i(Vector2i.ZERO, shell.get_size()), Vector2i(rect.position))
 	_atlas.texture = ImageTexture.create_from_image(img)
+
+
+# The AAA short --------------------------------------------------------------
+
+## The legion marches calmly through the forest until the narrator brings in the horde.
+func _setup_aaa_horde() -> void:
+	_screen = Vector2(180, 320)
+	main.look_march = CALM_PACE
+
+
+func _step_aaa_horde(t: float) -> void:
+	_focus = sim.commander.pos
+	if _since(t, "horde") >= 0.0 and _once("horde"):
+		main.look_march = Vector2.ZERO
+		_pour()
+	if _since(t, "jupiter") >= 0.0 and _once("jupiter"):
+		main._look_at_god("jupiter")
+
+
+## Fills the field to the horde's cap at once, all just beyond the view's edges, so it pours in from every side.
+func _pour() -> void:
+	var half := _screen / _zoom
+	var kinds: Array = sim.horde.ordinary
+	for i in HORDE_CAP - sim.horde.e_pos.size():
+		var at := Vector2.ZERO
+		while absf(at.x) <= half.x and absf(at.y) <= half.y or at.length() > POUR_REACH:
+			at = Vector2(_rng.randf_range(-1.0, 1.0) * (half.x + POUR_BEYOND), _rng.randf_range(-1.0, 1.0) * (half.y + POUR_BEYOND))
+		sim.horde.spawn(kinds[i % kinds.size()], sim.commander.pos + at)
+
+
+## Only the ground is drawn, round the camera rather than the commander, with one legionary of the dev log's own on it.
+func _setup_aaa_grass() -> void:
+	main.world.self_modulate.a = 0.0
+	main.world.eye_sim = sim
+	_zoom = 2.0
+	_focus = _home
+	_screen = Vector2(180, 330)
+	_roman = _actor("unit", "legionary", _home, {"dir": "south-east", "shadow": 16})
+
+
+func _step_aaa_grass(t: float) -> void:
+	_drop(_roman, _since(t, "soldier"), "soldier")
+	var march := _since(t, "march")
+	var look := _since(t, "look")
+	if march >= 0.0 and look < 0.0:
+		var way := Vector2.from_angle(-0.35 - STROLL_TURN * march)
+		_roman.pos += way * STROLL / FPS
+		_roman.dir = Sim.dir_name(way)
+		_roman.anim = "move"
+		_roman.clock = march
+	elif look >= 0.0:
+		# He stops and looks round the empty field as the camera draws back to show how empty it is.
+		_roman.anim = "idle"
+		_roman.dir = LOOK_AROUND[int(look / 0.45) % LOOK_AROUND.size()]
+		var back := clampf(look / 0.6, 0.0, 1.0)
+		_zoom = lerpf(2.0, 1.0, back * back * (3.0 - 2.0 * back))
+	_focus = _roman.pos
+	main.world.eye_at = _focus
+
+
+## The commander, drawn as a plain legionary with no men or health bar, marches alone through the forest's widest gap.
+func _setup_aaa_ridge() -> void:
+	sim.commander.type = "legionary"
+	sim.soldiers.clear()
+	main.world.eye_sim = sim
+	var way := _open_way()
+	main.look_march = way * RIDGE_PACE
+	_screen = Vector2(180, 320) - way * 70.0
+
+
+func _step_aaa_ridge(t: float) -> void:
+	_zoom = 2.0 if _since(t, "close") >= 0.0 else 1.0
+	_focus = sim.commander.pos
+	main.world.eye_at = _focus
+
+
+## The way from the commander with the fewest solid trees and rocks in a lane ahead, leaning north so he marches up the view.
+func _open_way() -> Vector2:
+	var c: Vector2 = sim.commander.pos
+	var props: Array = sim.terrain.props_in(Rect2(c - Vector2(520, 520), Vector2(1040, 1040)))
+	var best := Vector2.UP
+	var fewest := INF
+	for k in 16:
+		var way := Vector2.from_angle(-PI / 2.0 + TAU * k / 16.0)
+		var score := absf(angle_difference(-PI / 2.0, way.angle()))
+		for p in props:
+			var off: Vector2 = p[1] - c
+			if p[2] > 0.0 and off.dot(way) > 0.0 and off.dot(way) < 500.0 and absf(off.dot(way.orthogonal())) < 24.0:
+				score += 10.0
+		if score < fewest:
+			fewest = score
+			best = way
+	return best
+
+
+## The full legion of a hundred holds against the horde, for a glimpse under the closing ideas.
+func _setup_aaa_legion() -> void:
+	_screen = Vector2(180, 320)
+
+
+func _step_aaa_legion(_t: float) -> void:
+	_focus = sim.commander.pos
