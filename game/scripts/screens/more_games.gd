@@ -11,6 +11,11 @@ const ICON_SIDES := [128.0, 64.0]
 const MOST_WIDE := 200.0
 const GAP := 12.0
 const PAD := 8.0
+## The studio's news signup, tagged with where the player came from.
+const NEWS := "https://slowsundaygames.com/news/?from=legionus-game"
+## The news button's height, as the title's buttons are, and its gap under the cards, both kept small as a phone's large text has little height to spare.
+const NEWS_HIGH := 24.0
+const NEWS_GAP := 6.0
 
 var main: Node
 # Each icon's picture by its path, loaded the first time the panel draws it.
@@ -31,6 +36,9 @@ static func listed() -> Array:
 
 
 func activate(id: String) -> void:
+	if id == "news":
+		OS.shell_open(NEWS)
+		return
 	for game: Dictionary in listed():
 		if id == card_id(game):
 			OS.shell_open(page_of(game, MoreGames.store(), Steamworks.running()))
@@ -48,14 +56,19 @@ static func page_of(game: Dictionary, on: String, steam_running: bool) -> String
 	return str(game.get("url", ""))
 
 
-## Where the cards go in the frame `r`, side by side in its middle: each card's rect, the icon's side, the size the pitches are drawn at,
-## and each game's name and pitch as their lines.
+## The words of the news signup's button under the cards.
+static func news_label() -> String:
+	return TranslationServer.translate("Get an email when a new game comes out").to_upper()
+
+
+## Where the cards go in the frame `r`, side by side in its middle with the news signup's button under them: each card's rect, the
+## icon's side, the size the pitches are drawn at, each game's name and pitch as their lines, and the button's rect.
 static func layout(r: Rect2, games: Array) -> Dictionary:
 	var n := maxi(1, games.size())
 	var w := floorf(minf(MOST_WIDE, (r.size.x - 24.0 - (n - 1) * GAP) / n))
 	var text_w := w - PAD * 2.0
 	var top := r.position.y + Ui.below_title()
-	var room := r.end.y - PAD - top
+	var room := r.end.y - PAD - top - NEWS_GAP - NEWS_HIGH
 	var names: Array = games.map(func(g: Dictionary) -> Array: return Ui.lines_of(str(g.get("name", "")).to_upper(), text_w))
 	var name_rows: int = names.reduce(func(most: int, lines: Array) -> int: return maxi(most, lines.size()), 1)
 	var size := Ui.px
@@ -75,7 +88,9 @@ static func layout(r: Rect2, games: Array) -> Dictionary:
 	var cards: Array = []
 	for i in games.size():
 		cards.append(Rect2(x + i * (w + GAP), y, w, h))
-	return {"cards": cards, "icon": icon, "size": size, "names": names, "pitches": pitches, "name_rows": name_rows}
+	var news_w := minf(r.size.x - 24.0, maxf(n * w + (n - 1) * GAP, Ui.width_at(news_label(), Ui.px) + 24.0))
+	var news := Rect2(roundf(r.get_center().x - news_w / 2.0), y + h + NEWS_GAP, news_w, NEWS_HIGH)
+	return {"cards": cards, "icon": icon, "size": size, "names": names, "pitches": pitches, "name_rows": name_rows, "news": news}
 
 
 ## A card's height for an icon of `icon` px, the name's rows and the longest pitch at `size`.
@@ -108,6 +123,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		for line: String in l.pitches[i]:
 			ui.text(c, line, Vector2(card.position.x, y - Ui.px + size), Ui.INK, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, false, size)
 			y += Ui.lead_for(size)
+	ui.button(c, l.news, "news", news_label(), "", true, null, true)
 
 
 func _icon(path: String) -> Texture2D:

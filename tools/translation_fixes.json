@@ -5674,6 +5674,22 @@
       "ko": "플레이 시간과 진행 정도만 보내며, 누구인지에 대한 정보는 보내지 않습니다.",
       "zh_CN": "只发送游玩时长和进度，不含任何关于你是谁的信息。",
       "zh_TW": "只傳送遊玩時間和進度，不含任何關於你是誰的資訊。"
+    },
+    "Get an email when a new game comes out": {
+      "en": "Get an email when a new game comes out",
+      "fr": "Recevez un e-mail à la sortie d’un nouveau jeu",
+      "de": "Erhalte eine E-Mail, wenn ein neues Spiel erscheint",
+      "es": "Recibe un correo cuando salga un juego nuevo",
+      "it": "Ricevi un'email quando esce un nuovo gioco",
+      "pt_BR": "Receba um e-mail quando sair um jogo novo",
+      "pl": "Otrzymaj e-mail, gdy wyjdzie nowa gra",
+      "tr": "Yeni bir oyun çıktığında e-posta al",
+      "ru": "Получите письмо, когда выйдет новая игра",
+      "uk": "Отримайте лист, коли вийде нова гра",
+      "ja": "新しいゲームが出たらメールでお知らせ",
+      "ko": "새 게임이 나오면 이메일로 알림 받기",
+      "zh_CN": "新游戏推出时收到邮件通知",
+      "zh_TW": "新遊戲推出時收到電子郵件通知"
     }
   }
 }
