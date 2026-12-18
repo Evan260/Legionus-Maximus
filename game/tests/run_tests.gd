@@ -5229,7 +5229,7 @@ func _unlock_cuts(cuts: Array, loc: String, scale: int, b: Dictionary) -> void:
 			cuts.append("%s x%d the %s ends at %d, off the screen" % [loc, scale, store, rects[-1].end.y])
 
 
-## The More games panel on a computer and on a phone: its heading beside the back button, and every card inside the frame.
+## The More games panel on a computer and on a phone: its heading beside the back button, every card inside the frame, and a phone's pitches at the text size.
 func _more_games_cuts(cuts: Array, loc: String, scale: int) -> void:
 	var games := MoreGames.others(MoreGamesScreen.SELF, "google_play")
 	var heading := TranslationServer.translate("More from Slow Sunday Games").to_upper()
@@ -5239,9 +5239,12 @@ func _more_games_cuts(cuts: Array, loc: String, scale: int) -> void:
 	for phone in [false, true]:
 		Touch.phone = phone
 		var r := Ui.frame_rect()
-		for card: Rect2 in MoreGamesScreen.layout(r, games).cards:
+		var l := MoreGamesScreen.layout(r, games)
+		for card: Rect2 in l.cards:
 			if not r.grow(-4.0).encloses(card):
 				cuts.append("%s x%d phone %s: a more games card at %s leaves the frame %s" % [loc, scale, phone, card, r])
+		if phone and l.size != Ui.px:
+			cuts.append("%s x%d phone: the more games pitches drop to the small size %d" % [loc, scale, l.size])
 	Touch.phone = was
 
 
