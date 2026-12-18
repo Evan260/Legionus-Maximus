@@ -58,6 +58,8 @@ const SUPPLY_ICONS := {"free_choice": "glory", "heal": "medicus", "magnet": "mag
 ## The most lines the store's answer gives its first line and the line under it.
 const STORE_HEAD_LINES := 3
 const STORE_BODY_LINES := 4
+## The store's answers that open the full game, which the panel crowns with a laurel.
+const UNLOCKED := ["purchased", "restored", "redeemed"]
 ## The dim plate under a label, which lets the field show through.
 const PLATE := Color(0.08, 0.05, 0.04, 0.55)
 ## How far text keeps from a phone's round buttons.
@@ -246,6 +248,10 @@ static func store_lines(result: String) -> Array:
 			return [TranslationServer.translate("That code isn't right, or it has run out. Please check it, or send a new one.")]
 		"not_bought":
 			return [TranslationServer.translate("That email address hasn't bought the full game. Please use the address you paid with.")]
+		"redeemed":
+			return [TranslationServer.translate("Your code worked, and the full game is unlocked. Enjoy!")]
+		"refused":
+			return [FullGame.refusal]
 	return []
 
 
@@ -261,7 +267,7 @@ static func store_answer_button_width() -> float:
 static func store_answer_rects(result: String) -> Dictionary:
 	var lines := store_lines(result)
 	var w := store_card_width()
-	var room := w - (42.0 if result in ["purchased", "restored"] else 16.0)
+	var room := w - (42.0 if result in UNLOCKED else 16.0)
 	var head: Dictionary = Ui.block(str(lines[0]), room, STORE_HEAD_LINES)
 	var words := 12.0 + mini(head.lines, STORE_HEAD_LINES) * Ui.lead_for(head.size)
 	if lines.size() > 1:
@@ -283,7 +289,7 @@ func _store_answer() -> void:
 	draw_set_transform(Ui.offset)
 	Ui.veil(self, 0.45)
 	ui.panel(self, r.panel)
-	var laurel := result in ["purchased", "restored"]
+	var laurel := result in UNLOCKED
 	if laurel:
 		draw_texture(LAUREL, (r.panel.position + Vector2(18.0, r.words / 2.0) - LAUREL.get_size() / 2.0).round())
 	var tx: float = r.panel.position.x + (34.0 if laurel else 8.0)

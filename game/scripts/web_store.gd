@@ -4,7 +4,8 @@ extends Node
 ## the phones' store methods and signals, so FullGame and its buttons work unchanged, and answers them from the store's
 ## server: every call is a JSON POST to <store url><name>.php. Buying opens Stripe's checkout page in the browser and
 ## asks the server every POLL_SECONDS whether it was paid. A purchase found again on another computer is restored with
-## a code emailed to the address it was paid with. The install id, made once and kept in store.cfg, stands for this copy.
+## a code emailed to the address it was paid with, and a code a creator gave away opens it too. The install id, made once
+## and kept in store.cfg, stands for this copy.
 
 signal billing_connected
 signal billing_unavailable(message: String)
@@ -15,6 +16,10 @@ signal owned_found(product_ids: PackedStringArray)
 signal code_sent
 ## A restore that ended without the full game: wrong_code, not_bought, busy or unavailable.
 signal restore_failed(reason: String)
+## The server tied this copy to a giveaway code.
+signal redeemed
+## A giveaway code the server turned down, with its reason in plain English, or "" when the server cannot be reached.
+signal redeem_failed(message: String)
 
 const DEFAULT_URL := "https://slowsundaygames.com/api/slowsunday/"
 const POLL_SECONDS := 3.0
@@ -155,6 +160,15 @@ func restore_with_code(email: String, typed: String) -> void:
 			owned_found.emit(PackedStringArray([game]))
 		else:
 			restore_failed.emit(_restore_failure(answer)))
+
+
+## Ties this copy to a code a creator gave away, sent as its 12 upper-case letters and digits.
+func redeem_code(typed: String) -> void:
+	send.call("redeem", {"game": game, "code": typed, "install": install_id()}, func(code: int, answer: Dictionary) -> void:
+		if code == 200 and bool(answer.get("owned", false)):
+			redeemed.emit()
+		else:
+			redeem_failed.emit(str(answer.get("message", "")).strip_edges()))
 
 
 func _stop() -> void:

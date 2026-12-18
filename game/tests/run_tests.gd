@@ -4986,8 +4986,9 @@ func _cuts_in(loc: String, scale: int, c: Content, sim: Sim, cuts: Array) -> voi
 	Touch.phone = was_phone
 	_fit(cuts, loc, scale, "summary unlock button", SummaryScreen.store_label("unlock"), SummaryScreen.store_width("unlock") - 12.0)
 	_fit(cuts, loc, scale, "restore button", tr_.call("Restore purchase"), 428.0)
+	_fit(cuts, loc, scale, "redeem button", tr_.call("Redeem a code"), 428.0)
 	_fit(cuts, loc, scale, "privacy policy button", tr_.call("Privacy policy"), 428.0)
-	for result in ["purchased", "restored", "pending", "error", "unavailable", "not_found"]:
+	for result in ["purchased", "restored", "redeemed", "pending", "error", "unavailable", "not_found"]:
 		var said: Array = Hud.store_lines(result)
 		for k in said.size():
 			_lines(cuts, loc, scale, "store's answer " + result, str(said[k]), Hud.store_card_width() - 42.0, Hud.STORE_HEAD_LINES if k == 0 else Hud.STORE_BODY_LINES)

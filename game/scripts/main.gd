@@ -637,7 +637,7 @@ func _store_changed() -> void:
 		_load_run_setup()
 
 
-## Opens the store's answer over whatever is open, with a flourish when the full game is bought or restored.
+## Opens the store's answer over whatever is open, with a flourish when the full game is bought, restored or redeemed.
 func _store_said(result: String) -> void:
 	if Hud.store_lines(result).is_empty():
 		return
@@ -645,7 +645,7 @@ func _store_said(result: String) -> void:
 		_focus_before_answer = ui.focus
 	store_answer = result
 	_answer_at = clock
-	if result in ["purchased", "restored"]:
+	if result in Hud.UNLOCKED:
 		Audio.play("laurels")
 
 

@@ -1,8 +1,8 @@
 extends RefCounted
 ## The full game sold on slowsundaygames.com: WebStore against a fake server that answers as the real one's contract
-## says, the unlock button while the payment is finished in the browser, Restore purchase by an emailed code, the demo's
-## limits until it is bought, and the Steam build, which has no web_store feature and stays open. run_tests.gd runs these
-## with its own, and counts their checks.
+## says, the unlock button while the payment is finished in the browser, Restore purchase by an emailed code, Redeem a
+## code for a creator's giveaway code, the demo's limits until it is bought, and the Steam build, which has no web_store
+## feature and stays open. run_tests.gd runs these with its own, and counts their checks.
 
 const RUNNER := preload("res://tests/run_tests.gd")
 const CACHE := "user://test_web_store.cfg"
@@ -353,6 +353,117 @@ func test_the_restore_page_takes_the_keys_until_it_is_closed(_b: Dictionary) -> 
 	check(not settings.capture(_key(KEY_A, KEY_A)), "and keys go back to the menu")
 	settings.activate("restore")
 	check(settings.restore_box.email == "" and settings.back() and settings.page == "main", "a page opened again starts empty, and Back closes it")
+	m.free()
+	_done(web)
+
+
+func test_a_giveaway_code_is_read_in_any_case_with_or_without_dashes(_b: Dictionary) -> void:
+	for typed in ["ABCD-EFGH-JKLM", "abcd-efgh-jklm", " Abcd efgh JKLM ", "abcdefghjklm", "ABCD - EFGH - JKLM"]:
+		var box := RedeemBox.new(func() -> void: pass)
+		box.add(typed)
+		check(box.code == "ABCDEFGHJKLM" and box.can_redeem() and FullGame.normalize(typed) == box.code, "'%s' is the code ABCDEFGHJKLM (%s)" % [typed, box.code])
+	for typed in ["", "ABCD-EFGH-JKL", "ABCD.EFGH.JKL"]:
+		var box := RedeemBox.new(func() -> void: pass)
+		box.add(typed)
+		check(not box.can_redeem(), "'%s' is not a code (%s)" % [typed, box.code])
+
+
+func test_redeeming_a_giveaway_code(_b: Dictionary) -> void:
+	var server := FakeServer.new()
+	server.reply("redeem", 200, {"owned": true})
+	var web := _shop(server)
+	var m: Node = RUNNER.FakeMenuMain.new()
+	var settings := SettingsScreen.new(m)
+	var rows := SettingsScreen.rows()
+	check(rows.has("redeem") and rows.find("redeem") == rows.find("restore") + 1, "the settings offer Redeem a code beside Restore purchase while the full game is locked (%s)" % str(rows))
+	settings.activate("redeem")
+	var box := settings.redeem_box
+	check(settings.page == "redeem" and box != null and server.count("status") == 1, "which opens its page, asking the server nothing")
+	check(not box.can_redeem(), "nothing can be redeemed until a code is typed")
+	_type(settings, "abcd-efgh-jkl")
+	check(box.code == "ABCDEFGHJKL" and box.shown() == "ABCD-EFGH-JKL" and not box.can_redeem(), "letters go in as capitals shown in groups of four, and eleven are not a code (%s)" % box.shown())
+	_type(settings, "m0n")
+	check(box.code == "ABCDEFGHJKLM" and box.can_redeem(), "the twelfth makes a code, and nothing goes in past it (%s)" % box.code)
+	check(settings.capture(_key(KEY_ENTER, 0)), "Enter redeems it")
+	check(server.calls.has(["redeem", {"game": "legionus", "code": "ABCDEFGHJKLM", "install": web.install_id()}]), "sending the game, the code as twelve capitals and the install (%s)" % str(server.calls.back()))
+	check(not FullGame.locked() and not Game.is_demo() and _heard == ["redeemed"], "and the server's yes opens the full game (%s)" % str(_heard))
+	check(settings.page == "main" and not SettingsScreen.rows().has("redeem"), "with the page closed")
+	check(Hud.store_lines("redeemed") == [TranslationServer.translate("Your code worked, and the full game is unlocked. Enjoy!")] and "redeemed" in Hud.UNLOCKED, "and a line saying so, under the laurel")
+	var cfg := ConfigFile.new()
+	cfg.load(CACHE)
+	check(bool(cfg.get_value("store", "full_game", false)), "store.cfg keeps it, as after a restore")
+	var stats: Node = preload("res://scripts/play_stats.gd").new()
+	stats.cache_path = "user://test_web_store_play.cfg"
+	stats.allowed = func() -> bool: return true
+	stats._note_store()
+	check("bought" in stats._pending, "and the play stats count it as bought")
+	stats.free()
+	m.free()
+	_done(web)
+
+
+func test_a_giveaway_code_the_server_turns_down_shows_its_words(b: Dictionary) -> void:
+	var server := FakeServer.new()
+	var web := _shop(server)
+	var m: Node = RUNNER.FakeMenuMain.new()
+	var settings := SettingsScreen.new(m)
+	settings.activate("redeem")
+	var box := settings.redeem_box
+	box.add("ABCD-EFGH-JKLM")
+	var said := {
+		"WRONG_CODE": [400, "That code isn't right, or it has been used on 3 computers already."],
+		"OTHER_GAME": [400, "That code is for Farmus Maximus."],
+		"BAD_REQUEST": [400, "That isn't a code."],
+		"RATE_LIMITED": [429, "Too many tries. Please wait a few minutes."],
+		"STORE_UNAVAILABLE": [503, "The store is resting. Please try again later."],
+	}
+	var main: Node = t._bare_main(b)
+	for error in said:
+		_heard.clear()
+		server.reply("redeem", said[error][0], {"error": error, "message": said[error][1]})
+		settings.activate("redeem_send")
+		check(_heard == ["refused"], "%s ends the code as refused (%s)" % [error, str(_heard)])
+		main._store_said(_heard[0] if not _heard.is_empty() else "")
+		check(main.store_answer == "refused" and Hud.store_lines("refused") == [said[error][1]], "and opens the server's own words as the store's answer (%s)" % error)
+		check(FullGame.locked() and settings.page == "redeem" and box.can_redeem(), "leaving the page open to try again (%s)" % error)
+		main.store_answer = ""
+	_heard.clear()
+	server.reply("redeem", 0, {})
+	settings.activate("redeem_send")
+	check(_heard == ["unavailable"] and FullGame.locked(), "and without a connection it says the store cannot be reached (%s)" % str(_heard))
+	t._free_main(main)
+	m.free()
+	_done(web)
+
+
+func test_only_the_website_offers_a_giveaway_code(_b: Dictionary) -> void:
+	var web := _shop(FakeServer.new())
+	check(SettingsScreen.rows().has("restore") and SettingsScreen.rows().has("redeem"), "the website's build offers both while it is locked")
+	_done(web)
+	FullGame.cache_path = CACHE
+	FullGame.use_store(FakePhoneStore.new())
+	check(FullGame.locked() and SettingsScreen.rows().has("restore") and not SettingsScreen.rows().has("redeem"), "a phone's store offers Restore purchase alone")
+	FullGame.use_store(null)
+	FullGame.cache_path = "user://store.cfg"
+	_forget()
+	check(not SettingsScreen.rows().has("restore") and not SettingsScreen.rows().has("redeem"), "and the Steam build, which sells nothing, offers neither")
+
+
+func test_the_redeem_page_takes_the_keys_until_it_is_closed(_b: Dictionary) -> void:
+	var web := _shop(FakeServer.new())
+	var m: Node = RUNNER.FakeMenuMain.new()
+	var settings := SettingsScreen.new(m)
+	settings.activate("redeem")
+	var box := settings.redeem_box
+	_type(settings, "ab cd")
+	check(box.code == "ABCD", "spaces and dashes never go into the code (%s)" % box.code)
+	check(settings.capture(_key(KEY_DOWN, 0)) and settings.capture(_key(KEY_A, KEY_A)) and box.code == "ABCDA", "and the arrows and letters stay with the page, not the menu")
+	settings.capture(_key(KEY_BACKSPACE, 0))
+	check(box.code == "ABCD", "Backspace takes back a letter")
+	check(settings.capture(_key(KEY_ESCAPE, 0)) and settings.page == "main", "Escape closes the page")
+	check(not settings.capture(_key(KEY_A, KEY_A)), "and keys go back to the menu")
+	settings.activate("redeem")
+	check(settings.redeem_box.code == "" and settings.back() and settings.page == "main", "a page opened again starts empty, and Back closes it")
 	m.free()
 	_done(web)
 

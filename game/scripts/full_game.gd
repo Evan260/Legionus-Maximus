@@ -11,7 +11,7 @@ extends Node
 ## Whether the full game is owned or opened by a reviewer's code, or its price, changed.
 signal changed
 ## How a purchase or restore ended: purchased, pending, cancelled, error, unavailable, busy, restored or not_found, and
-## on the website code_sent, wrong_code or not_bought.
+## on the website code_sent, wrong_code, not_bought, redeemed or refused.
 signal finished(result: String)
 
 ## The product's id on Google Play, where each game creates it in the Play Console.
@@ -31,6 +31,8 @@ var cache_path := "user://store.cfg"
 ## The reviewer's code is never in the game, only the SHA-256 of "<package name>:<the code as normalize() leaves it>".
 var review_hash: String = ProjectSettings.get_setting("slowsunday/review_code_sha256", "")
 var package_name: String = ProjectSettings.get_setting("slowsunday/package_name", "")
+## The server's own words for the last giveaway code it turned down.
+var refusal := ""
 var _owned := false
 var _redeemed := false
 var _price := ""
@@ -96,7 +98,7 @@ func use_store(new_store: Object, product_id := PRODUCT) -> void:
 func _links() -> Array:
 	var links := [["billing_connected", _on_connected], ["billing_unavailable", _on_unavailable], ["price_found", _on_price],
 		["purchase_finished", _on_purchase], ["owned_found", _on_owned], ["code_sent", _on_code_sent],
-		["restore_failed", _on_restore_failed]]
+		["restore_failed", _on_restore_failed], ["redeemed", _on_redeemed], ["redeem_failed", _on_redeem_failed]]
 	return links.filter(func(link: Array) -> bool: return store.has_signal(link[0]))
 
 
@@ -163,7 +165,13 @@ func restore_with_code(email: String, code: String) -> void:
 		store.call("restore_with_code", email.strip_edges(), code.strip_edges())
 
 
-## The code as it is hashed: upper case, without the spaces and dashes a reviewer may type between its groups.
+## On the website, opens the full game on this computer with a code a creator gave away.
+func redeem_code(code: String) -> void:
+	if website():
+		store.call("redeem_code", normalize(code))
+
+
+## A code as it is hashed or sent: upper case, without the spaces and dashes a player may type between its groups.
 static func normalize(code: String) -> String:
 	return code.strip_edges().to_upper().replace(" ", "").replace("-", "")
 
@@ -212,6 +220,17 @@ func _on_restore_failed(reason: String) -> void:
 	if _restoring:
 		_restoring = false
 		finished.emit(reason)
+
+
+## A giveaway code opens the full game just as a restored purchase does.
+func _on_redeemed() -> void:
+	_set_owned(true)
+	finished.emit("redeemed")
+
+
+func _on_redeem_failed(message: String) -> void:
+	refusal = message
+	finished.emit("refused" if message != "" else "unavailable")
 
 
 func _on_price(product_id: String, text: String) -> void:

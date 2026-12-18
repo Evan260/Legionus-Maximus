@@ -21,6 +21,8 @@ var _bars := {}
 var waiting := {}
 ## The website build's Restore purchase while its page is open.
 var restore_box: RestoreBox = null
+## The website build's Redeem a code while its page is open.
+var redeem_box: RedeemBox = null
 ## Opens a web page; the tests replace it so no browser starts.
 var open_url := func(url: String) -> void: OS.shell_open(url)
 
@@ -35,7 +37,7 @@ static func toggles() -> Array:
 
 
 ## The rows of the main page, top to bottom; a phone keeps no music folder the player can reach, has no keys to bind and
-## sends no play stats, and offers to restore a purchase until it has the full game.
+## sends no play stats, and offers to restore a purchase until it has the full game, and the website's build a giveaway code too.
 static func rows() -> Array:
 	var out: Array = VOLUMES.duplicate()
 	if not Touch.phone:
@@ -53,6 +55,8 @@ static func rows() -> Array:
 		out.append("privacy")
 	if FullGame.locked():
 		out.append("restore")
+	if FullGame.locked() and FullGame.website():
+		out.append("redeem")
 	out.append("back")
 	return out
 
@@ -61,6 +65,7 @@ func enter() -> void:
 	page = "main"
 	waiting = {}
 	restore_box = null
+	redeem_box = null
 
 
 ## Makes the audio buses a later sound plays through and sets each one's volume from the 0 to 1 settings.
@@ -127,6 +132,12 @@ func activate(id: String) -> void:
 		_restore()
 	elif id.begins_with("restore_") and restore_box != null:
 		restore_box.activate(id)
+	elif id == "redeem":
+		page = "redeem"
+		redeem_box = RedeemBox.new(close_redeem)
+		main.ui.focus = ""
+	elif id.begins_with("redeem_") and redeem_box != null:
+		redeem_box.activate(id)
 	elif id == "back":
 		if not back():
 			main.close_settings()
@@ -159,10 +170,18 @@ func close_restore() -> void:
 		back()
 
 
-## Takes the next key or pad button for the slot being rebound, or the keys typed into Restore purchase; true when the event was used.
+## Leaves Redeem a code for the main page, when it is the page open.
+func close_redeem() -> void:
+	if page == "redeem":
+		back()
+
+
+## Takes the next key or pad button for the slot being rebound, or the keys typed into Restore purchase or Redeem a code; true when the event was used.
 func capture(event: InputEvent) -> bool:
 	if page == "restore" and restore_box != null:
 		return restore_box.capture(event)
+	if page == "redeem" and redeem_box != null:
+		return redeem_box.capture(event)
 	if waiting.is_empty():
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -200,6 +219,8 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		_draw_language(c, ui)
 	elif page == "restore" and restore_box != null:
 		restore_box.draw(c, ui)
+	elif page == "redeem" and redeem_box != null:
+		redeem_box.draw(c, ui)
 	else:
 		_draw_main(c, ui)
 
@@ -261,19 +282,23 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 			"privacy":
 				ui.button(c, rect, "privacy", tr("Privacy policy"), "")
 			"restore":
-				# The question goes beside the button only where it has room at the text size.
-				var ask := tr("Already bought the full game?")
-				var act := tr("Restore purchase")
-				if Ui.width_at(ask, Ui.px) <= Ui.label_room(rect, act, false):
-					ui.button(c, rect, "restore", ask, act)
-				else:
-					ui.button(c, rect, "restore", act, "")
+				_ask(c, ui, rect, "restore", tr("Already bought the full game?"), tr("Restore purchase"))
+			"redeem":
+				_ask(c, ui, rect, "redeem", tr("Have a code for the full game?"), tr("Redeem a code"))
 			"back":
 				ui.button(c, rect, "back", tr("Back").to_upper(), "", true, null, true)
 			_:
 				for t in TOGGLES:
 					if t[0] == key:
 						ui.button(c, rect, key, tr(t[1]), tr("On") if bool(Profile.setting(key)) else tr("Off"))
+
+
+## A row that does `act`, with the question `ask` beside it only where it has room at the text size.
+func _ask(c: CanvasItem, ui: Ui, rect: Rect2, id: String, ask: String, act: String) -> void:
+	if Ui.width_at(ask, Ui.px) <= Ui.label_room(rect, act, false):
+		ui.button(c, rect, id, ask, act)
+	else:
+		ui.button(c, rect, id, act, "")
 
 
 ## The window mode to switch to for the full screen setting, or -1 to leave it; a maximized window is already a window.
