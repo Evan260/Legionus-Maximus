@@ -6,6 +6,11 @@ extends RefCounted
 const LEVELS := [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]
 ## The modes a province opens once it is won.
 const MODES := [["endless", "Endless"], ["decimatio", "Decimatio"]]
+## What each mode does, shown under the panel while its switch has focus.
+const MODE_NOTES := {
+	"endless": "Endless: the run goes on after you win. Hold out as long as you can.",
+	"decimatio": "Decimatio: start with 30 men. Every 90 seconds, one man in ten is taken by lot.",
+}
 ## The record table's columns: each difficulty's fastest win, fastest win with Decimatio and longest Endless run.
 const TIMES := [["win", "Victory"], ["decimatio", "Decimatio"], ["endless", "Endless"]]
 ## The painted map's projection, the same as tools/art/make_map.py: equirectangular from 11.5°W and 58.9°N, with longitude scaled by cos 42°.
@@ -204,6 +209,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	_fog(c, ids, now)
 	_labels(c, ui, ids)
 	_panel(c, ui, selected)
+	_mode_note(c, ui, selected)
 	_header(c, ui)
 	_links(ui, ids)
 	if Touch.phone:
@@ -523,6 +529,26 @@ func _panel(c: CanvasItem, ui: Ui, id: String) -> void:
 		var room := b.size.x - Ui.px - 14.0
 		var size := Ui.fit_size(tr(MODES[k][1]), room)
 		ui.fit_text(c, tr(MODES[k][1]), room, Vector2(box.end.x + 4.0, Ui.label_y(b, tr(MODES[k][1]), size)), Ui.INK, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false, size)
+
+
+## A plate under the panel saying what the focused mode does; it shows only then, since it covers Dacia and Sarmatia.
+func _mode_note(c: CanvasItem, ui: Ui, id: String) -> void:
+	if not Profile.record_of(id).won:
+		return
+	var mode := ""
+	for m in MODES:
+		if ui.focus == "%s:%s" % [m[0], id]:
+			mode = m[0]
+	if mode == "":
+		return
+	var note: String = tr(MODE_NOTES[mode])
+	var p := panel_rect()
+	var w := p.size.x - 16.0
+	var most := 4 if Ui.scale == 1 else 6
+	var fit := Ui.block(note, w, most)
+	var r := Rect2(p.position.x, p.end.y + 6.0, p.size.x, 10.0 + mini(fit.lines, most) * Ui.lead_for(fit.size))
+	ui.panel(c, r)
+	ui.wrap_fit(c, note, Vector2(r.position.x + 8.0, r.position.y + 4.0 + fit.size), w, Ui.INK, most)
 
 
 ## The best times from `y` down: a row for each difficulty with the chosen one marked, or with large text the chosen one's alone, across.
