@@ -2735,6 +2735,7 @@ func _move(dt: float, sim: Sim) -> void:
 	var fd_start := sim.terrain.fd_start
 	var fields_near := not sim.terrain.fd_rect.is_empty()
 	var chop_rate: float = b.felling.barbarian_rate * dt
+	var elite_chop: float = b.felling.get("elite_mult", 1.0)
 	var t_cell := Terrain.CELL
 	var t_n := Terrain.GN
 	var f_dir := sim.terrain.flow_dir
@@ -3052,7 +3053,8 @@ func _move(dt: float, sim: Sim) -> void:
 					shoved = out.normalized() * maxf(0.0, Sim.UNIT_RADIUS + r - out.length()) * 2.0
 					push += shoved
 				v = Vector2.ZERO
-		if (i + frame) % 6 == 0 and (d < route_range or seen) and e_detour[i] <= 0.0 and v != Vector2.ZERO and f_ready and not (dashing or circling or fleeing) and g == Vector2.ZERO:
+		# One whose detour has just run out looks again every update, so he never steps back towards the wood he is walking round.
+		if ((i + frame) % 6 == 0 or e_detour[i] > -0.25) and (d < route_range or seen) and e_detour[i] <= 0.0 and v != Vector2.ZERO and f_ready and not (dashing or circling or fleeing) and g == Vector2.ZERO:
 			# A barbarian about to walk into a wood or a gorge takes the route map round it before he touches it.
 			var ahead := p + v * (f_cell / spd) - f_origin
 			var ax := floori(ahead.x / f_cell)
@@ -3149,7 +3151,8 @@ func _move(dt: float, sim: Sim) -> void:
 						e_dash[i] = 0.0
 						e_stun[i] = k_rush_stun[kind]
 					if v != Vector2.ZERO and t_tree[t_items[t]] == 1:
-						sim.terrain.horde_chop(Vector2(so.x, so.y), chop_rate)
+						# An elite never slips between trunks, so he hacks his way through a wood instead.
+						sim.terrain.horde_chop(Vector2(so.x, so.y), chop_rate * (elite_chop if e_tag[i] != ORDINARY else 1.0))
 					elif v != Vector2.ZERO and t_tree[t_items[t]] == Terrain.WALL:
 						battering = true
 						sim.terrain.batter(Vector2(so.x, so.y), dt * (wall_boss if e_tag[i] != ORDINARY else 1.0), wall_hold)

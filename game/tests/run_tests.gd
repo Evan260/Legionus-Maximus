@@ -11206,7 +11206,7 @@ func _overlapping_boss(s: Sim, i: int) -> int:
 	return n
 
 
-func test_a_boss_never_slips_through_trees(b: Dictionary) -> void:
+func test_a_boss_hacks_through_trees_rather_than_slipping(b: Dictionary) -> void:
 	var made := _boss_sim(b, 1610, "war_band_leader", Vector2(300, 0))
 	var s: Sim = made[0]
 	var i: int = made[1]
@@ -11219,11 +11219,18 @@ func test_a_boss_never_slips_through_trees(b: Dictionary) -> void:
 	s.terrain.refresh(s.commander.pos)
 	s.commander.hp = 1e9
 	s.commander.max_hp = 1e9
+	var r: float = s.horde.k_radius[s.horde.e_kind[i]]
 	var far := 0.0
-	for f in 6 * 60:
+	var through := false
+	for f in 12 * 60:
 		s.update(1.0 / 60.0, Vector2.ZERO, false)
-		far = maxf(far, s.horde.e_pos[i].distance_to(Vector2(300, 0)))
-	check(far < 20.0, "a boss boxed in by trees stays in the box instead of slipping out (%.0f px)" % far)
+		var p: Vector2 = s.horde.e_pos[i]
+		far = maxf(far, p.distance_to(Vector2(300, 0)))
+		for t in ring:
+			if not s.terrain.felled.has(t[1]) and p.distance_to(t[1]) < t[2] + r - 2.0:
+				through = true
+	check(not through, "a boss boxed in by trees never passes through a standing one")
+	check(far > 40.0 and not s.terrain.felled.is_empty(), "he hacks a tree down and leaves the box through the gap (%.0f px, %d felled)" % [far, s.terrain.felled.size()])
 
 
 func test_the_legion_shoves_a_boss_it_marches_into(b: Dictionary) -> void:
