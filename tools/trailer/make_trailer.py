@@ -138,6 +138,7 @@ SHORT_SHOTS = {
                   "--livery=2,2", "--march=0.4,0", "--aim=0,-60"]),
     "close": (22, [*LOOK, "--trailer-shot=close", "--province=sarmatia", "--hard", "--men=4", "--mortal", "--fixed",
                    "--livery=0,0", "--crowd=80", "--zoom=2"]),
+    "horde": (10, [*LOOK, "--trailer-shot=hook", "--men=80", f"--give={LARGE}", "--livery=2,2", "--march=0.5,0.15"]),
     "endcard": (9, [*LOOK, "--trailer-shot=endcard", "--province=gaul", "--men=85", f"--give={LARGE}", "--go-to=field",
                     "--livery=2,2"]),
 }
@@ -150,7 +151,10 @@ SHORTS = {
     "testudo": ("testudo", ["trample", "trample_testudo", "endcard"], 7.0),
     "first_vs_last": ("first_vs_last", ["first", "last", "endcard"], 8.0),
     "close_call": ("close_call", ["close", "endcard"], 10.0),
+    "free_weekend": ("free_weekend", ["horde", "first", "last", "volley", "storm", "endcard"], 2.0),
 }
+# Shorts that are announcements rather than ads, kept in their own folder of videos/ under their own name.
+OWN_FOLDER = {"free_weekend"}
 # The loudness the Google Play video's .mp4 measures at, in LUFS, which the shorts are brought to, and the most bits a
 # second their .mp4s take, so a horde of moving pixels stays a size the phone apps accept.
 SHORT_LUFS = -16.2
@@ -268,8 +272,9 @@ def render_short(name, start=0.0):
     """Renders a short, or with a start time a preview from that moment on into the work folder. Its end card sends
     people to slowsundaygames.com, and only the .mp4 is kept."""
     folder, _, thumb_at = SHORTS[name]
-    out_dir = VIDEOS / "ads" / f"short_{folder}"
-    avi = WORK / "preview.avi" if start else out_dir / f"short_{folder}.avi"
+    stem = folder if name in OWN_FOLDER else f"short_{folder}"
+    out_dir = VIDEOS / stem if name in OWN_FOLDER else VIDEOS / "ads" / stem
+    avi = WORK / "preview.avi" if start else out_dir / f"{stem}.avi"
     avi.parent.mkdir(parents=True, exist_ok=True)
     edit = ["--fixed-fps", str(FPS), "--quit-after", str(200 * FPS), "res://tools/trailer/edit.tscn", "--", "--no-save",
             f"--shots={SHORT_DIR}", f"--from={start}", f"--cut={name}"]

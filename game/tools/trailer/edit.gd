@@ -153,6 +153,18 @@ const CLOSE_CALL := [
 	{"shot": "close", "follows": true, "beats": 8, "caption": "CALL APOLLO!", "sub": "THE FALLEN\nRISE AGAIN", "counter": "BACK TO {men} MEN"},
 	{"end": "endcard", "from": 1.0, "beats": 10},
 ]
+## The Christmas weekend giveaway: a huge legion in a horde, how it grew from two men, the men fighting on their own,
+## Jupiter's lightning on the track's return, and the dates under the end card's scroll. `stack_y` moves the text's top.
+const FREE_WEEKEND := [
+	{"shot": "horde", "from": 2.5, "beats": 6, "caption": "FREE TO KEEP\nTHIS CHRISTMAS", "sub": "LEGIONUS MAXIMUS"},
+	{"shot": "first", "from": 0.5, "beats": 5, "caption": "START WITH\nA FEW SOLDIERS", "counter": "{men} MEN"},
+	{"shot": "last", "from": 1.0, "beats": 6, "caption": "GROW A HUGE\nROMAN ARMY", "counter": "{men} MEN"},
+	{"shot": "volley", "from": 0.3, "beats": 6, "caption": "YOU ONLY MARCH", "sub": "EVERY SOLDIER\nFIGHTS ON HIS OWN"},
+	# Jupiter's lightning strikes 12.65 seconds into the recording, two beats into the segment.
+	{"shot": "storm", "from": 11.5, "beats": 6, "caption": "CALL ON THE GODS"},
+	{"end": "endcard", "from": 1.0, "beats": 14, "stack_y": 290.0, "caption": "FREE TO KEEP\nTHIS CHRISTMAS\nWEEKEND",
+		"sub": "DEC 25 TO 27"},
+]
 ## Each cut's edit, the music's stretches and the sounds laid over it, the end card's line and whether the badges show;
 ## the shorts' badges are drawn when make_trailer.py passes --badges.
 ## The App Store listing's preview: the Google Play video inside Apple's half minute, every shot a beat or two shorter
@@ -191,6 +203,8 @@ const CUTS := {
 	"first_vs_last": {"edit": FIRST_LAST, "music": [[0, 0], [8, 279], [22, 475]], "stings": [[8, "boom_1", -3.0], [22, "horn_1", -5.0]],
 		"line": "slowsundaygames.com", "badges": false, "tall": true},
 	"close_call": {"edit": CLOSE_CALL, "music": [[0, 0], [12, 275], [16, 279], [24, 475]], "stings": [[16, "boom_1", -3.0], [24, "horn_1", -5.0]],
+		"line": "slowsundaygames.com", "badges": false, "tall": true},
+	"free_weekend": {"edit": FREE_WEEKEND, "music": [[0, 0], [11, 279], [29, 475]], "stings": [[11, "boom_1", -3.0], [29, "horn_1", -5.0]],
 		"line": "slowsundaygames.com", "badges": false, "tall": true},
 }
 ## The shorts' frame and layout, in the game pixels of their 360 by 640 view: the top of the text, below the bar a phone's
@@ -596,7 +610,8 @@ func _draw_stack(k: int, seg: Dictionary, now: float, local: float) -> void:
 	var shot := String(seg.get("shot", seg.get("end", "")))
 	var index := int(round((_froms[k] + local) * FPS))
 	var first := int(round(_froms[k] * FPS))
-	var y := STACK_TOP
+	var top := float(seg.get("stack_y", STACK_TOP))
+	var y := top
 	_label.visible = seg.has("label")
 	if _label.visible:
 		_label.text = String(seg["label"])
@@ -632,9 +647,9 @@ func _draw_stack(k: int, seg: Dictionary, now: float, local: float) -> void:
 	if _counter.visible:
 		_counter.text = _fill(String(seg["counter"]), shot, index, first, 1.0)
 		y = _stack(_counter, CAPTION_SIZE, _age(k, "counter", now), y)
-	_band.visible = y > STACK_TOP
-	_band.position = Vector2(0, STACK_TOP - 24.0)
-	_band.size = Vector2(_overlay.size.x, y - STACK_TOP + 48.0)
+	_band.visible = y > top
+	_band.position = Vector2(0, top - 24.0)
+	_band.size = Vector2(_overlay.size.x, y - top + 48.0)
 	_band.modulate.a = clampf(_age(k, "caption", now) / 0.1, 0.0, 1.0) if seg.has("caption") else 1.0
 
 
