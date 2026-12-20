@@ -10,10 +10,12 @@ const WHEAT_ROW := 19.0
 const WHEAT_EARS := 2.0
 # Low props that can stand in a wheat field, whose lower part the row of wheat in front of them hides.
 const IN_WHEAT := ["rock", "stones", "log"]
-## The gold of a shield-bearer standing in the raised testudo.
-const TESTUDO_TINT := Color(1.0, 0.92, 0.7)
 # Ground pictures sort 60000 px above where they lie, so every depth key from here up belongs to something standing.
 const STANDING_KEY := 70000 * 65536
+# Seconds a man standing braced keeps his shield turned to the enemy he last struck, rather than the way the legion faces.
+const BRACE_TURN_SECONDS := 2.0
+# A man standing braced further than this from the middle of the legion turns his shield outwards; nearer, he faces the legion's way.
+const BRACE_RING := 12.0
 # How many stain shapes are painted for each size and direction.
 const STAIN_SHAPES := 4
 
@@ -121,6 +123,7 @@ var _cheer_t := 0.0
 var _water := Node2D.new()
 # Soldiers reeling from a sling stone, and the camels bringing the shah's riders fresh arrows, marked over their heads this frame.
 var _dazed := PackedVector2Array()
+var _legion_mid := Vector2.ZERO
 var _train_marks := PackedVector2Array()
 # The ground and the wheat fields are drawn by two layers behind this node, so the wheat can have a shader of its own that frays its edges.
 var _floor := Node2D.new()
@@ -479,6 +482,7 @@ func _draw() -> void:
 	var cycle := float(sim.b.triumph.cheer_cycle)
 	_dazed.clear()
 	_train_marks.clear()
+	_find_legion_mid()
 	for k in men.size():
 		var u: Dictionary = men[k]
 		var phase := cheer_phase(_cheer_t, k, cycle)
@@ -599,8 +603,7 @@ func _draw() -> void:
 	_draw_gods(top_left, screen)
 
 
-## The colour a man of the legion is drawn in: red as he is struck, then the curse, fear or a horn's blast on him,
-## and gold while he holds his shield in the raised testudo.
+## The colour a man of the legion is drawn in: red as he is struck, then the curse, fear or a horn's blast on him.
 static func legion_tint(sim: Sim, u: Dictionary) -> Color:
 	if u.flash > 0.0:
 		return Color(1.0, 0.55, 0.55)
@@ -610,19 +613,51 @@ static func legion_tint(sim: Sim, u: Dictionary) -> Color:
 		return Color(0.72, 0.8, 1.0)
 	if sim.horde.blast_left > 0.0:
 		return Color(0.78, 0.74, 0.62)
-	if sim.testudo_left > 0.0 and Sim.shielded(u):
-		return TESTUDO_TINT
 	return Color.WHITE
 
 
-## A legion soldier's frame: his attack while a strike plays, otherwise his walk or stance.
+## A legion soldier's frame: his shield braced while the testudo is up or coming down, his attack while a strike plays,
+## otherwise his walk or stance.
 func _legion_frame(u: Dictionary) -> Array:
+	var braced := _brace_frame(u)
+	if not braced.is_empty():
+		return braced
 	var since: float = sim.time - float(u.get("struck_at", -1e9))
 	if since < Atlas.ATTACK_FRAMES / Atlas.ATTACK_FPS:
 		var f := atlas.attack_frame(u.type, Sim.dir_name(u.strike_dir), since)
 		if not f.is_empty():
 			return f
 	return atlas.unit_frame(u.type, "move" if u.moving else "idle", Sim.dir_name(u.facing), u.anim)
+
+
+## Finds the middle of the legion this frame, which the men standing in the testudo face away from.
+func _find_legion_mid() -> void:
+	var sum: Vector2 = sim.commander.pos
+	for u in sim.soldiers:
+		sum += u.pos
+	_legion_mid = sum / float(sim.soldiers.size() + 1)
+
+
+## A shield-bearer's frame as he braces his shield, marches behind it once it is up, and lowers it as the testudo comes down,
+## or an empty array the rest of the time.
+func _brace_frame(u: Dictionary) -> Array:
+	if sim.testudo_left <= 0.0 and sim.time - sim.testudo_down_at >= Atlas.BRACE_SECONDS:
+		return []
+	if not Sim.shielded(u) or not atlas.units.has(u.type) or not atlas.units[u.type].has("brace"):
+		return []
+	var dir := Sim.dir_name(u.facing)
+	var out: Vector2 = u.pos - _legion_mid
+	if not u.moving and sim.time - float(u.get("struck_at", -1e9)) < BRACE_TURN_SECONDS:
+		dir = Sim.dir_name(u.strike_dir)
+	elif not u.moving and out.length() > BRACE_RING:
+		# Standing, the testudo faces out on every side, since the horde closes in from all round.
+		dir = Sim.dir_name(out)
+	if sim.testudo_left > 0.0:
+		var since := sim.time - sim.testudo_at
+		if u.moving and since >= Atlas.BRACE_SECONDS:
+			return atlas.unit_frame(u.type, "brace_walk", dir, u.anim)
+		return atlas.brace_frame(u.type, dir, since)
+	return atlas.brace_frame(u.type, dir, Atlas.BRACE_SECONDS - (sim.time - sim.testudo_down_at))
 
 
 ## The province's ground repeated under the whole screen.

@@ -301,6 +301,25 @@ def cmd_ui(a):
     record("ui", a.out, before, balance())
 
 
+def cmd_frames(a):
+    before = balance()
+    first = Image.open(ROOT / a.image).convert("RGBA")
+    body = {"first_frame": png_b64(first), "description": a.description, "frame_count": a.frames, "no_background": True}
+    if a.last:
+        body["last_frame"] = png_b64(Image.open(ROOT / a.last).convert("RGBA"))
+    for key in ("direction", "subject", "pose"):
+        if getattr(a, key):
+            body[{"subject": "subject_description", "pose": "initial_pose"}.get(key, key)] = getattr(a, key)
+    r = call("POST", "/animate-pixminimax", body)
+    job = wait(r["background_job_id"], every=10)
+    if job.get("status") != "completed":
+        sys.exit(json.dumps(job)[:1500])
+    out = ROOT / a.out_dir
+    for i, img in enumerate(job["last_response"]["images"]):
+        save_b64(img["base64"], out / f"frame_{i:02d}.png")
+    record("frames", a.out_dir, before, balance())
+
+
 def cmd_edit(a):
     before = balance()
     im = Image.open(ROOT / a.image).convert("RGBA")
@@ -384,6 +403,17 @@ def main():
     s.add_argument("--template-id", help="a skeleton template such as attack")
     s.add_argument("--drop-first", action="store_true", help="leave the standing reference pose out of the frames")
     s.set_defaults(fn=cmd_animate)
+
+    s = sub.add_parser("frames", help="animate from a given picture, optionally ending on another")
+    s.add_argument("image")
+    s.add_argument("description")
+    s.add_argument("--frames", type=int, default=8)
+    s.add_argument("--last", help="the picture the motion ends on, the same one for a loop")
+    s.add_argument("--direction")
+    s.add_argument("--subject", help="what the picture shows")
+    s.add_argument("--pose", help="the pose the picture is in")
+    s.add_argument("--out-dir", required=True)
+    s.set_defaults(fn=cmd_frames)
 
     s = sub.add_parser("inpaint", help="repaint the white area of a mask")
     s.add_argument("image")

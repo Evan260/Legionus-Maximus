@@ -3,7 +3,9 @@ texture in one batch.
 
 Each animation is cropped to the area its frames use and keeps an anchor at the unit's feet, so units stand on their
 position whatever the canvas PixelLab drew them on. A unit whose attack_<direction> folders exist also gets an "attack"
-action, anchored on the standing pose its first frame repeats. A prop in SHEETS is several frames drawn side by side,
+action, anchored on the standing pose its first frame repeats. A shield-bearer whose brace_<direction> and
+brace_walk_<direction> folders exist gets a "brace" (the shield braced, held on its last frame) and a "brace_walk" loop,
+both anchored on the brace's standing first frame. A prop in SHEETS is several frames drawn side by side,
 such as the flame, and is packed as one prop with a frame per drawing.
 
 Soldiers' armour and red cloth are marked in the alpha channel (LIVERY) so the game can recolour them as the legion is
@@ -93,14 +95,16 @@ FOLDERS = {"berserker": "berserker_big", "war_band_leader": "war_band_leader_big
            "celtiberian_chief": "celtiberian_chief_big", "lusitanian_raider": "lusitanian_raider_big", "viriathus": "viriathus_big",
            "crocodile": "crocodile_64", "sobek_priest": "sobek_priest_big", "camel_captain": "camel_captain_big", "achillas": "achillas_big",
            "draco_rider": "draco_rider_big", "war_wagon": "war_wagon_big", "rasparaganus": "rasparaganus_big"}
-# Animations drawn from their mirror image, as unit: {folder: the folder it mirrors}, where PixelLab drew a unit so far off centre that the canvas edge cuts it.
+# Animations drawn from their mirror image, as unit: {folder: the folder it mirrors}, where PixelLab drew a unit so far off centre that the canvas edge cuts it or turned him the wrong way.
 MIRROR = {"mountain_bear": {"t_running_east": "t_running_west", "t_running_south-east": "t_running_south-west",
                             "attack_east": "attack_west", "attack_south-east": "attack_south-west"},
           "war_hound": {"t_running_east": "t_running_west", "attack_east": "attack_west"},
           "steppe_wolf": {"t_running_east": "t_running_west", "attack_east": "attack_west"},
           "caetratus": {"attack_east": "attack_west", "attack_north-east": "attack_north-west"},
           "balearic_slinger": {"attack_south-east": "attack_south-west"},
-          "nubian_archer": {"attack_east": "attack_west", "attack_south-west": "attack_south-east", "attack_north-west": "attack_north-east"}}
+          "nubian_archer": {"attack_east": "attack_west", "attack_south-west": "attack_south-east", "attack_north-west": "attack_north-east"},
+          "legionary": {"brace_north-east": "brace_north-west", "brace_walk_north-east": "brace_walk_north-west"},
+          "commander": {"brace_north-east": "brace_north-west", "brace_walk_north-east": "brace_walk_north-west"}}
 # The atlas stays one page so the horde draws in one batch, and grows wide before tall.
 WIDTH = 8192
 MAX_SIDE = 8192
@@ -442,6 +446,7 @@ def main():
     for unit, action in UNITS.items():
         src = RAW / FOLDERS.get(unit, unit)
         attacks = all((src / f"attack_{d}").is_dir() for d in DIRS)
+        braces = all((src / MIRROR.get(unit, {}).get(f"brace_{d}", f"brace_{d}")).is_dir() for d in DIRS)
         for d in DIRS:
             folder = src / f"t_{action}_{d}"
             frames, _ = frames_of(unit, src, folder.name)
@@ -465,6 +470,17 @@ def main():
                 # The strike starts from the standing pose, so the anchor comes from it and the pose itself is left out.
                 images, anchor = crop_set(frames[1:], (frames[0].width / 2, feet(frames[:1])))
                 sets.append((("units", unit, "attack", d), images, anchor))
+            if braces:
+                frames, names = frames_of(unit, src, f"brace_{d}")
+                if names != [f"frame_{i:02d}.png" for i in range(9)]:
+                    raise SystemExit(f"{src / f'brace_{d}'} must hold exactly frame_00 to frame_08")
+                foot = (frames[0].width / 2, feet(frames[:1]))
+                images, anchor = crop_set(frames[1:], foot)
+                sets.append((("units", unit, "brace", d), images, anchor))
+                # The march starts and ends on the braced pose, so its last frame is the first again and is left out.
+                walk, _ = frames_of(unit, src, f"brace_walk_{d}")
+                images, anchor = crop_set(walk[:-1], foot)
+                sets.append((("units", unit, "brace_walk", d), images, anchor))
     extra = {}
     for name in PROPS:
         im = prop_image(name)

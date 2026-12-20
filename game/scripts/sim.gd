@@ -97,6 +97,9 @@ var banished: Array = []
 var xp_carry := 0.0
 var testudo_left := 0.0
 var testudo_charge := 1.0
+## When the testudo last went up and last came down, so the shields are seen being braced and lowered.
+var testudo_at := -1e9
+var testudo_down_at := -1e9
 
 var legion_reach := 0.0
 var units: Array = []
@@ -424,10 +427,13 @@ func update(dt: float, move: Vector2, testudo_pressed: bool) -> void:
 	if testudo_pressed and testudo_charge >= 1.0 and testudo_left <= 0.0:
 		event("testudo", commander.pos)
 		testudo_left = testudo_hold_at(rank("testudo"))
+		testudo_at = time
 		testudo_charge = 0.0
 		shake = maxf(shake, float(b.shake.testudo))
 	if testudo_left > 0.0:
 		testudo_left -= dt
+		if testudo_left <= 0.0:
+			testudo_down_at = time
 	else:
 		testudo_charge = minf(1.0, testudo_charge + dt / testudo_recharge_at(rank("testudo")))
 	_move_legion(dt, move)

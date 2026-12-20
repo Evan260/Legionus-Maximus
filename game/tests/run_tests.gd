@@ -253,16 +253,47 @@ func test_every_shadow_is_drawn_from_one_sheet(_b: Dictionary) -> void:
 	check(apart, "with a clear row between one shadow and the next")
 
 
-func test_the_testudo_tint_shows_on_the_shield_bearers(b: Dictionary) -> void:
-	var view: GDScript = load("res://scripts/world_view.gd")
-	var s := _one_soldier(b, 6104, "legionary", true)
+func test_the_shield_bearers_brace_their_shields_under_the_testudo(b: Dictionary) -> void:
+	var s := _one_soldier(b, 6104, "legionary", false)
 	s.add_soldier("archer")
 	var legionary: Dictionary = s.soldiers[0]
 	var archer: Dictionary = s.soldiers[1]
-	check(view.legion_tint(s, legionary) == view.TESTUDO_TINT and view.legion_tint(s, s.commander) == view.TESTUDO_TINT, "the commander and the legionary turn gold under the testudo")
-	check(view.legion_tint(s, archer) == Color.WHITE, "the archer does not")
+	var view: Node2D = load("res://scripts/world_view.gd").new()
+	view.atlas = Atlas.new()
+	view.sim = s
+	legionary.pos = s.commander.pos + Vector2(30, 0)
+	archer.pos = s.commander.pos
+	view._find_legion_mid()
+	var art: Atlas = view.atlas
+	for type in ["commander", "legionary", "standard_bearer"]:
+		check(art.units[type].has("brace") and art.units[type].has("brace_walk") and art.units[type].brace.size() == 8 and art.units[type].brace_walk.size() == 8, "the %s has a brace and a braced march in all eight directions" % type)
+	check(view._brace_frame(legionary).is_empty(), "a shield-bearer stands as usual before the testudo")
+	s.testudo_left = 4.0
+	s.testudo_at = s.time
+	var dir := Sim.dir_name(legionary.facing)
+	var first: Array = view._brace_frame(legionary)
+	s.time += 1.0
+	var held: Array = view._brace_frame(legionary)
+	check(not first.is_empty() and first != held and held == art.brace_frame("legionary", dir, 99.0), "the legionary braces his shield and holds it")
+	check(view._brace_frame(s.commander) == art.brace_frame("commander", Sim.dir_name(s.commander.facing), 99.0), "so does the commander")
+	check(view._brace_frame(archer).is_empty(), "the archer does not")
+	legionary.pos = s.commander.pos + Vector2(0, -40)
+	view._find_legion_mid()
+	check(view._brace_frame(legionary) == art.brace_frame("legionary", "north", 99.0), "a man standing braced on the north of the legion faces his shield north, outwards")
+	legionary.pos = s.commander.pos + Vector2(30, 0)
+	view._find_legion_mid()
+	s.strike(legionary, legionary.pos - legionary.facing * 30.0)
+	check(view._brace_frame(legionary) == art.brace_frame("legionary", Sim.dir_name(-legionary.facing), 99.0), "a man standing braced turns his shield to the enemy he strikes")
+	legionary.moving = true
+	check(view._brace_frame(legionary) == art.unit_frame("legionary", "brace_walk", dir, legionary.anim), "a braced man on the march keeps his shield up the way he walks")
+	legionary.moving = false
 	s.testudo_left = 0.0
-	check(view.legion_tint(s, legionary) == Color.WHITE, "nor does anyone once it is down")
+	s.testudo_down_at = s.time
+	s.time += 0.1
+	check(not view._brace_frame(legionary).is_empty(), "he lowers it as the testudo comes down")
+	s.time += 1.0
+	check(view._brace_frame(legionary).is_empty(), "and then stands as usual")
+	view.free()
 
 
 func test_a_charge_rides_through_a_testudo_of_archers(b: Dictionary) -> void:
