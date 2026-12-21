@@ -131,6 +131,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var parts := a.trim_prefix("--").split("=", true, 1)
 		args[parts[0]] = parts[1] if parts.size() > 1 else ""
+	Engine.max_fps = Game.frame_cap(OS.has_feature("mobile"))
 	balance = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	content = Content.load_all(Content.available_art())
 	Steamworks.content = content

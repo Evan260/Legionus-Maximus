@@ -23,6 +23,11 @@ static func steps_for(dt: float) -> int:
 	return maxi(1, ceili(dt * 60.0 - 0.001))
 
 
+## The most frames a second (0 for no limit): a phone keeps to 60, since every frame also plays a step of the battle and a 120 Hz screen would double the work.
+static func frame_cap(mobile: bool) -> int:
+	return 60 if mobile else 0
+
+
 ## Whether this is the demo: its own export, the "demo" feature, --as-demo, or a phone that has not bought the full game.
 static func is_demo() -> bool:
 	return demo_forced or _marked or store_locked or OS.has_feature("demo") or "--as-demo" in OS.get_cmdline_user_args()

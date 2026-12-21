@@ -14138,6 +14138,11 @@ func test_the_back_gesture_on_the_title_asks_before_quitting(b: Dictionary) -> v
 	m.free()
 
 
+func test_a_phone_draws_at_most_sixty_frames_a_second(_b: Dictionary) -> void:
+	check(Game.frame_cap(true) == 60, "a phone keeps to 60 frames a second, so a 120 Hz screen does not play the battle twice as often")
+	check(Game.frame_cap(false) == 0, "a computer draws as fast as its screen")
+
+
 func test_touch_back_gesture_acts_once_though_android_reports_it_twice(_b: Dictionary) -> void:
 	check(Touch.back_counts(5000, -100000), "the first gesture counts")
 	check(not Touch.back_counts(5100, 5000), "a second report straight after is the same gesture")
