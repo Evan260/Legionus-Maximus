@@ -1055,13 +1055,17 @@ func _notification(what: int) -> void:
 			SettingsScreen.apply_audio(Profile.settings_of(Profile.settings))
 
 
-## The phone's back gesture: it closes the store's answer, or steps back one screen, and from the title the reviewer's box is closed or else the game is put away.
+## The phone's back gesture: it closes the store's answer, or steps back one screen, and from the title the reviewer's box is closed or else it asks whether to quit.
 func _go_back() -> void:
 	if store_answer != "":
 		close_store_answer()
 		return
 	if state == "title" and screens.title.reviewing:
 		screens.title.close_review()
+		return
+	if state == "title" and screens.title.quitting:
+		Audio.play("back")
+		screens.title.close_quit()
 		return
 	match Touch.back_step(state, state == "over" and screens.over.revealing()):
 		"pause":
@@ -1072,10 +1076,16 @@ func _go_back() -> void:
 			screens.over.skip()
 		"back":
 			_back()
-		"background":
-			Profile.save()
-			if Engine.has_singleton("AndroidRuntime"):
-				Engine.get_singleton("AndroidRuntime").getActivity().moveTaskToBack(true)
+		"quit":
+			Audio.play("click")
+			screens.title.ask_quit()
+
+
+## Saves and closes the game, as the phone's quit question asks.
+func quit_game() -> void:
+	Profile.save()
+	Profile.save_settings()
+	PlayStats.quit()
 
 
 func _back() -> void:
@@ -1085,7 +1095,8 @@ func _back() -> void:
 	Audio.play("back")
 	match state:
 		"title":
-			pass
+			if screens.title.quitting:
+				screens.title.close_quit()
 		"camp":
 			go_to_title()
 		"over":

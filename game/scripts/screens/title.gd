@@ -36,6 +36,8 @@ var main: Node
 var reviewing := false
 var code := ""
 var wrong := false
+## Whether the phone's back gesture has asked whether to quit the game.
+var quitting := false
 # The field the drift began on, the seconds shown of it, the clock when last drawn, where the camera looks and how far the column has gone.
 var _field: Sim
 var _t := 0.0
@@ -78,11 +80,26 @@ func activate(id: String) -> void:
 			enter_code()
 		"review_cancel":
 			close_review()
+		"quit_yes":
+			main.quit_game()
+		"quit_no":
+			close_quit()
+
+
+## Asks whether to quit, opening on Keep playing so a stray press never closes the game.
+func ask_quit() -> void:
+	quitting = true
+	main.ui.focus = "quit_no"
+
+
+func close_quit() -> void:
+	quitting = false
+	main.ui.focus = ""
 
 
 ## A tap at `at` on the logo, where five quick ones open the box for Google Play's reviewer code while the full game is locked; true when it opens.
 func knock(at: Vector2, now: float) -> bool:
-	if reviewing or not logo_rect().has_point(at) or not FullGame.review_tap(now):
+	if reviewing or quitting or not logo_rect().has_point(at) or not FullGame.review_tap(now):
 		return false
 	reviewing = true
 	code = ""
@@ -417,6 +434,9 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		return
 	var logo_pos := logo_rect().position
 	c.draw_texture(LOGO, logo_pos)
+	if quitting:
+		_draw_quit(c, ui)
+		return
 	# A phone selling the full game shows its limits without calling itself a demo, which App Review refuses.
 	if Game.is_demo() and not FullGame.sold_here():
 		var tag := Rect2(logo_pos.x + LOGO.get_width() - 56.0, logo_pos.y + LOGO.get_height() - 8.0, 56.0, 8.0 + 8.0 * Ui.scale)
@@ -449,6 +469,30 @@ func _draw_version(c: CanvasItem, buttons: Array) -> void:
 	var at := Vector2(r.position.x, r.position.y + roundf(Ui.font().get_ascent(Ui.px)))
 	c.draw_string_outline(Ui.font(), at, version_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, Ui.px, 2, Color(Ui.INK, 0.7))
 	c.draw_string(Ui.font(), at, version_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, Ui.px, Color(Ui.CREAM, 0.7))
+
+
+## The question before quitting: its panel in the middle of the screen and its two buttons side by side.
+static func quit_rects() -> Dictionary:
+	# A long translation of either label widens both buttons, so neither has to shrink its words.
+	var label := maxf(Ui.width_at(TranslationServer.translate("Quit").to_upper(), Ui.px), Ui.width_at(TranslationServer.translate("Keep playing").to_upper(), Ui.px))
+	var bw := clampf(ceilf(label) + 24.0, floorf((Hud.store_card_width() - 24.0) / 2.0), floorf((Ui.W - 40.0) / 2.0))
+	var w := 2.0 * bw + 24.0
+	var bh := 32.0 if Ui.scale > 1 else 22.0
+	var size := Vector2(w, 12.0 + Ui.leading() + 6.0 + bh + 8.0)
+	var panel := Rect2(((Vector2(Ui.W, Ui.H) - size) / 2.0).floor(), size)
+	var y := panel.end.y - 8.0 - bh
+	return {"panel": panel, "quit": Rect2(panel.position.x + 8.0, y, bw, bh), "keep": Rect2(panel.end.x - 8.0 - bw, y, bw, bh)}
+
+
+func _draw_quit(c: CanvasItem, ui: Ui) -> void:
+	var r := quit_rects()
+	Ui.veil(c, 0.45)
+	ui.panel(c, r.panel)
+	var ask := tr("Quit the game?")
+	var row := Rect2(r.panel.position + Vector2(0, 6), Vector2(r.panel.size.x, Ui.leading() + 6.0))
+	ui.fit_text(c, ask, r.panel.size.x - 16.0, Vector2(r.panel.position.x, Ui.label_y(row, ask)), Ui.INK, HORIZONTAL_ALIGNMENT_CENTER, r.panel.size.x)
+	ui.button(c, r.quit, "quit_yes", tr("Quit").to_upper(), "", true, null, true)
+	ui.button(c, r.keep, "quit_no", tr("Keep playing").to_upper(), "", true, null, true)
 
 
 func _draw_review(c: CanvasItem, ui: Ui) -> void:

@@ -9,9 +9,16 @@ const VOLUME_NAMES := {"master": "Master volume", "music": "Music volume", "effe
 const BUSES := {"master": "Master", "music": "Music", "effects": "Effects"}
 const TOGGLES := [["fullscreen", "Full screen"], ["shake", "Screen shake"], ["numbers", "Damage numbers"], ["blood", "Blood"]]
 
+## The game's Google Play page, in the Play Store app or else in the browser.
+const PLAY_APP := "market://details?id=%s"
+const PLAY_WEB := "https://play.google.com/store/apps/details?id=%s"
+
 ## A volume bar's width, wider on a phone so a finger can set it.
 const BAR_W := 80.0
 const PHONE_BAR_W := 120.0
+
+## Whether this copy came from Google Play, so the settings offer to rate the game there.
+static var rates := MoreGames.store() == "google_play"
 
 var main: Node
 var page := "main"
@@ -23,8 +30,8 @@ var waiting := {}
 var restore_box: RestoreBox = null
 ## The website build's Redeem a code while its page is open.
 var redeem_box: RedeemBox = null
-## Opens a web page; the tests replace it so no browser starts.
-var open_url := func(url: String) -> void: OS.shell_open(url)
+## Opens a web page or another app's link, true when something opened it; the tests replace it so no browser starts.
+var open_url := func(url: String) -> bool: return OS.shell_open(url) == OK
 
 
 func _init(owner_node: Node) -> void:
@@ -37,7 +44,8 @@ static func toggles() -> Array:
 
 
 ## The rows of the main page, top to bottom; a phone keeps no music folder the player can reach, has no keys to bind and
-## sends no play stats, and offers to restore a purchase until it has the full game, and the website's build a giveaway code too.
+## sends no play stats, offers to rate the game when it came from Google Play, and to restore a purchase until it has the full
+## game, and the website's build a giveaway code too.
 static func rows() -> Array:
 	var out: Array = VOLUMES.duplicate()
 	if not Touch.phone:
@@ -50,6 +58,8 @@ static func rows() -> Array:
 	if not Touch.phone:
 		out.append("controls")
 		out.append("play_stats")
+	if rates:
+		out.append("rate")
 	# Google Play and the App Store ask for the privacy policy to be reachable from inside the game.
 	if Touch.phone:
 		out.append("privacy")
@@ -128,6 +138,10 @@ func activate(id: String) -> void:
 		_put("play_stats", not bool(Profile.setting("play_stats")))
 	elif id == "privacy":
 		open_url.call(String(main.balance.privacy_policy))
+	elif id == "rate":
+		var package := str(ProjectSettings.get_setting("slowsunday/package_name", ""))
+		if not open_url.call(PLAY_APP % package):
+			open_url.call(PLAY_WEB % package)
 	elif id == "restore":
 		_restore()
 	elif id.begins_with("restore_") and restore_box != null:
@@ -279,6 +293,8 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 				var at := Vector2((Ui.W - note_w) / 2.0, Ui.middle(y, note_h, note, note_size))
 				ui.fit_text(c, note, note_w, at, Ui.BROWN, HORIZONTAL_ALIGNMENT_CENTER, note_w, false, note_size)
 				y += note_h
+			"rate":
+				ui.button(c, rect, "rate", tr("Rate the game"), "")
 			"privacy":
 				ui.button(c, rect, "privacy", tr("Privacy policy"), "")
 			"restore":

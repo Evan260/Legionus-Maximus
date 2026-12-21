@@ -3435,6 +3435,11 @@ class FakeMenuMain:
 	func open_more_games() -> void:
 		state = "more_games"
 
+	var quit := 0
+
+	func quit_game() -> void:
+		quit += 1
+
 
 ## Points the real Profile at the test folder for a test of the title or the load list, returning what to put back.
 func _borrow_profile() -> Dictionary:
@@ -14112,7 +14117,25 @@ func test_touch_back_gesture_steps_back_one_place(_b: Dictionary) -> void:
 	for st in ["camp", "quartermaster", "tablinum", "map", "commanders", "settings", "saves", "more_games", "over"]:
 		check(Touch.back_step(st, false) == "back", "%s steps back one place" % st)
 	check(Touch.back_step("over", true) == "skip", "the victory reveal skips to the summary")
-	check(Touch.back_step("title", false) == "background", "on the title it puts the game away")
+	check(Touch.back_step("title", false) == "quit", "on the title it asks whether to quit")
+
+
+func test_the_back_gesture_on_the_title_asks_before_quitting(b: Dictionary) -> void:
+	var m := FakeMenuMain.new()
+	m.balance = b
+	m.state = "title"
+	var title := TitleScreen.new(m)
+	title.ask_quit()
+	check(title.quitting and m.ui.focus == "quit_no", "the question opens on Keep playing, so a stray press never quits")
+	check(not title.knock(TitleScreen.logo_rect().get_center(), 0.0), "and taps on the logo cannot open the reviewer's box under it")
+	title.activate("quit_no")
+	check(not title.quitting and m.quit == 0, "Keep playing closes the question and the game goes on")
+	title.ask_quit()
+	title.activate("quit_yes")
+	check(m.quit == 1, "Quit closes the game")
+	var r := TitleScreen.quit_rects()
+	check(r.panel.encloses(r.quit) and r.panel.encloses(r.keep) and not r.quit.intersects(r.keep), "both buttons sit apart inside the panel")
+	m.free()
 
 
 func test_touch_back_gesture_acts_once_though_android_reports_it_twice(_b: Dictionary) -> void:
@@ -14930,6 +14953,32 @@ func test_phones_link_the_privacy_policy_in_the_settings(b: Dictionary) -> void:
 	check(opened == ["https://sites.google.com/view/slowsundaygames/privacy"], "which opens the policy's page: %s" % [opened])
 	m.free()
 	Touch.phone = phone
+
+
+func test_a_google_play_copy_offers_to_rate_the_game(b: Dictionary) -> void:
+	var rates := SettingsScreen.rates
+	SettingsScreen.rates = false
+	check(not SettingsScreen.rows().has("rate"), "a copy from Steam, the website or the App Store offers no rating")
+	SettingsScreen.rates = true
+	var rows := SettingsScreen.rows()
+	check(rows.has("rate") and rows.find("rate") < rows.find("back"), "a copy from Google Play offers it: %s" % [rows])
+	var m := FakeMenuMain.new()
+	m.balance = b
+	var settings := SettingsScreen.new(m)
+	var opened := []
+	settings.open_url = func(url: String) -> bool:
+		opened.append(url)
+		return true
+	settings.activate("rate")
+	check(opened == ["market://details?id=com.slowsunday.legionusmaximus"], "which opens the game's page in the Play Store: %s" % [opened])
+	opened.clear()
+	settings.open_url = func(url: String) -> bool:
+		opened.append(url)
+		return url.begins_with("https://")
+	settings.activate("rate")
+	check(opened == ["market://details?id=com.slowsunday.legionusmaximus", "https://play.google.com/store/apps/details?id=com.slowsunday.legionusmaximus"], "or in the browser on a phone with no Play Store: %s" % [opened])
+	m.free()
+	SettingsScreen.rates = rates
 
 
 func test_the_stores_answer_is_told_on_a_card(_b: Dictionary) -> void:
