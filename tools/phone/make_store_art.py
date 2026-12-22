@@ -12,12 +12,20 @@ as the game keeps it from a phone's rounded corners. The feature graphic is a ba
 game/icon.png, with its rounded corners filled, enlarged twice and four times, since both stores round the corners
 themselves.
 
+Google Play's screenshots each carry a caption that says what the picture shows, in the game's own pixel font (Silkscreen
+at three times its size, as large as a phone's large text is twice it) on a band of the game's parchment across the top,
+drawn on the game pixels before they are enlarged, so it stays as crisp as the scene. The game is told the top of the
+screen is cut away (--phone-insets), so its interface keeps clear of the band as it keeps clear of a camera, and the
+band covers only the field. contact_sheet.png beside them shows the eight phone pictures at a quarter size, about as the
+store lists them, to check every caption still reads there.
+
 The game lays out a fresh field for every run unless it is given a seed, and barbarians walk about, so look at every
 picture afterwards. With --renders=DIR the game's renders are kept in DIR, and any already there are used again instead
 of being made afresh, so a scene that came out well can be kept while the others are redone.
 
-Usage: python tools/phone/make_store_art.py [icons] [feature] [screenshots] [SCENE ...] [--renders=DIR]
-Naming scenes (such as raise_the_testudo) takes only those again, in every folder that lists them.
+Usage: python tools/phone/make_store_art.py [icons] [feature] [screenshots | play | apple] [SCENE ...] [--renders=DIR]
+"play" and "apple" take only Google Play's or only the App Store's screenshots. Naming scenes (such as
+raise_the_testudo) takes only those again, in every folder that lists them.
 Everything rendered goes into a temporary folder that is removed afterwards (or DIR); only the finished pictures are
 written, to store/google_play/ and store/app_store/ (see README.txt in each for which file goes where).
 """
@@ -30,7 +38,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "store" / "google_play"
@@ -41,6 +49,7 @@ PHONE_SCENE = Path(__file__).with_name("phone_scene.gd")
 STORE_SCENE = ROOT / "tools" / "steam" / "store_scene.gd"
 ICON = ROOT / "game" / "icon.png"
 LOGO = ROOT / "game" / "assets" / "logo.png"
+FONT = ROOT / "game" / "assets" / "fonts" / "Silkscreen-Regular.ttf"
 sys.path.insert(0, str(ROOT / "tools" / "art"))
 import make_icon  # noqa: E402
 
@@ -79,23 +88,64 @@ SCENES = {
                    "--hold-choice", "--at=3"],
     "the_campaign_map": ["--screen=map", "--at=2"],
 }
-# The phone stores' first three screenshots show first on the listing, so they lead with the legion of a hundred, the war
-# elephant and Boudica's chariot.
+# The App Store's screenshots lead with the legion of a hundred, the war elephant and Boudica's chariot.
 PHONE = ["a_hundred_men", "the_war_elephant", "boudicas_chariot", "the_steppe_on_fire", "raise_the_testudo",
          "a_bridge_over_the_ravine", "the_falx_band_charges"]
-# Google Play takes eight pictures for each tablet size, so both take the phone's eight in its order.
-TABLET = [*PHONE, "the_campaign_map"]
-# folder: (the store's size, the scenes in upload order, flags per scene laid over its own). Apple's sizes trim the
-# view's edges, which would cut the map's names at the top on the iPhone, and both the map's panel and the level-up's
-# list of arms at the sides on the iPad, so neither is taken there; the iPhone takes the level-up, whose cards keep
-# inside the trimmed edges at its large text.
+# Google Play's eight screenshots in upload order, each with its caption. A stranger scrolling the store sees the first
+# three first, so they say what the game is: a legion steered through the horde, the level-ups that grow it and the
+# elites it meets; then the testudo, the gods, the bridges, a king's attack and the eight provinces. Together they
+# visit all eight provinces.
+PLAY_SHOTS = [
+    ("lead_the_legion", "Lead a legion against the horde"),
+    ("every_level", "Every level adds men or weapons"),
+    ("war_elephants", "Face war elephants and warlords"),
+    ("the_testudo", "Lock shields in the testudo"),
+    ("the_gods", "Call down the gods of Rome"),
+    ("bridge_the_ravines", "Fell trees to bridge ravines"),
+    ("the_steppe_fire", "Survive the king's steppe fire"),
+    ("eight_provinces", "Eight provinces, each with a ruler"),
+]
+CAPTIONS = dict(PLAY_SHOTS)
+PLAY_ORDER = [name for name, _ in PLAY_SHOTS]
+# The scenes of Google Play's screenshots, staged for the band their caption takes across the top.
+PLAY_SCENES = {
+    "lead_the_legion": SCENES["a_hundred_men"],
+    # This seed offers three arms whose names fit their cards at the store's size.
+    "every_level": ["--autoplay", "--skip=240", f"--give={HARDY},{MEN}", "--province=aegyptus", "--seed=3", TAKEN,
+                    "--hold-choice", "--at=3"],
+    "war_elephants": [*EARLY, "--province=parthia", "--seed=7", TAKEN, "--boss=war_elephant", "--boss-act=trample",
+                      "--boss-shift=-90,40", "--at=0.4"],
+    "the_testudo": SCENES["raise_the_testudo"],
+    # Jupiter's storm outlasts his name across the screen, so the picture is taken once the name has gone. Marching
+    # west keeps the legion's ranks below the caption.
+    "the_gods": ["--autoplay", "--skip=300", f"--give={HARDY},{MEN}", "--province=dacia", "--seed=7", TAKEN,
+                 "--god=jupiter", "--god-at=1", "--march=-1,0", "--at=3.55"],
+    "bridge_the_ravines": SCENES["a_bridge_over_the_ravine"],
+    # The legion stands still and the fire is turned so its burning band crosses the view below the caption.
+    "the_steppe_fire": [*SCENES["the_steppe_on_fire"][:-1], "--march=0,0", "--fire-dir=0.8,-0.6", "--at=5.3"],
+    # The queen is brought below the legion's right, where her chariot keeps clear of the corner's numbers and buttons.
+    "eight_provinces": [*EARLY, "--province=britannia", "--seed=7", TAKEN, "--boss=warrior_queen", "--boss-act=drive",
+                        "--boss-shift=-40,70", "--at=1.0"],
+}
+# How many game pixels the caption's band takes at the top of a Google Play screenshot, the size its words are drawn at
+# (Silkscreen's 8 px three times over), and the game's own colours for it (Ui.INK, Ui.PARCH and Ui.PARCH_DARK).
+BAND = 36
+CAPTION_PX = 24
+INK = (41, 26, 20)
+PARCH = (245, 230, 194)
+PARCH_DARK = (209, 179, 133)
+# folder: (the store's size, the scenes in upload order, flags per scene laid over its own, whether it is captioned).
+# Google Play takes eight pictures for each tablet size, so both take the phone's eight in its order. Apple's sizes trim
+# the view's edges, which would cut the map's names at the top on the iPhone, and both the map's panel and the
+# level-up's list of arms at the sides on the iPad, so neither is taken there; the iPhone takes the level-up, whose
+# cards keep inside the trimmed edges at its large text.
 SETS = {
-    PLAY / "phone_screenshots": ((1920, 1080), [*PHONE, "the_campaign_map"], {}),
-    PLAY / "tablet_7_inch_screenshots": ((1920, 1080), TABLET, {}),
-    PLAY / "tablet_10_inch_screenshots": ((2560, 1440), TABLET, {}),
-    APPLE / "iphone_6.9_inch_screenshots": ((2868, 1320), [*PHONE, "a_level_up"], {}),
+    PLAY / "phone_screenshots": ((1920, 1080), PLAY_ORDER, {}, True),
+    PLAY / "tablet_7_inch_screenshots": ((1920, 1080), PLAY_ORDER, {}, True),
+    PLAY / "tablet_10_inch_screenshots": ((2560, 1440), PLAY_ORDER, {}, True),
+    APPLE / "iphone_6.9_inch_screenshots": ((2868, 1320), [*PHONE, "a_level_up"], {}, False),
     # The iPad's trimmed sides would cut the elephant in half, so he is brought a little nearer the legion.
-    APPLE / "ipad_13_inch_screenshots": ((2752, 2064), PHONE, {"the_war_elephant": ["--boss-shift=-340,80"]}),
+    APPLE / "ipad_13_inch_screenshots": ((2752, 2064), PHONE, {"the_war_elephant": ["--boss-shift=-340,80"]}, False),
 }
 # The feature graphic: a window whose view is 640x360, the flags of the trailer's opening shot (a legion in gold and
 # purple ringed by the horde), the second it is taken at, and the crop's centre in game pixels, which sets the legion
@@ -135,16 +185,35 @@ def insets_flag(size):
     return [f"--phone-insets={x},{y},{x},{y}"]
 
 
+def window_for(size, captioned):
+    """The window a scene is rendered in. A captioned picture is rendered at three screen pixels to the game pixel
+    whatever its size, so the phone and both tablets share one render of the same view and show the same moment."""
+    if not captioned:
+        return size
+    view, _, _ = layout(size)
+    return view[0] * 3, view[1] * 3
+
+
+def band_flag(window):
+    """--phone-insets that hold the interface below the caption's band, as far below it as the game keeps it from a
+    phone's rounded corner (Touch.insets_for)."""
+    view, scale, _ = layout(window)
+    corner = math.ceil(math.ceil(min(window) * 0.035) / scale)
+    return [f"--phone-insets=0,{(corner + BAND) * scale},0,0"]
+
+
 def godot(window, flags, script):
     return subprocess.run([str(GODOT), "--path", str(ROOT / "game"), "--fixed-fps", "60", "--audio-driver", "Dummy",
                            "--resolution", f"{window[0]}x{window[1]}", "--script", str(script), "--", *flags],
                           capture_output=True, timeout=600)
 
 
-def flags_for(name, size, extra):
+def flags_for(name, size, extra, captioned):
     """The game's flags for a scene at a store size: the phone, the insets, the scene's own and the set's laid over them."""
     keys = {f.split("=")[0] for f in extra}
-    return ["--no-save", "--phone", *insets_flag(size), *[f for f in SCENES[name] if f.split("=")[0] not in keys], *extra]
+    own = PLAY_SCENES[name] if captioned else SCENES[name]
+    insets = band_flag(window_for(size, captioned)) if captioned else insets_flag(size)
+    return ["--no-save", "--phone", *insets, *[f for f in own if f.split("=")[0] not in keys], *extra]
 
 
 def render(tmp, name, size, flags):
@@ -167,29 +236,67 @@ def enlarge(img, scale):
     return img.resize((img.width * scale, img.height * scale), Image.NEAREST)
 
 
-def picture(render_path, size):
-    """The view enlarged a whole number of times and trimmed evenly to the store's size, with no alpha. The trim starts on
-    a game pixel's edge, so where the size is not a whole number of game pixels only the right and bottom edges cut one."""
+def caption(shot, words):
+    """The caption on a band of parchment across the top of the view, in game pixels: the game's panel (Ui.panel) run
+    edge to edge, its ink rule along the foot, and the words in ink in the middle."""
+    draw = ImageDraw.Draw(shot)
+    draw.fontmode = "1"
+    draw.rectangle((0, 0, shot.width - 1, BAND - 2), fill=PARCH)
+    draw.rectangle((0, BAND - 1, shot.width - 1, BAND - 1), fill=INK)
+    draw.rectangle((2, 2, shot.width - 3, BAND - 4), outline=PARCH_DARK)
+    font = ImageFont.truetype(str(FONT), CAPTION_PX)
+    left, top, right, bottom = draw.textbbox((0, 0), words, font=font)
+    # The capitals' height sets the middle, so a comma's tail does not lift a caption that has one.
+    cap = draw.textbbox((0, 0), "H", font=font)
+    if right - left > shot.width - 24:
+        sys.exit(f"the caption {words!r} is wider than the picture")
+    x = (shot.width - (right - left)) // 2 - left
+    y = (BAND - 1 - (cap[3] - cap[1])) // 2 - cap[1]
+    draw.text((x, y), words, font=font, fill=INK)
+    return shot
+
+
+def picture(render_path, size, words=""):
+    """The view enlarged a whole number of times and trimmed evenly to the store's size, with no alpha, and its caption
+    drawn first when it has one. The trim starts on a game pixel's edge, so where the size is not a whole number of game
+    pixels only the right and bottom edges cut one."""
     view, scale, trim = layout(size)
     shot = Image.open(render_path).convert("RGB")
     if shot.size != view:
         sys.exit(f"{render_path.name} is {shot.size}, not the {view} a {size} screen draws")
+    if words:
+        shot = caption(shot, words)
     left, top = (math.floor(t) * scale for t in trim)
     return enlarge(shot, scale).crop((left, top, left + size[0], top + size[1]))
 
 
-def screenshots(tmp, only):
+def contact_sheet(folder):
+    """The eight phone pictures at a quarter size in two rows of four, about as small as the store lists them."""
+    shots = [Image.open(f).convert("RGB") for f in sorted(folder.glob("*.png"))]
+    if not shots:
+        return
+    w, h = shots[0].width // 4, shots[0].height // 4
+    gap = 12
+    sheet = Image.new("RGB", (4 * w + 5 * gap, 2 * h + 3 * gap), (255, 255, 255))
+    for i, shot in enumerate(shots[:8]):
+        sheet.paste(shot.resize((w, h), Image.LANCZOS), (gap + (i % 4) * (w + gap), gap + (i // 4) * (h + gap)))
+    sheet.save(PLAY / "contact_sheet.png")
+    print("made contact_sheet.png")
+
+
+def screenshots(tmp, only, stores):
+    sets = {folder: entry for folder, entry in SETS.items() if folder.parent in stores}
     jobs = {}
-    for folder, (size, names, extra) in SETS.items():
+    for folder, (size, names, extra, captioned) in sets.items():
         for name in names:
             if not only or name in only:
                 view, _, _ = layout(size)
-                flags = flags_for(name, size, extra.get(name, []))
+                flags = flags_for(name, size, extra.get(name, []), captioned)
                 # Sizes that draw the same view with the same flags share one render.
-                jobs.setdefault((name, view, tuple(flags)), (name, size, flags))
+                jobs.setdefault((name, view, tuple(flags)), (name, window_for(size, captioned), flags))
     with ThreadPoolExecutor(3) as pool:
         paths = dict(zip(jobs, pool.map(lambda job: render(tmp, *job), jobs.values())))
-    for folder, (size, names, extra) in SETS.items():
+    for folder, (size, names, extra, captioned) in sets.items():
         folder.mkdir(parents=True, exist_ok=True)
         if not only:
             for old in folder.glob("*.png"):
@@ -198,9 +305,11 @@ def screenshots(tmp, only):
             if only and name not in only:
                 continue
             view, _, _ = layout(size)
-            path = paths[(name, view, tuple(flags_for(name, size, extra.get(name, []))))]
-            picture(path, size).save(folder / f"{k:02d}_{name}.png")
+            path = paths[(name, view, tuple(flags_for(name, size, extra.get(name, []), captioned)))]
+            picture(path, size, CAPTIONS[name] if captioned else "").save(folder / f"{k:02d}_{name}.png")
         print("laid out", folder.relative_to(ROOT))
+    if PLAY in stores:
+        contact_sheet(PLAY / "phone_screenshots")
 
 
 def logo():
@@ -251,15 +360,19 @@ def icons():
     print("made icon_512.png and icon_1024.png")
 
 
+PARTS = ("icons", "feature", "screenshots", "play", "apple")
+
+
 def main():
     which = [a for a in sys.argv[1:] if not a.startswith("--")]
     kept = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--renders=")]
-    only = [a for a in which if a in SCENES]
-    unknown = [a for a in which if a not in SCENES and a not in ("icons", "feature", "screenshots")]
+    only = [a for a in which if a in SCENES or a in PLAY_SCENES]
+    unknown = [a for a in which if a not in SCENES and a not in PLAY_SCENES and a not in PARTS]
     if unknown:
         sys.exit(f"no such part or scene: {', '.join(unknown)}")
-    parts = [a for a in which if a in ("icons", "feature", "screenshots")] or (["screenshots"] if only else
-                                                                               ["icons", "feature", "screenshots"])
+    parts = [a for a in which if a in PARTS] or (["screenshots"] if only else ["icons", "feature", "screenshots"])
+    stores = {"play": [PLAY], "apple": [APPLE]}
+    stores = [s for part in parts for s in stores.get(part, [PLAY, APPLE] if part == "screenshots" else [])]
     if sys.platform == "win32":
         # A pointer resting over a game window would light up a button, so it waits in the desktop's top corner.
         user32 = ctypes.windll.user32
@@ -273,8 +386,8 @@ def main():
             icons()
         if "feature" in parts:
             feature_graphic(tmp)
-        if "screenshots" in parts or only:
-            screenshots(tmp, only)
+        if stores:
+            screenshots(tmp, only, stores)
     print("laid out", PLAY.relative_to(ROOT), "and", APPLE.relative_to(ROOT))
 
 

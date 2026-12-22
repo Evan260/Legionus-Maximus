@@ -7,11 +7,17 @@ extends SceneTree
 ##   --thumb                 a thumb holds the stick where it rests at the start of a run, pushed the way the legion marches
 ##   --objectives-done=K,K   the camp, column or grove named (all three with no names) taken already, so their badges are gone
 ##   --boss-shift=X,Y        moves the elites and the chieftain that --boss brought by X,Y game pixels before they act
+##   --march=X,Y             has the legion march that way from the start (0,0 holds it where it stands) in place of the
+##                           look's circling march
+##   --fire-dir=X,Y          turns the steppe fire the Roxolani king marks to spread that way over the legion, one of the
+##                           sides the game picks at random, so it burns in view rather than under the top of the screen
 
 var main: Node
 var thumb := false
 var done := PackedStringArray()
 var shift := Vector2.ZERO
+var fire_dir := Vector2.ZERO
+var march := Vector2.INF
 var staged := false
 
 
@@ -26,6 +32,12 @@ func _initialize() -> void:
 		elif a.begins_with("--boss-shift="):
 			var xy := a.trim_prefix("--boss-shift=").split(",")
 			shift = Vector2(float(xy[0]), float(xy[1]))
+		elif a.begins_with("--march="):
+			var xy := a.trim_prefix("--march=").split(",")
+			march = Vector2(float(xy[0]), float(xy[1]))
+		elif a.begins_with("--fire-dir="):
+			var xy := a.trim_prefix("--fire-dir=").split(",")
+			fire_dir = Vector2(float(xy[0]), float(xy[1])).normalized()
 	root.add_child(load("res://scenes/display.tscn").instantiate())
 	main = root.get_node("Display/Game/Main")
 
@@ -40,6 +52,7 @@ func _process(_dt: float) -> bool:
 	if not staged:
 		staged = true
 		_stage(sim)
+	_turn_fire(sim)
 	var pad = main.touch_pad
 	if not thumb or pad == null:
 		return false
@@ -55,8 +68,20 @@ func _process(_dt: float) -> bool:
 	return false
 
 
+## Turns the king's fire the frame he marks it, before it is drawn, keeping its distance behind the commander.
+func _turn_fire(sim) -> void:
+	var fire: Dictionary = sim.horde.steppe_fire
+	if fire_dir == Vector2.ZERO or fire.is_empty() or fire.dir == fire_dir:
+		return
+	var back: float = (sim.commander.pos - fire.pos).dot(fire.dir)
+	fire.dir = fire_dir
+	fire.pos = sim.commander.pos - fire_dir * back
+
+
 ## Runs before the game's first step of the look, so a boss moved here marks his lane from where he stands.
 func _stage(sim) -> void:
+	if march != Vector2.INF:
+		main.look_march = march
 	# A player past the first few runs no longer gets the tip on crossing ravines and canals.
 	sim.ravine_tip = false
 	for o in sim.objectives.list:
