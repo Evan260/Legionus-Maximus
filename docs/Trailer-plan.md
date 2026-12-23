@@ -90,6 +90,23 @@ Seven vertical shorts for YouTube Shorts, Instagram Reels and TikTok, made the s
 - Every number on screen is read from the recording. Each shot writes `stats.jsonl` beside its frames, a line per frame: the men, the commander's health, the kills, the barbarians in view, the barbarians that have come within reach of a soldier, the gods called and the testudo. A caption's `{stat}` in `edit.gd` reads it.
 - Each short is rendered twice. `short_NAME.avi` and `short_NAME_steam_only.mp4` end on the scroll reading "Wishlist now on Steam", and `short_NAME.mp4` has the App Store and Google Play badges under it. All three are brought to -16.2 LUFS, the Google Play video's loudness, by one steady change of volume, and the .mp4s are held under 20 Mbit a second. Each goes to `marketing/recordings/videos/ads/short_NAME/` beside its `title.txt`, `description.txt` and `thumbnail.png`, a frame of the short with its question.
 
+## The chat legion short
+
+A vertical short that sells the Twitch chat legion to streamers and their viewers, laid out like the other shorts (1080 by 1920, 30 frames a second, the game's pixel font at three times its size, the shorts' end card), 21.5 seconds long with no voice. `python tools/trailer/make_chat_legion.py` records its shots if they are not recorded yet and renders it to `marketing/recordings/videos/ads/short_chat_legion/short_chat_legion.mp4` beside its `thumbnail.png`; `shot` records the shots again and `render` renders from them, or from a given second into a preview.
+
+| Beats | Shot | What happens | Text |
+|---|---|---|---|
+| 0 to 5 | `chat_legion`, twice as large | the commander alone on a Germanian meadow | YOUR TWITCH CHAT, then JOINS YOUR LEGION |
+| 5 to 19 | `chat_legion` | a hundred chat names join one by one, slowly at first and then piling in, each soldier running in under his name in gold | EVERY !JOIN IS A SOLDIER, and the count joined |
+| 19 to 28 | `chat_legion_wide`, at the field's own size | the great horde closes round the named legion, landing with a boom on the track's return | NOW PROTECT YOUR CHAT |
+| 28 to 37 | `endcard` | the logo, the scroll reading "slowsundaygames.com" and TYPE !JOIN under it | |
+
+- Both shots are one staging, recorded twice: `game/tools/trailer/chat_legion_shot.tscn` starts the game as a look does with `--trailer-shot=chat_legion`, so `shots.gd` keeps the legion alive and the music out, then sends the run's first soldiers away and, from 4 seconds in, enlists each name through `Sim.enlist` and adds a soldier to carry it. At 11.85 seconds it lays the great horde round the legion as the trailer's hook does. The close shot is recorded with `--zoom=2`, the wide one at the field's own size, and the edit cuts from one to the other on the beat the horde lands.
+- Every name is made up for the short (`NAMES` in `chat_legion_shot.gd`), none of them a real streamer's.
+- The names are drawn at the large text size (`--text-size=2`) by `chat_legion_hud.gd`, which places them where a zoomed field is drawn, newest first, and keeps them out of the strip at the top the text covers, the bottom and the right edge a phone's video app lays its caption and buttons over, and the edges of a view widened past the recorded frame.
+- Godot runs in a window half the short's size and draws at the full size inside it, since a window as tall as the short is shrunk to fit a laptop's screen, which widens the view and crops the recording.
+- The edit, `game/tools/trailer/chat_legion.gd`, is the shorts' own edit with this short's cut. The music is the war theme's opening, its return at beat 279 as the horde lands, and its last bars under the end card. The `.mp4` is brought to the shorts' -16.2 LUFS.
+
 ## Dev logs
 
 Narrated "Day N of making a Roman legion game" shorts, faked: each episode starts with a feature missing, the narrator adds it, reads one true Roman fact, and the game takes the fact literally.
