@@ -2120,6 +2120,7 @@ func test_vows_change_the_run(b: Dictionary) -> void:
 	for k in int(b.testudo_recharge * 60.0) + 60:
 		shields.update(1.0 / 60.0, Vector2.ZERO, true)
 	check(shields.testudo_left <= 0.0 and shields.testudo_charge == 0.0, "and the testudo never goes up again, its charge left empty")
+	check(not Upgrades._offerable(shields, "drills", "testudo") and not Upgrades.offers(shields).has("testudo"), "the testudo drill is no longer offered once the testudo is forsworn")
 	shields.swear("iron")
 	shields.kills = 100
 	var mult := 1.0 + float(list.iron.score) + float(list.bare_shield.score)
@@ -2128,6 +2129,8 @@ func test_vows_change_the_run(b: Dictionary) -> void:
 	var none := _quiet_sim(b, 703, art)
 	none.kills = 57
 	check(none.score() == 57 and none.vow_score_mult() == 1.0, "with no vow the score is the kills")
+	check(Upgrades._offerable(none, "drills", "testudo"), "without the vow the testudo drill is offered")
+	check(SummaryScreen.score_line(shields) == "Score %d (100 kills %s)" % [shields.score(), Hud.vow_mult_text(shields)] and SummaryScreen.score_line(none) == "", "the summary shows the score with its parts only when a vow was sworn (%s)" % SummaryScreen.score_line(shields))
 
 	var calm := _quiet_sim(b, 704, art)
 	var proud := _quiet_sim(b, 704, art)

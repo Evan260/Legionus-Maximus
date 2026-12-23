@@ -1,7 +1,7 @@
 extends Node
 ## Runs the game: title, the run, level-up choices, pause and the summary, plus the command-line modes used to test.
 ##   --run-tests        run the checks in tests/ and quit
-##   --bench            time the simulation with a full horde and quit
+##   --bench            time the simulation with a full horde and quit (on --easy or --hard and with --vows when given)
 ##   --autoplay         march in circles and take the first choice, for looking at the game without playing
 ##   --skip=SECONDS     start the run this far in, simulated in fast steps
 ##   --shot=PATH        save a screenshot after --at seconds (default 3) and quit
@@ -44,7 +44,7 @@ extends Node
 ##   --god=ID           with --autoplay, call that god at --god-at seconds (default 2) of the look; --god=choose fills the favour and holds the choice open
 ##   --cart=choose      with --autoplay, open a supply cart's choice at --cart-at seconds (default 2) and hold it open; --cart=twice opens one chosen from twice
 ##   --altar=choose     with --autoplay, open an altar's choice of vows at --altar-at seconds (default 2) and hold it open; --altar=field stands an altar beside a legion that halts
-##   --vows=ID,ID       with --autoplay, start the run with these vows sworn
+##   --vows=ID,ID       with --autoplay, --screen=summary or --bench, start the run with these vows sworn
 ##   --seed=N           lay out the field and run from a fixed seed, so a look comes out the same every time
 ##   --max-state        open every province, mode and commander with a million denarii and every achievement earned, without reading or touching the real save
 ##   --trailer-shot=NAME  stage a trailer shot with tools/trailer/shots.gd
@@ -551,6 +551,8 @@ func _go_to_ravine(bridge: bool, at_end := false) -> void:
 ## Plays a run to its end for a look at the summary; with `won`, the run is won at once and the summary opens on the victory reveal.
 func _summary_shot(won := false) -> void:
 	_start()
+	for id in str(args.get("vows", "")).split(",", false):
+		sim.swear(id)
 	if won:
 		for i in 60 * 30:
 			sim.update(1.0 / 30.0, Vector2(cos(sim.time * 0.3), sin(sim.time * 0.3)), false)
@@ -1556,7 +1558,9 @@ func _pick_row(i: int) -> void:
 
 func _bench() -> void:
 	var mixed := Content.with_all_art()
-	var s := Sim.new(balance, mixed, {"seed": 7})
+	var s := Sim.new(balance, mixed, {"seed": 7, "difficulty": "hard" if args.has("hard") else "easy" if args.has("easy") else "medium"})
+	for id in str(args.get("vows", "")).split(",", false):
+		s.swear(id)
 	for id in content.arms:
 		if content.arms[id].implemented:
 			s.ranks[id] = 3

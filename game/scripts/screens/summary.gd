@@ -215,6 +215,10 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		bar_rows = maxi(stats.size(), top_sources(sim).size() + 1)
 	_bars(c, ui, sim, Rect2(lx + left_w + 16.0, top, r.end.x - 12.0 - (lx + left_w + 16.0), brow * bar_rows), brow)
 	var cap_y := maxf(top + brow * bar_rows, top + srow * (stats.size() - 1) + 4.0) + 8.0
+	var scored := score_line(sim)
+	if scored != "":
+		ui.fit_text(c, scored, r.size.x - 24.0, Vector2(lx, cap_y + Ui.px), Ui.RED)
+		cap_y += Ui.leading() + 6.0
 	var gained: Array = unlocks(main.profile_at_start, Profile.data, main.content, sim.province) if not main.profile_at_start.is_empty() else []
 	if not gained.is_empty():
 		var room := r.end.y - (30.0 if s > 1 else 22.0) - 14.0 - 6.0 - (40.0 if s == 1 else 0.0) - (cap_y - 2.0) - 8.0
@@ -237,6 +241,13 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 			room -= wide + 8.0
 		var size := Ui.fit_size(tr("Your progress could not be saved"), room)
 		ui.fit_text(c, tr("Your progress could not be saved"), room, Vector2(lx, Ui.middle(r.end.y - 6.0 - h, h, tr("Your progress could not be saved"), size)), Ui.RED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false, size)
+
+
+## The run's score with its parts when a vow was sworn, such as "Score 680 (412 kills x1.65)"; "" with none, whose score is its kills.
+static func score_line(sim: Sim) -> String:
+	if sim.vows.is_empty():
+		return ""
+	return TranslationServer.translate("Score %d (%d kills %s)") % [sim.score(), sim.kills, Hud.vow_mult_text(sim)]
 
 
 ## The victory reveal over the darkened field: gold rays turning behind a great VICTORY between laurels, coins raining,

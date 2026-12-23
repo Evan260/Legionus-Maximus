@@ -42,6 +42,8 @@ static func _offerable(sim: Sim, kind: String, id: String) -> bool:
 		return false
 	if id == "better_bows" and sim.count("archer") + sim.count("ballista") == 0:
 		return false
+	if id == "testudo" and sim.testudo_forsworn():
+		return false
 	return sim.rank(id) < int(info.get("max", 0))
 
 
