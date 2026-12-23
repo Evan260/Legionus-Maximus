@@ -183,6 +183,93 @@ func test_chat_stream_page_is_for_computers_only(_balance: Dictionary) -> void:
 	Touch.phone = phone
 
 
+func test_chat_vote_keeps_one_vote_per_viewer(_balance: Dictionary) -> void:
+	var chat := _chat([])
+	chat.handle_line(_said("ann", "1"))
+	check(not chat.voting() and chat.votes().is_empty(), "a number typed with no vote open does nothing")
+	chat.open_vote(3, 20.0)
+	chat.handle_line(_said("ann", "1"))
+	chat.handle_line(_said("ann", "2"))
+	check(chat.votes() == PackedInt32Array([0, 1, 0]), "a viewer's last vote is the one counted (%s)" % [chat.votes()])
+	chat.handle_line(_said("bob", "!3"))
+	chat.handle_line(_said("cat", "3 please"))
+	chat.handle_line(_said("dan", "4"))
+	chat.handle_line(_said("eve", "02"))
+	chat.handle_line(_said("fay", "hello 1"))
+	chat.handle_line(_said("nightbot", "1"))
+	check(chat.votes() == PackedInt32Array([0, 1, 2]), "!3 and a 3 leading a message count, a row past the last, a padded number, a later word and a bot do not (%s)" % [chat.votes()])
+	check(CHAT.leader(PackedInt32Array([2, 2, 1])) == 0 and CHAT.leader(PackedInt32Array([0, 1, 1])) == 1, "a tie goes to the lowest row")
+	check(CHAT.leader(PackedInt32Array([0, 0, 0])) == -1, "no votes, no leader")
+	chat.open_vote(3, 20.0)
+	check(chat.votes() == PackedInt32Array([0, 0, 0]), "a vote opened again starts with a fresh tally")
+	chat.close_vote()
+	chat.handle_line(_said("ann", "1"))
+	check(not chat.voting() and chat.votes().is_empty(), "a closed vote counts nothing")
+	chat.free()
+
+
+func test_chat_vote_ends_with_the_leader(_balance: Dictionary) -> void:
+	var chat := _chat([])
+	chat.open_vote(3, 20.0)
+	chat.handle_line(_said("ann", "3"))
+	chat.handle_line(_said("bob", "3"))
+	chat.handle_line(_said("cat", "1"))
+	check(chat.count_down(19.0) == -1 and chat.voting(), "the vote runs for its time")
+	check(chat.count_down(1.5) == 2 and not chat.voting(), "and then closes on the row with the most votes")
+	chat.open_vote(2, 20.0)
+	check(chat.count_down(21.0) == -1 and not chat.voting(), "a vote nobody joined closes choosing nothing")
+	chat.free()
+
+
+func test_chat_elite_needs_enough_viewers_then_waits(balance: Dictionary) -> void:
+	var rules: Dictionary = balance.chat
+	var was := bool(Profile.setting("chat_votes"))
+	var joining := bool(Profile.setting("chat_join"))
+	Profile.settings.chat_votes = true
+	Profile.settings.chat_join = true
+	var chat := _chat([])
+	var calls: Array = []
+	chat.elite_called.connect(func() -> void: calls.append(chat.clock))
+	var least := int(rules.elite_min)
+	for k in least - 1:
+		chat.handle_line(_said("viewer%d" % k, "!elite"))
+		chat.handle_line(_said("viewer%d" % k, "!ELITE now"))
+	check(calls.is_empty(), "%d viewers asking, however often, are too few" % (least - 1))
+	chat.clock = float(rules.elite_window) + 1.0
+	chat.handle_line(_said("late", "!elite"))
+	check(calls.is_empty(), "asks older than the window are forgotten")
+	for k in least - 1:
+		chat.handle_line(_said("viewer%d" % k, "!elite"))
+	check(calls.size() == 1, "%d different viewers within the window call an elite" % least)
+	chat.elite_sent()
+	chat.clock += float(rules.elite_cooldown) - 1.0
+	for k in least:
+		chat.handle_line(_said("again%d" % k, "!elite"))
+	check(calls.size() == 1, "and then chat waits before it can call another")
+	chat.clock += 2.0
+	for k in least:
+		chat.handle_line(_said("again%d" % k, "!elite"))
+	check(calls.size() == 2, "after the wait chat can call again")
+	chat.reset_run()
+	for k in 30:
+		chat.handle_line(_said("member%d" % k, "!join"))
+	var need := maxi(least, ceili(float(rules.elite_share) * 30.0))
+	check(chat.elite_need() == need and need > least, "with 30 viewers joined it takes %d (%d)" % [need, chat.elite_need()])
+	for k in need - 1:
+		chat.handle_line(_said("member%d" % k, "!elite"))
+	check(calls.size() == 2, "one short of the share calls nothing")
+	chat.handle_line(_said("member29", "!elite"))
+	check(calls.size() == 3, "the share calls one")
+	chat.reset_run()
+	Profile.settings.chat_votes = false
+	for k in 10:
+		chat.handle_line(_said("off%d" % k, "!elite"))
+	check(calls.size() == 3, "nothing is called with chat votes off")
+	Profile.settings.chat_votes = was
+	Profile.settings.chat_join = joining
+	chat.free()
+
+
 ## A connection that opens no socket: it says what it was sent and hands over what the test queues.
 class FakePeer:
 	var state := WebSocketPeer.STATE_CONNECTING

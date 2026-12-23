@@ -991,22 +991,47 @@ func _boss_arrival(sim: Sim) -> void:
 	var cfg: Dictionary = b.bosses
 	var more := int(sim.vow_amount("elites"))
 	var n := mini(int(cfg.count_max), int(float(cfg.count_start) + float(cfg.count_growth) * time)) + more
-	var side := rng.randf() * TAU
-	# A marching legion meets its bosses ahead, since it would outpace any that came from behind.
-	if sim.moving:
-		side = sim.facing_angle + rng.randf_range(-1.0, 1.0)
+	var side := _boss_side(sim)
 	var came := false
-	# Only the bosses that came on this timer count against its limit, not an objective's defender.
-	timed_ids = timed_ids.filter(func(id: int) -> bool: return elite_ids.has(id))
 	for k in n:
-		if timed_ids.size() >= mini(int(cfg.max_alive), int(float(cfg.max_alive_start) + float(cfg.max_alive_growth) * time)) + hunted_bosses() + more:
+		if not _boss_room(sim):
 			break
-		var a := side + rng.randf_range(-0.5, 0.5)
-		var at := spawn(elites[rng.randi_range(0, elites.size() - 1)], open_point(commander.pos + Vector2(cos(a) * 1.15, sin(a) * 0.75) * b.spawn_radius), true)
-		timed_ids.append(e_id[at])
+		_send_boss(side)
 		came = true
 	if came:
 		sim.event("boss", commander.pos)
+
+
+## One elite now, as the bosses' timer sends them but whenever chat calls, within the same limit; false when none can come.
+func call_elite(sim: Sim) -> bool:
+	if elites.is_empty() or sim.over or sim.triumph_left > 0.0 or sim.waiting_to_unlock() or not _boss_room(sim):
+		return false
+	_send_boss(_boss_side(sim))
+	sim.event("boss", commander.pos)
+	sim.objectives.notice = {"kind": "chat_elite", "at": time}
+	return true
+
+
+## The side bosses come from: ahead of a marching legion, since it would outpace any that came from behind, and anywhere round one standing.
+func _boss_side(sim: Sim) -> float:
+	var side := rng.randf() * TAU
+	if sim.moving:
+		side = sim.facing_angle + rng.randf_range(-1.0, 1.0)
+	return side
+
+
+## Whether another timed boss may live now; only the bosses that came on the timer or at chat's call count, not an objective's defender.
+func _boss_room(sim: Sim) -> bool:
+	var cfg: Dictionary = b.bosses
+	timed_ids = timed_ids.filter(func(id: int) -> bool: return elite_ids.has(id))
+	return timed_ids.size() < mini(int(cfg.max_alive), int(float(cfg.max_alive_start) + float(cfg.max_alive_growth) * time)) + hunted_bosses() + int(sim.vow_amount("elites"))
+
+
+## Brings one elite in from `side`, at the spawn ring's distance.
+func _send_boss(side: float) -> void:
+	var a := side + rng.randf_range(-0.5, 0.5)
+	var at := spawn(elites[rng.randi_range(0, elites.size() - 1)], open_point(commander.pos + Vector2(cos(a) * 1.15, sin(a) * 0.75) * b.spawn_radius), true)
+	timed_ids.append(e_id[at])
 
 
 ## A tight band gathers in the legion's path or closes in from behind, so marching straight on is never safe for long.

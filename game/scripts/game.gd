@@ -86,6 +86,13 @@ static func confirm_allowed(state: String, opened_at: float, now: float, balance
 	return not (choosing(state) or state == "over") or now - opened_at >= float(balance.confirm_delay)
 
 
+## Whether chat votes on the choice open in `state`: the gods' choice, and every fifth level-up, counted by the level the choice is for, so a cart's free level-up is not one.
+static func chat_votes_on(state: String, level: int, pending: int) -> bool:
+	if state == "pray":
+		return true
+	return state == "choose" and pending > 0 and (level - pending + 1) % 5 == 0
+
+
 ## Whether a choice of rows is open over the run: a level-up, the gods, a supply cart or an altar of vows.
 static func choosing(state: String) -> bool:
 	return state in ["choose", "pray", "supply", "vow"]

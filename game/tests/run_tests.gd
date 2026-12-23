@@ -2268,6 +2268,166 @@ func test_an_altar_waits_for_its_vow_choice(b: Dictionary) -> void:
 	Ui.set_text_size(before, b)
 
 
+## Sets the chat as joined with chat votes on, returning what `_chat_back` puts back.
+func _chat_voting() -> Dictionary:
+	var kept := {"status": Chat.status, "votes": Profile.settings.get("chat_votes", false)}
+	Chat.status = "connected"
+	Profile.settings.chat_votes = true
+	Chat.reset_run()
+	return kept
+
+
+func _chat_back(kept: Dictionary) -> void:
+	Chat.reset_run()
+	Chat.status = kept.status
+	Profile.settings.chat_votes = kept.votes
+
+
+## Levels the sim up until a level-up for `level` waits.
+func _level_up_to(s: Sim, level: int) -> void:
+	s.pending_levels = 0
+	s.level = level - 1
+	s.xp = 0
+	s.xp_next = s.xp_for(s.level)
+	while s.pending_levels == 0:
+		s.gain(s.xp_next - s.xp)
+
+
+## How much of a choice the legion has: its count of a recruit, or its rank of anything else.
+func _held(s: Sim, id: String) -> int:
+	return s.count(id) if s.content.recruits.has(id) else s.rank(id)
+
+
+func test_chat_votes_on_the_gods_and_every_fifth_level_up(b: Dictionary) -> void:
+	check(Game.chat_votes_on("pray", 3, 0), "chat votes on the gods' choice")
+	check(Game.chat_votes_on("choose", 5, 1) and Game.chat_votes_on("choose", 6, 2), "and on the fifth level-up, also when the sixth came with it")
+	check(not Game.chat_votes_on("choose", 6, 1) and not Game.chat_votes_on("choose", 4, 1), "but not on the others")
+	check(not Game.chat_votes_on("choose", 5, 0), "nor on a free level-up from a cart")
+	check(not Game.chat_votes_on("supply", 5, 1) and not Game.chat_votes_on("vow", 5, 1), "nor on a cart's or an altar's choice")
+	var before := Ui.scale
+	Ui.set_text_size(1, b)
+	var profile := _borrow_profile()
+	var kept := _chat_voting()
+	var m := _bare_main(b, Hud.choice_rows(3, false))
+	m.sim = _quiet_sim(b, 4420)
+	_level_up_to(m.sim, 4)
+	m._open_choices()
+	check(m.state == "choose" and not Chat.voting(), "the fourth level-up opens with no vote")
+	m.clock = 5.0
+	m._take(0)
+	_level_up_to(m.sim, 5)
+	m._open_choices()
+	check(Chat.voting() and Chat.votes().size() == m.choices.size(), "the fifth opens a vote over its rows (%s)" % [Chat.votes()])
+	Chat.cast_vote("ann", "2")
+	Chat.count_down(5.0)
+	m.sim.rerolls = 1
+	m._reroll()
+	check(Chat.voting() and Chat.votes() == PackedInt32Array([0, 0, 0]) and Chat.vote_left == float(b.chat.vote_seconds), "a reroll opens the vote again with a fresh tally and the full time (%s, %.1f)" % [Chat.votes(), Chat.vote_left])
+	Chat.cast_vote("ann", "2")
+	var hand: String = m.choices[0]
+	var had := _held(m.sim, hand)
+	m._take(0)
+	check(m.state == "play" and not Chat.voting() and _held(m.sim, hand) > had, "a hand pick takes its own row and closes the vote")
+	_level_up_to(m.sim, 10)
+	m._open_choices()
+	var chosen: String = m.choices[1]
+	had = _held(m.sim, chosen)
+	for who in ["ann", "bob"]:
+		Chat.cast_vote(who, "2")
+	Chat.cast_vote("cat", "1")
+	m._process(float(b.chat.vote_seconds) - 1.0)
+	check(m.state == "choose" and Chat.voting(), "the choice waits while chat votes")
+	m._process(1.5)
+	check(m.state == "play" and _held(m.sim, chosen) > had, "when the time is up the row with the most votes is taken (%s)" % m.state)
+	_level_up_to(m.sim, 15)
+	m._open_choices()
+	m._process(float(b.chat.vote_seconds) + 1.0)
+	check(m.state == "choose" and not Chat.voting(), "a vote with no votes ends and the choice waits for the streamer")
+	m.clock = 30.0
+	m._take(0)
+	m.sim.gods.favour = m.sim.gods.need(b)
+	m._open_gods()
+	check(m.state == "pray" and Chat.voting(), "the gods' choice opens a vote")
+	m._not_now()
+	check(not Chat.voting(), "putting the gods off closes it")
+	Chat.status = "connecting"
+	_level_up_to(m.sim, 20)
+	m._open_choices()
+	check(m.state == "choose" and not Chat.voting(), "with the chat not joined nothing is voted on")
+	Chat.status = "connected"
+	Profile.settings.chat_votes = false
+	m.clock = 40.0
+	m._take(0)
+	_level_up_to(m.sim, 25)
+	m._open_choices()
+	check(not Chat.voting(), "nor with chat votes off")
+	_free_main(m)
+	_chat_back(kept)
+	_return_profile(profile)
+	Ui.set_text_size(before, b)
+
+
+func test_chat_vote_plates_keep_off_the_rows_icons_and_words(b: Dictionary) -> void:
+	var before := Ui.scale
+	var names: Array = []
+	for group in ["recruits", "arms", "forged", "drills"]:
+		for id in content.get(group):
+			names.append([str(content.get(group)[id].name).to_upper(), TranslationServer.translate("%d in the legion") % 99 if group == "recruits" else TranslationServer.translate("Level %d") % 10])
+	for id in content.gods:
+		names.append([str(content.gods[id].name).to_upper(), TranslationServer.translate("God").to_upper()])
+	for size in [1, 2]:
+		Ui.set_text_size(size, b)
+		var big: bool = size > 1
+		for n in [3, 4]:
+			var lay := Hud.big_layout(n, Ui.view, Vector2.ZERO, Vector2.ZERO, false, 0.0) if big else {}
+			var rows: Array = lay.rows if big else Hud.choice_rows(n, false)
+			var side: float = lay.icon if big else Hud.ROW_ICON
+			var r: Rect2 = rows[0]
+			var area := Hud.row_text(r, big)
+			var name_y := Hud.row_name_y(r)
+			var plate := Hud.vote_plate(area, name_y)
+			check(plate.end.x <= area.end.x and plate.position.x > r.position.x + 8.0 + side, "at text size %d with %d rows the plate ends the name line, clear of the icon (%s)" % [size, n, plate])
+			check(plate.end.y < name_y + Ui.leading() - Hud.big_glyph(), "and above the description (%s)" % plate)
+			check(Ui.width_at("888", Ui.px) <= plate.size.x, "and holds three digits")
+			var room := plate.position.x - 6.0 - area.position.x
+			var crowded := names.filter(func(pair: Array) -> bool: return Ui.width_at(pair[0], Ui.px) + 8.0 + Ui.width_at(pair[1], Ui.px) > room)
+			check(crowded.is_empty(), "and every name and level still fit before it (%s)" % [crowded])
+	Ui.set_text_size(before, b)
+
+
+func test_chat_elite_comes_at_once_within_the_elite_limit(b: Dictionary) -> void:
+	var s := _quiet_sim(b, 4430)
+	var had: int = s.horde.elite_ids.size()
+	check(s.horde.call_elite(s), "chat calls an elite at once, long before the bosses' timer")
+	check(s.horde.elite_ids.size() == had + 1 and s.objectives.notice.get("kind", "") == "chat_elite", "one elite comes, with a notice")
+	check(Hud.notice_line("chat_elite", s) == "Chat sent an elite!", "the notice says chat sent him")
+	s.objectives.notice = {}
+	check(not s.horde.call_elite(s) and s.objectives.notice.is_empty(), "no more come than the bosses' limit lets live at once")
+	var done := _quiet_sim(b, 4431)
+	done.over = true
+	check(not done.horde.call_elite(done), "none comes once the run is over")
+	var kept := _chat_voting()
+	var m := _bare_main(b)
+	m.sim = s
+	m.state = "play"
+	m._chat_elite()
+	check(Chat._elite_after <= Chat.clock, "an elite that cannot come does not start chat's wait")
+	m.sim = _quiet_sim(b, 4432)
+	had = m.sim.horde.elite_ids.size()
+	Profile.settings.chat_votes = false
+	m._chat_elite()
+	check(m.sim.horde.elite_ids.size() == had, "with chat votes off chat sends none")
+	Profile.settings.chat_votes = true
+	m.state = "camp"
+	m._chat_elite()
+	check(m.sim.horde.elite_ids.size() == had, "nor outside a run")
+	m.state = "play"
+	m._chat_elite()
+	check(m.sim.horde.elite_ids.size() == had + 1 and Chat._elite_after == Chat.clock + float(b.chat.elite_cooldown), "in a run it sends one and chat waits")
+	_free_main(m)
+	_chat_back(kept)
+
+
 func test_a_cart_with_two_picks_says_choose_two(_b: Dictionary) -> void:
 	check(Hud.choose_hint(false, 2) == "Choose two", "a cart with two picks left says so")
 	check(Hud.choose_hint(false, 1) == "Choose one" and Hud.choose_hint(false, 0) == "Choose one", "one pick, or a level-up, says choose one")

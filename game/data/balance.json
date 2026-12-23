@@ -177,7 +177,7 @@
   "hard": {"health_mult": 1.6, "spawn_mult": 1.4, "damage_mult": 1.6, "denarii_mult": 1.5, "xp_mult": 0.8333},
   "endless": {"health_per_minute": 0.15, "step_seconds": 60, "crowd_per_minute": 25, "legion_cap": 150, "slow_frame": 0.022, "slow_frames": 30},
   "decimatio": {"start_soldiers": 30, "every": 90, "one_in": 10},
-  "chat": {"fresh_seconds": 4, "feed_seconds": 6, "name_turn_seconds": 3, "bravest": 3},
+  "chat": {"fresh_seconds": 4, "feed_seconds": 6, "name_turn_seconds": 3, "bravest": 3, "vote_seconds": 20, "elite_window": 30, "elite_min": 5, "elite_share": 0.2, "elite_cooldown": 180},
   "rerolls": 1,
   "banishes": 0,
   "history_every": 10,

@@ -1051,6 +1051,8 @@ static func notice_line(kind: String, sim: Sim) -> String:
 			return TranslationServer.translate("The %s roars in fury") % chief_name(sim)
 		"testudo":
 			return TranslationServer.translate("Raise the testudo!")
+		"chat_elite":
+			return TranslationServer.translate("Chat sent an elite!")
 		"ambush":
 			return TranslationServer.translate("Ambush: war bands close in on both flanks")
 		"feint":
@@ -1778,6 +1780,8 @@ func _choices(sim: Sim) -> void:
 	if not big:
 		text(choose_hint(praying, picks), Vector2(0, ROW_TOP - 10.0), CREAM, HORIZONTAL_ALIGNMENT_CENTER, W)
 	choice_rects.clear()
+	var tally := Chat.votes()
+	var lead := Chat.leader(tally)
 	var banishing: bool = main.banishing
 	var build_shown: bool = Touch.phone and main.state == "choose" and main.showing_build
 	if build_shown:
@@ -1841,10 +1845,15 @@ func _choices(sim: Sim) -> void:
 			var spare := roundf(maxf(0.0, (row_lines(r) - Ui.lines_of(words, area.size.x).size()) * Ui.leading() / 2.0))
 			name_y = row_name_y(r) + spare
 			wrap_text(words, Vector2(area.position.x, row_text_y(r) + spare), area.size.x, INK)
+		# Chat's votes end the name line, so the level and the tier badge move left of them.
+		var plate := vote_plate(area, name_y) if tally.size() == n else Rect2()
+		var room := area.size.x - (plate.size.x + 6.0 if plate.has_area() else 0.0)
 		text(str(info.name).to_upper(), Vector2(area.position.x, name_y), INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
-		text(right, Vector2(area.position.x, name_y), BROWN_TEXT if praying else RED, HORIZONTAL_ALIGNMENT_RIGHT, area.size.x, false)
+		text(right, Vector2(area.position.x, name_y), BROWN_TEXT if praying else RED, HORIZONTAL_ALIGNMENT_RIGHT, room, false)
 		if tier > 0 and not banishing:
-			_tier_badge(tier, Vector2(area.position.x + Ui.width_at(str(info.name).to_upper(), Ui.px) + 8.0, name_y), area.position.x + area.size.x - Ui.width_at(right, Ui.px) - 6.0)
+			_tier_badge(tier, Vector2(area.position.x + Ui.width_at(str(info.name).to_upper(), Ui.px) + 8.0, name_y), area.position.x + room - Ui.width_at(right, Ui.px) - 6.0)
+		if plate.has_area():
+			_vote_plate(plate, tally[i], i == lead)
 	touch_buttons.clear()
 	if Touch.phone:
 		if big:
@@ -1873,6 +1882,23 @@ func _choices(sim: Sim) -> void:
 	_centred_hint(level, hint_y, CREAM)
 	if not extras.is_empty():
 		_centred_hint("     ".join(extras), hint_y + 13.0, GOLD_LIGHT)
+
+
+## Where a row shows chat's votes: a plate as tall as a tier badge at the end of the name line whose baseline is `name_y`, wide enough for three digits.
+static func vote_plate(area: Rect2, name_y: float) -> Rect2:
+	var w := Ui.width_at("888", Ui.px) + 6.0
+	return Rect2(area.end.x - w, name_y - Ui.px - 2.0, w, Ui.px + 5.0)
+
+
+## A row's votes on its plate, gold on the row chat would take, along a bar of the vote's time left at its foot.
+func _vote_plate(plate: Rect2, count: int, leading: bool) -> void:
+	draw_rect(plate.grow(1.0), INK)
+	draw_rect(plate, GOLD if leading else PARCH_DARK)
+	text(str(count), Vector2(plate.position.x, plate.position.y + Ui.px + 2.0), INK, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, false)
+	var bar := Rect2(plate.position.x, plate.end.y - 2.0, plate.size.x, 2.0)
+	draw_rect(bar, Color(INK, 0.35))
+	var left := clampf(Chat.vote_left / maxf(Chat.vote_seconds, 0.001), 0.0, 1.0)
+	draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * left), bar.size.y)), RED)
 
 
 ## A soft halo behind a gilded or imperial choice's icon, with a twinkle that comes and goes.

@@ -32,6 +32,7 @@ extends Node
 ##   --men=N            with --autoplay, start the run with N soldiers, legionaries and archers
 ##   --chat-sample=N    with --autoplay, --screen=summary or --bench, N made-up chat names join the legion;
 ##                      --chat-fall=K with --autoplay strikes down the last K of them at --chat-fall-at seconds (default 2), for the fall feed
+##   --votes=A,B,C      every level-up and gods' choice opens chat's vote with these made-up counts, whatever the chat, for a look at it
 ##   --boss=ID          with --autoplay, bring that elite or the chieftain beside the legion; --boss-act=far (stunned, off screen, for the edge badge)|edge (stunned, his feet below the screen, for a look at a big boss half in view)|die (cut down a second in, for a look at his fall)|whirl|shield|band|mend|curse|blink|rage|roar,
 ##                      fall (with --go-to=ravine) stands him at the lip for the legion to shove in,
 ##                      duel|rally|blast|flee for the Gaulish elites and siege|summon for the Gaulish king, onrush|blizzard for the Dacian elites and
@@ -177,6 +178,7 @@ func _ready() -> void:
 	FullGame.finished.connect(_store_said)
 	FullGame.changed.connect(_store_changed)
 	Chat.joined.connect(_chat_joined)
+	Chat.elite_called.connect(_chat_elite)
 	if Touch.phone:
 		touch_pad = TouchPad.new()
 		touch_pad.main = self
@@ -813,6 +815,44 @@ func _chat_joined(name: String) -> void:
 		sim.enlist(name)
 
 
+## Whether chat votes and may send elites: with the setting on and the channel's chat joined.
+func _votes_on() -> bool:
+	return bool(Profile.setting("chat_votes")) and Chat.status == "connected"
+
+
+## Chat's !elite sends one elite into a run under way; chat waits before the next only when one came.
+func _chat_elite() -> void:
+	if _votes_on() and sim != null and Game.in_run(state, settings_from) and sim.horde.call_elite(sim):
+		Chat.elite_sent()
+
+
+## Opens chat's vote on the choice just opened when chat votes on it; with --votes a look opens one on any level-up or gods' choice with those counts.
+func _open_vote() -> void:
+	Chat.close_vote()
+	if args.has("votes"):
+		Chat.open_vote(choices.size(), float(balance.chat.vote_seconds))
+		var counts := str(args.votes).split(",")
+		for k in mini(counts.size(), choices.size()):
+			for j in int(counts[k]):
+				Chat.cast_vote("look_%d_%d" % [k, j], str(k + 1))
+	elif _votes_on() and Game.chat_votes_on(state, sim.level, sim.pending_levels):
+		Chat.open_vote(choices.size(), float(balance.chat.vote_seconds))
+
+
+## Runs chat's vote on the open choice down and takes the row chat chose when it ends; true when it took one.
+func _run_vote(dt: float) -> bool:
+	if not Chat.voting():
+		return false
+	if not _votes_on() and not args.has("votes"):
+		Chat.close_vote()
+		return false
+	var row := Chat.count_down(dt)
+	if row < 0 or row >= choices.size():
+		return false
+	_take_row(row)
+	return true
+
+
 ## `n` different made-up Twitch names, Latin-ish, for looks and the bench.
 static func sample_names(n: int) -> Array:
 	var roots := ["Marcus", "Gaius", "Brutus", "Livia", "Titus", "Decimus", "Cassia", "Quintus", "Aurelia", "Septimus",
@@ -878,6 +918,8 @@ func _process(dt: float) -> void:
 	if store_answer != "":
 		if (Input.is_action_just_pressed("confirm") or Input.is_action_just_pressed("back")) and clock - _answer_at >= float(balance.confirm_delay):
 			close_store_answer()
+		return
+	if Game.choosing(state) and _run_vote(dt):
 		return
 	match state:
 		"title", "camp", "quartermaster", "tablinum", "map", "commanders", "pause", "settings", "over", "saves", "more_games", "offer":
@@ -1039,6 +1081,7 @@ func _banish() -> void:
 		return
 	_press("banish")
 	if choices.is_empty():
+		Chat.close_vote()
 		sim.pending_levels = 0
 		sim.free_choices = 0
 		state = "play"
@@ -1058,11 +1101,15 @@ func _press(id: String) -> void:
 	selected = after.selected
 	_picked = ""
 	banishing = false
+	# The rows have changed, so chat votes again from the start.
+	if Chat.voting():
+		Chat.open_vote(choices.size(), Chat.vote_seconds)
 
 
 ## Leaves the gods' choice for later, with the favour kept.
 func _not_now() -> void:
 	Audio.play("back")
+	Chat.close_vote()
 	state = "play"
 
 
@@ -1246,6 +1293,7 @@ func _open_choices() -> void:
 	showing_build = args.has("show-build")
 	build_pick = str(args.get("build-pick", ""))
 	state = "choose"
+	_open_vote()
 
 
 ## Opens the choice of gods when the favour is full; the run waits while it is open.
@@ -1257,10 +1305,12 @@ func _open_gods() -> void:
 	selected = 0
 	opened_at = clock
 	state = "pray"
+	_open_vote()
 
 
 func _call_god(i: int) -> void:
 	Audio.play("confirm")
+	Chat.close_vote()
 	sim.gods.invoke(sim, choices[i])
 	state = "play"
 	# The confirm key is also the testudo key, so the press that called the god must not raise the shields.
@@ -1278,6 +1328,7 @@ func _look_at_god(id: String) -> void:
 
 func _take(i: int) -> void:
 	Audio.play("confirm")
+	Chat.close_vote()
 	Upgrades.apply(sim, choices[i])
 	state = "play"
 	# The confirm key is also the testudo key, so the press that took the choice must not raise the shields.
