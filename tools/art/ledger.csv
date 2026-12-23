@@ -1495,3 +1495,4 @@ time,kind,name,cost_usd,cost_generations,usd_left
 2026-12-19T19:01:01,frames,tools/art/raw/legionary/brace_walk_north-west,0.0090,0,13.9877
 2026-12-19T19:01:12,frames,tools/art/raw/standard_bearer/brace_walk_north-east,0.0064,0,13.9812
 2026-12-19T19:01:37,frames,tools/art/raw/legionary/brace_walk_north,0.0089,0,13.9723
+2026-12-22T20:18:46,proflash,tools/art/raw/props10/vow_shrine_1.png,0.0235,0,13.9355
