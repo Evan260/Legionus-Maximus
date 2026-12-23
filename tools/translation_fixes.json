@@ -83,8 +83,29 @@
     }
   },
   "fixes": {
-    "Score": {"en": "Score", "pl": "Wynik", "ru": "Счёт"},
-    "Walk away": {"en": "Walk away", "de": "Weitergehen"},
+    "Score": {
+      "en": "Score",
+      "pl": "Wynik",
+      "ru": "Счёт",
+      "uk": "Рахунок",
+      "zh_CN": "得分",
+      "zh_TW": "得分",
+      "de": "Punkte"
+    },
+    "Walk away": {
+      "en": "Walk away",
+      "de": "Weitergehen",
+      "fr": "Partir",
+      "es": "Seguir adelante",
+      "it": "Proseguire",
+      "pt_BR": "Seguir em frente",
+      "pl": "Idź dalej",
+      "tr": "Yoluna devam et",
+      "ja": "立ち去る",
+      "zh_CN": "离开",
+      "zh_TW": "離開",
+      "uk": "Піти"
+    },
     "move": {
       "en": "move",
       "fr": "déplacer",
@@ -812,7 +833,7 @@
       "es": "Bajas",
       "it": "Uccisioni",
       "pt_BR": "Abates",
-      "pl": "Zabici",
+      "pl": "Zabójstwa",
       "tr": "Öldürme",
       "ru": "Убито",
       "uk": "Убито",
@@ -5888,18 +5909,22 @@
     },
     "Denarii +%d%%, rare choices +%d%%.": {
       "en": "Denarii +%d%%, rare choices +%d%%.",
-      "tr": "Denarius +%d%%, nadir seçenekler +%d%%."
+      "tr": "Dinar +%d%%, nadir seçenekler +%d%%."
     },
     "Score +%d%%": {
       "en": "Score +%d%%",
       "tr": "Puan +%d%%",
-      "es": "Puntos +%d%%"
+      "es": "Puntos +%d%%",
+      "pl": "Wynik +%d%%",
+      "ru": "Счёт +%d%%",
+      "uk": "Рахунок +%d%%",
+      "zh_CN": "得分 +%d%%"
     },
     "Type the name of the channel whose chat plays with you.": {
       "en": "Type the name of the channel whose chat plays with you.",
       "es": "Escribe el nombre del canal cuyo chat juega contigo.",
       "fr": "Tapez le nom de la chaîne dont le chat joue avec vous.",
-      "de": "Geben Sie den Namen des Kanals ein, dessen Chat mit Ihnen spielt.",
+      "de": "Gib den Namen des Kanals ein, dessen Chat mit dir spielt.",
       "it": "Digita il nome del canale la cui chat gioca con te.",
       "pt_BR": "Digite o nome do canal cujo chat joga com você.",
       "pl": "Wpisz nazwę kanału, którego czat gra z Tobą.",
@@ -5915,27 +5940,33 @@
       "en": "Vow of the Bare Shield",
       "es": "Voto del Escudo Desnudo",
       "pt_BR": "Voto do Escudo Nu",
-      "pl": "Przysięga Nagiej Tarczy"
+      "pl": "Przysięga Nagiej Tarczy",
+      "zh_CN": "弃盾誓言",
+      "zh_TW": "棄盾誓言",
+      "it": "Voto dello Scudo Nudo"
     },
     "content.vows.blood.text": {
       "en": "Barbarians strike %d%% harder.",
       "tr": "Barbarlar %d%% daha sert vurur.",
       "zh_CN": "野蛮人的攻击力提高 %d%%。",
       "zh_TW": "野蠻人的攻擊力提高 %d%%。",
-      "ja": "バーバリアンの攻撃力が %d%% 上がります。"
+      "ja": "蛮族の攻撃力が %d%% 上がります。"
     },
     "content.vows.horde.text": {
       "en": "%d%% more barbarians come, and %d%% more crowd in.",
       "tr": "%d%% daha fazla barbar gelir ve ordu %d%% daha çok kalabalıklaşır.",
       "zh_CN": "来袭的野蛮人增加 %d%%，人群也密集 %d%%。",
-      "zh_TW": "來襲的野蠻人增加 %d%%，人群也密集 %d%%。"
+      "zh_TW": "來襲的野蠻人增加 %d%%，人群也密集 %d%%。",
+      "fr": "%d%% de barbares en plus arrivent, et %d%% de plus se pressent autour.",
+      "de": "%d%% mehr Barbaren kommen, und %d%% mehr drängen sich heran.",
+      "ko": "야만인이 %d%% 더 많이 오고, %d%% 더 많이 몰려듭니다."
     },
     "content.vows.iron.text": {
       "en": "Barbarians have %d%% more health.",
       "tr": "Barbarların sağlığı %d%% daha fazladır.",
       "zh_CN": "野蛮人的生命值增加 %d%%。",
       "zh_TW": "野蠻人的生命值增加 %d%%。",
-      "ja": "バーバリアンの体力が %d%% 増えます。"
+      "ja": "蛮族の体力が %d%% 増えます。"
     },
     "Chat: type 1-%d   %ds": {
       "en": "Chat: type 1-%d   %ds",
@@ -5961,7 +5992,281 @@
       "tr": "İzleyiciler katılmak için !join yazar. Oylar: 1, 2, 3. !elite bir elit gönderir.",
       "ko": "시청자는 !join 을 입력해 입대합니다. 투표: 1, 2, 3. !elite 는 정예병을 보냅니다.",
       "zh_CN": "观众输入 !join 即可入伍。投票：1、2、3。!elite 会送来一位精英。",
-      "zh_TW": "觀眾輸入 !join 即可入伍。投票：1、2、3。!elite 會送來一位精英。"
+      "zh_TW": "觀眾輸入 !join 即可入伍。投票：1、2、3。!elite 會送來一位精英。",
+      "fr": "Les téléspectateurs tapent !join pour s’engager. Votes : 1, 2, 3. !elite envoie une élite.",
+      "it": "Gli spettatori digitano !join per arruolarsi. Voti: 1, 2, 3. !elite invia un'élite.",
+      "pt_BR": "Os espectadores digitam !join para se alistar. Votos: 1, 2, 3. !elite envia uma elite.",
+      "ja": "視聴者は「!join」と入力して入隊します。投票:1、2、3。!eliteはエリートを送ります。"
+    },
+    "Fine": {
+      "en": "Fine",
+      "fr": "Raffiné",
+      "de": "Edel",
+      "es": "Fino",
+      "it": "Pregiato",
+      "pt_BR": "Refinado",
+      "pl": "Szlachetny",
+      "tr": "Kaliteli",
+      "ru": "Добротный",
+      "uk": "Добротний",
+      "ja": "上質",
+      "ko": "고급",
+      "zh_CN": "精良",
+      "zh_TW": "精良"
+    },
+    "Gilded": {
+      "en": "Gilded",
+      "de": "Vergoldet",
+      "es": "Dorado",
+      "pt_BR": "Dourado",
+      "tr": "Yaldızlı",
+      "ja": "金箔"
+    },
+    "Imperial": {
+      "en": "Imperial",
+      "tr": "Emperyal",
+      "ko": "황제",
+      "zh_CN": "帝王",
+      "zh_TW": "帝王"
+    },
+    "Forsworn": {
+      "en": "Forsworn",
+      "fr": "Abjuré",
+      "de": "Abgeschworen",
+      "es": "Abjurado",
+      "it": "Abiurato",
+      "pt_BR": "Renunciado",
+      "pl": "Wyrzeczone",
+      "tr": "Feragat edildi",
+      "ru": "Под обетом",
+      "uk": "Під обітницею",
+      "ja": "封印",
+      "ko": "봉인됨",
+      "zh_CN": "已封印",
+      "zh_TW": "已封印"
+    },
+    "Daily": {
+      "en": "Daily",
+      "fr": "Quotidien",
+      "it": "Giornaliero",
+      "pt_BR": "Diário",
+      "pl": "Dzienny",
+      "ru": "Ежедневный",
+      "uk": "Щоденний"
+    },
+    "Daily march": {
+      "en": "Daily march",
+      "ja": "デイリー行軍",
+      "zh_CN": "每日行军",
+      "zh_TW": "每日行軍",
+      "tr": "Günlük sefer"
+    },
+    "Same march for everyone today": {
+      "en": "Same march for everyone today",
+      "ja": "今日は全員が同じ行軍",
+      "ko": "오늘은 모두가 같은 행진",
+      "zh_CN": "今天所有人的行军都相同",
+      "zh_TW": "今天所有人的行軍都相同"
+    },
+    "Today's best: %d": {
+      "en": "Today's best: %d",
+      "pl": "Dzisiejszy rekord: %d",
+      "uk": "Найкраще сьогодні: %d",
+      "ja": "本日のベスト: %d",
+      "tr": "Bugünün en iyisi: %d",
+      "zh_TW": "今日最佳：%d"
+    },
+    "Altar of vows": {
+      "en": "Altar of vows",
+      "pl": "Ołtarz przysiąg",
+      "tr": "Yemin Sunağı"
+    },
+    "An altar of vows: march into it to swear a harder battle for a higher score": {
+      "en": "An altar of vows: march into it to swear a harder battle for a higher score",
+      "pl": "Ołtarz przysiąg: wkrocz do niego, by przysiąc cięższą walkę o wyższy wynik",
+      "ru": "Алтарь обетов: войдите в него, чтобы дать обет на более тяжёлую битву ради большего счёта",
+      "uk": "Вівтар обітниць: увійди в нього, щоб дати обітницю на важчу битву заради більшого рахунку",
+      "ja": "誓いの祭壇:進軍して触れると、より高いスコアのためにより厳しい戦いを誓える",
+      "tr": "Yemin sunağı: daha yüksek puan için daha zorlu bir savaşa yemin etmek üzere üstüne yürü",
+      "ko": "서약의 제단: 그쪽으로 진군해 더 높은 점수를 위해 더 힘든 전투를 맹세하세요"
+    },
+    "Bravest of the legion": {
+      "en": "Bravest of the legion",
+      "de": "Die Tapfersten der Legion",
+      "pl": "Najodważniejsi w legionie",
+      "tr": "Lejyonun en yiğitleri",
+      "ru": "Храбрейшие легиона",
+      "uk": "Найхоробріші в легіоні",
+      "ja": "軍団の勇者たち"
+    },
+    "Chat joins the legion": {
+      "en": "Chat joins the legion",
+      "ru": "Чат присоединяется к легиону",
+      "uk": "Чат приєднується до легіону",
+      "ko": "채팅이 군단에 합류",
+      "tr": "Sohbet lejyona katılır",
+      "pl": "Czat dołącza do legionu",
+      "zh_CN": "聊天观众加入军团",
+      "zh_TW": "聊天觀眾加入軍團",
+      "fr": "Le chat rejoint la légion",
+      "es": "El chat se une a la legión",
+      "it": "La chat si unisce alla legione"
+    },
+    "Chat sent an elite!": {
+      "en": "Chat sent an elite!",
+      "pl": "Czat wysłał elitarnego wojownika!",
+      "zh_CN": "聊天室派来了精英！",
+      "zh_TW": "聊天室派來了精英！"
+    },
+    "content.vows.champions.text": {
+      "en": "%d more elite per arrival, %d more alive at once.",
+      "fr": "%d élite de plus à chaque arrivée, %d de plus en vie à la fois.",
+      "de": "%d Elite mehr pro Ankunft, %d mehr gleichzeitig am Leben.",
+      "it": "%d élite in più a ogni arrivo, %d in più in vita contemporaneamente.",
+      "pl": "%d elita więcej na przybycie, %d więcej żywych naraz.",
+      "tr": "Her gelişte %d elit daha, aynı anda %d elit daha hayatta.",
+      "ru": "На %d элиту больше в каждой волне, на %d больше одновременно.",
+      "uk": "На %d еліту більше в кожній хвилі, на %d більше одночасно.",
+      "ja": "エリートの出現数が%d増え、同時に存在できる数も%d増える。",
+      "ko": "정예 출현 시 %d명 추가, 동시 생존 %d명 추가.",
+      "zh_CN": "每批精英多 %d 名，同时存活上限多 %d 名。",
+      "zh_TW": "每批精英多 %d 名，同時存活上限多 %d 名。",
+      "es": "%d élite más por llegada, %d más con vida a la vez.",
+      "pt_BR": "%d elite a mais por chegada, %d a mais vivas ao mesmo tempo."
+    },
+    "content.vows.bare_shield.text": {
+      "en": "The legion can no longer raise the testudo.",
+      "de": "Die Legion kann die Testudo nicht mehr bilden.",
+      "tr": "Lejyon artık testudo oluşturamaz.",
+      "ja": "軍団はもはやTestudoを組めない。",
+      "ko": "군단은 더 이상 Testudo를 펼칠 수 없다.",
+      "es": "La legión ya no puede formar el testudo.",
+      "it": "La legione non può più formare il testudo.",
+      "pt_BR": "A legião não pode mais formar o testudo.",
+      "pl": "Legion nie może już uformować testudo."
+    },
+    "content.vows.haste.text": {
+      "en": "Barbarians move %d%% faster.",
+      "zh_TW": "野蠻人移動速度提高 %d%%。",
+      "ja": "蛮族は %d%%速く動く。"
+    },
+    "content.vows.haste.name": {
+      "en": "Vow of Haste",
+      "ko": "신속의 맹세",
+      "es": "Voto de Prisa",
+      "it": "Voto di Fretta"
+    },
+    "content.vows.horde.name": {
+      "en": "Vow of the Horde",
+      "tr": "Sürünün Yemini",
+      "zh_CN": "蛮群誓言",
+      "zh_TW": "蠻群誓言",
+      "es": "Voto de la Horda",
+      "it": "Voto dell'Orda"
+    },
+    "Leave the altar and swear nothing. It will not come back.": {
+      "en": "Leave the altar and swear nothing. It will not come back.",
+      "it": "Lascia l'altare e non giurare nulla. Non tornerà.",
+      "ru": "Покиньте алтарь, не давая обета. Он не вернётся.",
+      "ja": "何も誓わずに祭壇を去る。祭壇は二度と現れない。",
+      "uk": "Вийди з вівтаря й не давай обітниці. Він не повернеться.",
+      "de": "Verlasse den Altar und schwöre nichts. Er kommt nicht zurück."
+    },
+    "Score %d (%d kills %s)": {
+      "en": "Score %d (%d kills %s)",
+      "es": "Puntuación %d (%d bajas %s)",
+      "pl": "Wynik %d (%d zabójstw %s)",
+      "ru": "Счёт %d (%d убийств %s)",
+      "ja": "スコア %d (撃破数 %d %s)",
+      "ko": "점수 %d (처치 %d %s)",
+      "zh_CN": "得分 %d（击杀 %d %s）",
+      "zh_TW": "得分 %d（擊殺 %d %s）",
+      "uk": "Рахунок %d (%d вбивств %s)",
+      "pt_BR": "Pontuação %d (%d abates %s)"
+    },
+    "Stream": {
+      "en": "Stream",
+      "pl": "Transmisja",
+      "ru": "Стрим",
+      "uk": "Стрім",
+      "zh_CN": "直播",
+      "zh_TW": "直播",
+      "tr": "Yayın"
+    },
+    "Post scores to leaderboards": {
+      "en": "Post scores to leaderboards",
+      "ru": "Публиковать счёт в таблицах лидеров",
+      "uk": "Публікувати рахунок у таблицях лідерів",
+      "pl": "Wysyłaj wyniki do rankingów"
+    },
+    "That name is not allowed": {
+      "en": "That name is not allowed",
+      "pl": "Ta nazwa jest niedozwolona"
+    },
+    "Leaderboard": {
+      "en": "Leaderboard",
+      "pt_BR": "Classificação",
+      "es": "Clasificación"
+    },
+    "Done": {
+      "en": "Done",
+      "fr": "Terminé",
+      "es": "Listo"
+    },
+    "3 to 16 letters, digits or underscores.": {
+      "en": "3 to 16 letters, digits or underscores.",
+      "de": "3 bis 16 Buchstaben, Ziffern oder Unterstriche.",
+      "it": "Da 3 a 16 lettere, cifre o trattini bassi.",
+      "ja": "英数字とアンダースコアで3〜16文字。",
+      "fr": "3 à 16 lettres, chiffres ou tirets bas."
+    },
+    "%s has fallen": {
+      "en": "%s has fallen",
+      "pl": "%s poległ",
+      "ru": "%s пал",
+      "uk": "%s поліг",
+      "ja": "%sが倒れた",
+      "ko": "%s 쓰러졌다"
+    },
+    "Votes: %d": {
+      "en": "Votes: %d",
+      "de": "Stimmen: %d",
+      "uk": "Голоси: %d"
+    },
+    "Connected to #%s": {
+      "en": "Connected to #%s",
+      "tr": "Bağlandı: #%s"
+    },
+    "Connecting…": {
+      "en": "Connecting…",
+      "zh_CN": "连接中…"
+    },
+    "Loading…": {
+      "en": "Loading…",
+      "zh_CN": "加载中…"
+    },
+    "Not set": {
+      "en": "Not set",
+      "ja": "未設定",
+      "pl": "Nie ustawiono"
+    },
+    "No scores yet": {
+      "en": "No scores yet",
+      "uk": "Поки що немає результатів",
+      "pt_BR": "Ainda sem pontuações"
+    },
+    "content.vows.iron.name": {
+      "en": "Vow of Iron",
+      "es": "Voto de Hierro",
+      "it": "Voto di Ferro"
+    },
+    "Swear a vow": {
+      "en": "Swear a vow",
+      "it": "Giura un voto"
+    },
+    "Not connected: check the channel name": {
+      "en": "Not connected: check the channel name",
+      "de": "Nicht verbunden: Prüfe den Kanalnamen"
     }
   }
 }
