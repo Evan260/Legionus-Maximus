@@ -317,7 +317,7 @@ var e_tended := PackedFloat32Array()
 var e_ward := PackedFloat32Array()
 # Which way the last blow that reached each enemy was travelling, or zero, so he falls away from it.
 var e_hit := PackedVector2Array()
-## The uid of the soldier who last struck each enemy, so the kill is his: 0 for the commander or a column guard, -1 for no one yet.
+## The uid of the soldier who last struck each enemy, so the kill is his: 0 when the last harm came from anything else, -1 for no one yet.
 var e_by := PackedInt32Array()
 var ward_cut := 0.0
 ## The Roxolani king's timers for his lancer sweep and for setting the steppe alight.

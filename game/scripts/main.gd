@@ -809,7 +809,7 @@ func _start() -> void:
 
 ## A viewer who typed !join takes a soldier's name while a run is under way.
 func _chat_joined(name: String) -> void:
-	if Game.in_run(state, settings_from) and not sim.over and bool(Profile.setting("chat_join")):
+	if Game.enlists(state, settings_from, sim == null or sim.over, bool(Profile.setting("chat_join"))):
 		sim.enlist(name)
 
 

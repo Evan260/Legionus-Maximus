@@ -1036,7 +1036,9 @@ func _number(i: int, taken: float) -> void:
 
 
 ## `from` is where a direct blow or shot came from, for a boss's shield; it is left out for harm that falls from above or burns.
-func hit(i: int, dmg: float, burn_dps: float = 0.0, src := "", from := Vector2.INF) -> void:
+## `by` is the striking soldier's uid, 0 for any other harm, so a kill goes to whoever struck last.
+func hit(i: int, dmg: float, burn_dps: float = 0.0, src := "", from := Vector2.INF, by := 0) -> void:
+	horde.e_by[i] = by
 	_number(i, _harm(i, dmg * horde.guard_mult(i, from), src_id(src)))
 	if from != Vector2.INF and from != horde.e_pos[i]:
 		horde.e_hit[i] = (horde.e_pos[i] - from).normalized()
@@ -1044,23 +1046,25 @@ func hit(i: int, dmg: float, burn_dps: float = 0.0, src := "", from := Vector2.I
 	horde.e_flash[i] = 0.1
 	if burn_dps > 0.0:
 		var greek: float = float(b.greek_fire.burn_mult) if rank("greek_fire") > 0 else 1.0
-		ignite(i, burn_dps * greek, burn_seconds(), "fire_arrows")
+		ignite(i, burn_dps * greek, burn_seconds(), "fire_arrows", by)
 
 
-## Sets an enemy alight; the burn takes its health on the next update and is counted for `src`.
-func ignite(i: int, dps: float, seconds: float, src := "") -> void:
+## Sets an enemy alight; the burn takes its health on the next update, is counted for `src`, and its kill goes to soldier `by`.
+func ignite(i: int, dps: float, seconds: float, src := "", by := 0) -> void:
 	# The hotter fire keeps its own source, so a god's capped burn is never handed to an uncapped weapon.
 	if dps < horde.e_burn_dps[i] and horde.e_burn[i] > 0.0:
 		return
 	horde.e_burn[i] = maxf(horde.e_burn[i], seconds)
 	horde.e_burn_dps[i] = dps
 	horde.e_burn_src[i] = src_id(src)
+	horde.e_by[i] = by
 
 
 ## Harm from standing in fire: it takes health and shows the flames without lighting a new burn.
 func scorch(i: int, dmg: float, src := "") -> void:
 	_number(i, _harm(i, dmg * horde.guard_mult(i, Vector2.INF), src_id(src)))
 	horde.e_burn[i] = maxf(horde.e_burn[i], 0.4)
+	horde.e_by[i] = 0
 
 
 ## Unit u strikes the nearest enemy in reach once his cooldown is out; `rate` is attack_rate(), which the caller reads once an update.
@@ -1074,8 +1078,7 @@ func melee(u: Dictionary, dmg: float, reach: float, cooldown: float, dt: float, 
 		return
 	strike(u, horde.e_pos[t])
 	# The commander and the stranded column's guards carry no uid and take no credit.
-	horde.e_by[t] = u.get("uid", 0)
-	hit(t, dmg * gladius_mult(false), 0.0, u.type, u.pos)
+	hit(t, dmg * gladius_mult(false), 0.0, u.type, u.pos, u.get("uid", 0))
 	# The overshoot carries over, so the blows keep time at any frame rate; a man with nothing in reach waits at zero and banks none.
 	u.cd += cooldown
 	effects.append({"kind": "slash", "pos": u.pos, "to": horde.e_pos[t], "t": 0.0})
@@ -1101,7 +1104,7 @@ func shoot(kind: String, from: Vector2, to: Vector2, spd: float, dmg: float, pie
 	if counted >= 0:
 		tally(counted, from)
 	var shot := {"kind": kind, "pos": from + dir * 6.0, "vel": dir * spd, "dmg": dmg, "pierce": pierce,
-		"burn": burn, "life": 1.4, "hit": {}, "explode": 0.0, "pin": 0.0, "src": kind, "by": -1}
+		"burn": burn, "life": 1.4, "hit": {}, "explode": 0.0, "pin": 0.0, "src": kind, "by": 0}
 	shot.merge(extra, true)
 	shots.append(shot)
 
@@ -1139,9 +1142,7 @@ func _move_shots(dt: float) -> void:
 					continue
 				# A cataphract's scale armour turns part of every arrow.
 				var armour: float = horde.k_armour[kinds[j]] if s.kind == "arrow" else 0.0
-				if s.by >= 0:
-					horde.e_by[j] = s.by
-				hit(j, s.dmg * (1.0 - armour), s.burn, s.src, pos - s.vel.normalized() * 30.0)
+				hit(j, s.dmg * (1.0 - armour), s.burn, s.src, pos - s.vel.normalized() * 30.0, s.by)
 				if s.pin > 0.0:
 					horde.e_stun[j] = maxf(horde.e_stun[j], s.pin)
 				struck[ids[j]] = true
@@ -1156,11 +1157,9 @@ func _move_shots(dt: float) -> void:
 	shots = keep
 
 
-func _explode(p: Vector2, radius: float, dmg: float, src: String, by := -1) -> void:
+func _explode(p: Vector2, radius: float, dmg: float, src: String, by := 0) -> void:
 	for j in enemies_near(p, radius):
-		if by >= 0:
-			horde.e_by[j] = by
-		hit(j, dmg, 0.0, src)
+		hit(j, dmg, 0.0, src, Vector2.INF, by)
 		if horde.e_pos[j] != p:
 			horde.e_hit[j] = (horde.e_pos[j] - p).normalized()
 	effects.append({"kind": "boom", "pos": p, "t": 0.0, "radius": radius})

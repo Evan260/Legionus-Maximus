@@ -773,14 +773,12 @@ func _sortie(s: Dictionary, dt: float, sim: Sim) -> void:
 			for j in sim.enemies_near(s.pos, strike):
 				if not s.struck.has(sim.horde.e_id[j]):
 					s.struck[sim.horde.e_id[j]] = true
-					sim.horde.e_by[j] = s.uid
-					sim.hit(j, dmg, 0.0, s.type, s.pos)
+					sim.hit(j, dmg, 0.0, s.type, s.pos, s.uid)
 		# The reach counts from the enemy's edge, since touching him pushes him away and a big one could never be reached at his centre.
 		if d - move <= strike + Sim.UNIT_RADIUS + sim.horde.k_radius[sim.horde.e_kind[t]]:
 			sim.strike(s, sim.horde.e_pos[t])
 			if not s.struck.has(sim.horde.e_id[t]):
-				sim.horde.e_by[t] = s.uid
-				sim.hit(t, dmg, 0.0, s.type, s.pos)
+				sim.hit(t, dmg, 0.0, s.type, s.pos, s.uid)
 			sim.effects.append({"kind": "slash", "pos": s.pos, "to": sim.horde.e_pos[t], "t": 0.0})
 			s.cd += float(info.cooldown)
 			s.sortie = 2

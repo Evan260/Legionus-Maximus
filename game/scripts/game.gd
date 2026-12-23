@@ -103,6 +103,11 @@ static func in_run(state: String, settings_from: String) -> bool:
 	return state in ["play", "choose", "pray", "supply", "vow", "pause", "offer"] or (state == "settings" and settings_from == "pause")
 
 
+## Whether a chatter who joins now is enlisted: only while a run is on, before it ends, with the setting on.
+static func enlists(state: String, settings_from: String, over: bool, setting_on: bool) -> bool:
+	return setting_on and not over and in_run(state, settings_from)
+
+
 ## Losing the window's focus while playing pauses the run, but not an autoplay left to run for a look.
 static func pauses_on_focus_loss(state: String, autoplay: bool) -> bool:
 	return state == "play" and not autoplay

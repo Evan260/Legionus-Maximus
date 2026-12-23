@@ -75,9 +75,8 @@ const NOTICE_LINES := 4
 ## How far down the view the god's name, and the chieftain's fall and the victory, are written, as a share of its height.
 const GOD_Y := 0.24
 const BANNER_Y := 0.3
-## The most chat names written over the legion at once, and the seconds before the names not just joined take their next turn.
+## The most chat names written over the legion at once.
 const NAME_LABELS := 12
-const NAME_TURN := 3.0
 ## How far above a soldier's feet his name is written, clear of his helmet.
 const NAME_RISE := 30.0
 ## The commander's sprite round his feet, which the names keep off.
@@ -1381,7 +1380,7 @@ static func fall_feed(sim: Sim, right: float, below := 0.0) -> Array:
 	var y := maxf(badges_top(sim) - Touch.inset_tl.y, below) + Ui.px + 4.0
 	var k := sim.falls.size() - 1
 	while k >= 0 and out.size() < FEED_LINES and sim.time - float(sim.falls[k].at) < secs:
-		var line: String = TranslationServer.translate("%s has fallen") % sim.falls[k].name
+		var line: String = (TranslationServer.translate("%s has fallen") % sim.falls[k].name).to_upper()
 		var at := Vector2(right - Ui.width_at(line, Ui.px), y)
 		out.append({"text": line, "at": at, "rect": plate_rect(line, at, HORIZONTAL_ALIGNMENT_LEFT, -1.0, Ui.px)})
 		y += Ui.leading() + 3.0
@@ -1395,8 +1394,8 @@ func _fall_feed(sim: Sim, right: float) -> Array:
 
 
 ## Which chat names to write over the legion, each entry {name, rect, fresh}: those just joined or fallen first, then the rest
-## by turns every NAME_TURN seconds, each kept only when it lies on screen clear of the others and of `avoid`, at most NAME_LABELS.
-static func name_spots(entries: Array, view: Vector2, now: float, avoid: Array = []) -> Array:
+## by turns, `turn` counting each chat.name_turn_seconds, each kept only when it lies on screen clear of the others and of `avoid`, at most NAME_LABELS.
+static func name_spots(entries: Array, view: Vector2, turn: int, avoid: Array = []) -> Array:
 	var out: Array = []
 	var screen := Rect2(Vector2.ZERO, view)
 	for e in entries:
@@ -1405,7 +1404,7 @@ static func name_spots(entries: Array, view: Vector2, now: float, avoid: Array =
 	var n := entries.size()
 	if n == 0:
 		return out
-	var start := posmod(floori(now / NAME_TURN) * NAME_LABELS, n)
+	var start := posmod(turn * NAME_LABELS, n)
 	for k in n:
 		if out.size() >= NAME_LABELS:
 			break
@@ -1452,7 +1451,7 @@ func _name_labels(sim: Sim, avoid: Array) -> void:
 	keep.append(Rect2(0, 0, Ui.view.x, frame.top))
 	keep.append(Rect2(0, Ui.view.y - frame.low, Ui.view.x, frame.low))
 	keep.append(Rect2(COMMANDER_KEEP.position + sim.commander.pos + shift, COMMANDER_KEEP.size))
-	for e in name_spots(_names, Ui.view, sim.time, keep):
+	for e in name_spots(_names, Ui.view, floori(sim.time / float(sim.b.chat.name_turn_seconds)), keep):
 		_plate(e.rect)
 		text(e.name, Vector2(e.rect.position.x + 2.0, plate_baseline(e.name, e.rect.position.y + Ui.px + 1.0, Ui.px)), FALLEN_NAME if e.fell else (GOLD_LIGHT if e.fresh else CREAM))
 

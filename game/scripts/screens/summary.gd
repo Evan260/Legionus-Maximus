@@ -261,7 +261,8 @@ func _bravest(c: CanvasItem, ui: Ui, brave: Array, top: Vector2, width: float) -
 	for k in brave.size():
 		var x := top.x + k * col_w
 		var kills := str(brave[k][1])
-		ui.fit_text(c, str(brave[k][0]), col_w - ui.width_of(kills) - 16.0, Vector2(x, y), Ui.INK)
+		# A long name is cut short rather than shrunk, since the small size is too small to read at large text.
+		ui.text(c, Ui.clip(str(brave[k][0]), col_w - ui.width_of(kills) - 16.0), Vector2(x, y), Ui.INK)
 		ui.text(c, kills, Vector2(0, y), Ui.RED, HORIZONTAL_ALIGNMENT_RIGHT, x + col_w - 10.0)
 	return y - Ui.px + Ui.leading() + 6.0
 

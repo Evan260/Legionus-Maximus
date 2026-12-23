@@ -15809,6 +15809,42 @@ func test_legion_names_credit_kills_to_the_striking_soldier(b: Dictionary) -> vo
 	check(a.kills == 1 and int(a.soldier_kills.get(archer.uid, 0)) == 1, "an archer's arrow credits the archer (%s)" % [a.soldier_kills])
 
 
+func test_legion_names_harm_from_anything_but_a_soldier_takes_his_credit(b: Dictionary) -> void:
+	var s := _one_soldier(b, 147, "legionary", false)
+	var u: Dictionary = s.soldiers[0]
+	var t := s.horde.spawn("barbarian_club", u.pos + Vector2(10, 0))
+	s.horde.e_hp[t] = 1000.0
+	s._rebuild_grids()
+	s.melee(u, 1.0, 30.0, 1.0, 1.0, 1.0)
+	check(s.horde.e_by[t] == u.uid, "a soldier's scratch marks him")
+	s.hit(t, 1e6, 0.0, "stakes")
+	s._remove_dead()
+	check(s.kills == 1 and s.soldier_kills.is_empty(), "a barbarian the commander's arms finish is nobody's (%s)" % [s.soldier_kills])
+	var harms := {
+		"a torch's fire": func(i: int) -> void: s.ignite(i, 5.0, 2.0, "torches"),
+		"burning ground": func(i: int) -> void: s.scorch(i, 1.0, "torches"),
+		"an onager's blast": func(i: int) -> void: s._explode(s.horde.e_pos[i], 5.0, 1.0, "onager"),
+	}
+	for what in harms:
+		var j := s.horde.spawn("barbarian_club", u.pos + Vector2(200, 0))
+		s.horde.e_hp[j] = 1000.0
+		s._rebuild_grids()
+		s.horde.e_by[j] = u.uid
+		harms[what].call(j)
+		check(s.horde.e_by[j] == 0, "%s takes the soldier's credit" % what)
+	var f := s.horde.spawn("barbarian_club", u.pos + Vector2(-200, 0))
+	s.hit(f, 1.0, 5.0, "archer", Vector2.INF, u.uid)
+	check(s.horde.e_by[f] == u.uid and s.horde.e_burn[f] > 0.0, "a fire arrow's burn stays the archer's")
+
+
+func test_legion_names_chat_enlists_only_in_a_run_with_the_setting_on(_b: Dictionary) -> void:
+	check(Game.enlists("play", "", false, true), "a chatter joins a run being played")
+	check(Game.enlists("settings", "pause", false, true), "and one paused in the settings")
+	check(not Game.enlists("play", "", false, false), "nobody joins with the setting off")
+	check(not Game.enlists("title", "", false, true) and not Game.enlists("settings", "title", false, true), "nobody joins outside a run")
+	check(not Game.enlists("play", "", true, true), "nobody joins once the run is over")
+
+
 func test_legion_names_bravest_are_sorted_by_kills(b: Dictionary) -> void:
 	var s := _quiet_sim(b, 143)
 	for k in 3:
@@ -15861,20 +15897,20 @@ func test_legion_names_labels_never_overlap_and_keep_the_newest(_b: Dictionary) 
 	var view := Vector2(640, 360)
 	var entries := _crowded_names()
 	var shown_at_start: Array = []
-	for now in [0.0, 3.5, 7.0, 100.0]:
-		var spots := Hud.name_spots(entries, view, now)
+	for turn in [0, 1, 2, 33]:
+		var spots := Hud.name_spots(entries, view, turn)
 		var clear := not spots.is_empty()
 		for i in spots.size():
 			clear = clear and Rect2(Vector2.ZERO, view).encloses(spots[i].rect)
 			for j in range(i + 1, spots.size()):
 				clear = clear and not spots[i].rect.intersects(spots[j].rect)
-		check(clear, "at %.1f s the labels lie on screen and never overlap" % now)
-		check(spots.any(func(e: Dictionary) -> bool: return e.name == "Fresh"), "at %.1f s the name that just joined is shown" % now)
-		if now == 0.0:
+		check(clear, "at turn %d the labels lie on screen and never overlap" % turn)
+		check(spots.any(func(e: Dictionary) -> bool: return e.name == "Fresh"), "at turn %d the name that just joined is shown" % turn)
+		if turn == 0:
 			shown_at_start = spots
-	var later := Hud.name_spots(entries, view, 3.5)
-	check(later.any(func(e: Dictionary) -> bool: return not shown_at_start.has(e)), "a few seconds on other names take their turn")
-	var kept := Hud.name_spots(entries, view, 0.0, [Rect2(0, 0, 640, 360)])
+	var later := Hud.name_spots(entries, view, 1)
+	check(later.any(func(e: Dictionary) -> bool: return not shown_at_start.has(e)), "on the next turn other names take theirs")
+	var kept := Hud.name_spots(entries, view, 0, [Rect2(0, 0, 640, 360)])
 	check(kept.is_empty(), "nothing is written over what the labels keep off")
 
 
@@ -15884,10 +15920,10 @@ func test_legion_names_fall_feed_shows_the_last_four_for_six_seconds(b: Dictiona
 		s.falls.append({"name": "Fell%d" % k, "pos": Vector2.ZERO, "at": float(k)})
 	s.time = 6.5
 	var feed := Hud.fall_feed(s, 630.0)
-	check(feed.size() == 4 and str(feed[0].text).contains("Fell5") and str(feed[3].text).contains("Fell2"), "the newest four, newest first (%s)" % [feed.map(func(l: Dictionary) -> String: return l.text)])
+	check(feed.size() == 4 and str(feed[0].text).contains("FELL5") and str(feed[3].text).contains("FELL2"), "the newest four, newest first (%s)" % [feed.map(func(l: Dictionary) -> String: return l.text)])
 	s.time = 10.5
 	feed = Hud.fall_feed(s, 630.0)
-	check(feed.size() == 1 and str(feed[0].text).contains("Fell5"), "each line goes after six seconds")
+	check(feed.size() == 1 and str(feed[0].text).contains("FELL5"), "each line goes after six seconds, in capitals like the rest of the top bar")
 	var kills := Hud.plate_rect("KILLS", Vector2(0, 16.0 + 8.0 * Ui.scale + (11.0 if Ui.scale == 1 else 20.0)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, Ui.px)
 	check(feed[0].rect.end.x <= 634.0 and feed[0].rect.position.y >= kills.end.y, "and ends at the right edge, under the kills (%s)" % feed[0].rect)
 	check(Hud.fall_feed(s, 630.0, 100.0)[0].rect.position.y >= 100.0, "and goes under an achievement card that covers the corner")
