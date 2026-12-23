@@ -59,7 +59,9 @@ func _init(owner_node: Node) -> void:
 func activate(id: String) -> void:
 	var parts := id.split(":")
 	var setup: Dictionary = main.run_setup
-	if parts[0] == "prov":
+	if parts[0] == "board":
+		main.screens.board.open(parts[1])
+	elif parts[0] == "prov":
 		selected = parts[1]
 		if parts[1] != setup.province:
 			setup.province = parts[1]
@@ -480,6 +482,18 @@ func record_rows(id: String) -> Array:
 	return rows
 
 
+## Whether the panel for `id` offers its leaderboards: a province the legion can march to, on a copy that has them.
+func has_board(id: String) -> bool:
+	return Boards.available() and state_of(id) in ["won", "open"]
+
+
+## The Leaderboard button at the panel's top right, on the province name's line, at most half the panel wide.
+static func board_rect() -> Rect2:
+	var r := panel_rect()
+	var bw := minf(Ui.width_at(TranslationServer.translate("Leaderboard").to_upper(), Ui.px) + 12.0, r.size.x / 2.0)
+	return Rect2(r.end.x - 6.0 - bw, r.position.y + 5.0, bw, Ui.leading() + 2.0)
+
+
 ## The parchment panel for one province: its name and state, records, the difficulty and, once it is won, the mode switches.
 func _panel(c: CanvasItem, ui: Ui, id: String) -> void:
 	var content: Content = main.content
@@ -492,7 +506,12 @@ func _panel(c: CanvasItem, ui: Ui, id: String) -> void:
 	var w := r.size.x - 16.0
 	var y := r.position.y + 6.0 + Ui.px
 	var state := state_of(id)
-	ui.fit_text(c, info.name.to_upper(), w, Vector2(x, y), Ui.INK if state != "fog" and state != "locked" else Ui.MUTED)
+	var name_w := w
+	if has_board(id):
+		var b := board_rect()
+		ui.button(c, b, "board:" + id, tr("Leaderboard").to_upper(), "", true, null, true)
+		name_w = b.position.x - x - 6.0
+	ui.fit_text(c, info.name.to_upper(), name_w, Vector2(x, y), Ui.INK if state != "fog" and state != "locked" else Ui.MUTED)
 	y += Ui.leading()
 	var shut := state == "fog" or state == "locked"
 	# With large text the plate by the node already says whether the province is won or open.
@@ -622,6 +641,7 @@ func _links(ui: Ui, ids: Array) -> void:
 			for m in MODES:
 				switches.append("%s:%s" % [m[0], selected])
 	var chosen: String = levels[maxi(0, Sim.DIFFICULTIES.find(main.run_setup.difficulty))] if not levels.is_empty() else ""
+	var board := "board:" + selected if has_board(selected) else ""
 	for i in ids.size():
 		var here: String = "prov:" + ids[i]
 		var before: String = ("prov:" + ids[i - 1]) if i > 0 else here
@@ -636,10 +656,14 @@ func _links(ui: Ui, ids: Array) -> void:
 	for k in levels.size():
 		ui.link(levels[k], Vector2.LEFT, levels[maxi(k - 1, 0)])
 		ui.link(levels[k], Vector2.RIGHT, levels[mini(k + 1, levels.size() - 1)])
-		ui.link(levels[k], Vector2.UP, levels[k])
+		ui.link(levels[k], Vector2.UP, board if board != "" else levels[k])
 		ui.link(levels[k], Vector2.DOWN, switches[0] if not switches.is_empty() else node)
 	for k in switches.size():
 		ui.link(switches[k], Vector2.UP, chosen)
 		ui.link(switches[k], Vector2.DOWN, node)
 		ui.link(switches[k], Vector2.LEFT, switches[maxi(k - 1, 0)])
 		ui.link(switches[k], Vector2.RIGHT, switches[mini(k + 1, switches.size() - 1)])
+	if board != "":
+		for dir in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
+			ui.link(board, dir, board)
+		ui.link(board, Vector2.DOWN, chosen)

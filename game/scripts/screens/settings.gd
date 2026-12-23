@@ -32,6 +32,10 @@ var restore_box: RestoreBox = null
 var redeem_box: RedeemBox = null
 ## The Stream page's channel box while its page is open.
 var channel_box: ChannelBox = null
+## The leaderboard name's box while its page is open.
+var name_box: NameBox = null
+## Whether the name's page was opened by itself from the summary, which it goes back to.
+var _name_alone := false
 ## Opens a web page or another app's link, true when something opened it; the tests replace it so no browser starts.
 var open_url := func(url: String) -> bool: return OS.shell_open(url) == OK
 
@@ -62,6 +66,9 @@ static func rows() -> Array:
 		out.append("play_stats")
 	if Chat.available():
 		out.append("stream")
+	if Boards.available():
+		out.append("board_name")
+		out.append("boards")
 	if rates:
 		out.append("rate")
 	# Google Play and the App Store ask for the privacy policy to be reachable from inside the game.
@@ -81,6 +88,8 @@ func enter() -> void:
 	restore_box = null
 	redeem_box = null
 	channel_box = null
+	name_box = null
+	_name_alone = false
 
 
 ## Makes the audio buses a later sound plays through and sets each one's volume from the 0 to 1 settings.
@@ -120,6 +129,11 @@ func back() -> bool:
 		channel_box = null
 		main.ui.focus = "channel"
 		return true
+	if page == "board_name":
+		name_box = null
+		page = "main"
+		main.ui.focus = "board_name"
+		return not _name_alone
 	if page != "main":
 		main.ui.focus = page if rows().has(page) else ""
 		page = "main"
@@ -153,8 +167,12 @@ func activate(id: String) -> void:
 		main.ui.focus = ""
 	elif id.begins_with("channel_") and channel_box != null:
 		channel_box.activate(id)
-	elif id == "chat_join" or id == "chat_votes":
+	elif id == "chat_join" or id == "chat_votes" or id == "boards":
 		_put(id, not bool(Profile.setting(id)))
+	elif id == "board_name":
+		open_name(false)
+	elif id.begins_with("name_") and name_box != null:
+		name_box.activate(id)
 	elif id == "play_stats":
 		_put("play_stats", not bool(Profile.setting("play_stats")))
 	elif id == "privacy":
@@ -213,6 +231,25 @@ func set_channel(name: String) -> void:
 	back()
 
 
+## Opens the leaderboard name's page; `alone` when the summary opened it, so leaving goes straight back there.
+func open_name(alone: bool) -> void:
+	page = "board_name"
+	_name_alone = alone
+	name_box = NameBox.new(str(Profile.setting("board_name")), set_board_name, _leave_name, Boards.result.get("error", "") == "refused")
+	main.ui.focus = ""
+
+
+## Keeps the name typed in the box, which posts the last run under it when that waited for a name.
+func set_board_name(typed: String) -> void:
+	Boards.keep_name(typed)
+	_leave_name()
+
+
+func _leave_name() -> void:
+	if not back():
+		main.close_settings()
+
+
 ## Leaves Redeem a code for the main page, when it is the page open.
 func close_redeem() -> void:
 	if page == "redeem":
@@ -227,6 +264,8 @@ func capture(event: InputEvent) -> bool:
 		return redeem_box.capture(event)
 	if page == "channel" and channel_box != null:
 		return channel_box.capture(event)
+	if page == "board_name" and name_box != null:
+		return name_box.capture(event)
 	if waiting.is_empty():
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -266,6 +305,8 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		_draw_stream(c, ui)
 	elif page == "channel" and channel_box != null:
 		channel_box.draw(c, ui)
+	elif page == "board_name" and name_box != null:
+		name_box.draw(c, ui)
 	elif page == "restore" and restore_box != null:
 		restore_box.draw(c, ui)
 	elif page == "redeem" and redeem_box != null:
@@ -325,6 +366,12 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 				ui.button(c, rect, "controls", tr("Keys and buttons"), "")
 			"stream":
 				ui.button(c, rect, "stream", tr("Stream"), "")
+			"board_name":
+				# A usable Steam name is the one posted, so the typed name waits until Steam has none.
+				var shown := Boards.player_name()
+				ui.button(c, rect, "board_name", tr("Leaderboard name"), shown if shown != "" else tr("Not set"), Boards.steam_name() == "")
+			"boards":
+				ui.button(c, rect, "boards", tr("Post scores to leaderboards"), tr("On") if bool(Profile.setting("boards")) else tr("Off"))
 			"play_stats":
 				ui.button(c, rect, "play_stats", tr("Share anonymous play stats"), tr("On") if bool(Profile.setting("play_stats")) else tr("Off"))
 				var at := Vector2((Ui.W - note_w) / 2.0, Ui.middle(y, note_h, note, note_size))

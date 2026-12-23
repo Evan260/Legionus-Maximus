@@ -18,9 +18,10 @@ extends Node
 ##   --hold-choice      with --autoplay, give a level at once and leave its choices open; --select=N picks out choice N (from 0); --tier=N (0 to 3) forces the first choice's rarity; --show-build shows a phone's legion build in their place, --build-pick=ID with that upgrade's details beside it
 ##   --easy, --hard     start the run at that difficulty
 ##   --endless, --decimatio   start the run in that mode
-##   --screen=NAME      open a screen (camp, quartermaster, tablinum, map, commanders, settings, title, saves, more_games) with a sample profile, for screenshots;
+##   --screen=NAME      open a screen (camp, quartermaster, tablinum, map, commanders, settings, title, saves, more_games, board) with a sample profile, for screenshots;
 ##                      summary runs a skipped autoplay to its end and shows the run summary
 ##   --page=controls    with --screen=settings, open the key and button page; --page=delete with --screen=saves asks about deleting a game
+##   --board-sample     the leaderboards answer from a made-up server under the name Marcus_Plays, for --screen=board and the summary
 ##   --save-dir=NAME    keep the save slots and settings in user://NAME, for looking at or playing with saves that are not the player's
 ##   --lang=CODE        show the game in that language (fr, de, es, it, pt_BR, pl, tr, ru, uk, ja, ko, zh_CN, zh_TW) without saving it
 ##   --text-size=N      use text size 1 or 2 without saving it
@@ -187,7 +188,10 @@ func _ready() -> void:
 	screens = {"camp": CampScreen.new(self), "quartermaster": QuartermasterScreen.new(self), "tablinum": TablinumScreen.new(self),
 		"map": MapScreen.new(self), "commanders": CommandersScreen.new(self), "title": TitleScreen.new(self), "pause": PauseScreen.new(self),
 		"settings": SettingsScreen.new(self), "over": SummaryScreen.new(self), "saves": SavesScreen.new(self), "more_games": MoreGamesScreen.new(self),
-		"offer": OfferScreen.new(self)}
+		"offer": OfferScreen.new(self), "board": BoardScreen.new(self)}
+	if args.has("board-sample"):
+		Profile.settings.board_name = "Marcus_Plays"
+		Boards.send = _board_sample
 	update_card = UpdateCard.new(self)
 	if args.has("text-size"):
 		Profile.settings.text_size = int(args["text-size"])
@@ -206,6 +210,10 @@ func _ready() -> void:
 		if state == "settings":
 			screens.settings.enter()
 			screens.settings.page = args.get("page", "main")
+			if args.get("page", "") == "board_name":
+				screens.settings.open_name(false)
+		if state == "board":
+			screens.board.open(run_setup.province)
 		if state == "saves" and args.get("page", "") == "delete":
 			screens.saves.confirming = maxi(1, Profile.slot)
 			ui.focus = "no"
@@ -791,6 +799,7 @@ func _finish_run() -> void:
 	Profile.record_run(sim)
 	Steamworks.check(sim, true)
 	PlayStats.note_save(Profile.data)
+	Boards.post(sim)
 	# Only the Steam demo ends a run at its limit; the website's copy offers the full game there instead, which is trial_end.
 	if sim.demo_over and not sim.demo_offer:
 		PlayStats.reach(PlayStats.DEMO_END)
@@ -856,6 +865,18 @@ func _run_vote(dt: float) -> bool:
 		return false
 	_take_row(row)
 	return true
+
+
+## A made-up leaderboard server for --board-sample: a post ranks 12 of 340, and a board has a top 10 that leaves the player 12th.
+func _board_sample(query: String, _body: Dictionary, done: Callable) -> void:
+	if query == "":
+		done.call(200, {"ok": true, "rank": 12, "of": 340, "best": 2900})
+		return
+	var top: Array = []
+	var names := sample_names(11)
+	for k in 10:
+		top.append({"rank": k + 1, "name": names[k + 1], "score": 9800 - k * 610, "kills": 7100 - k * 420, "seconds": 3540 - k * 170})
+	done.call(200, {"top": top, "you": {"rank": 12, "score": 2900}, "of": 340})
 
 
 ## `n` different made-up Twitch names, Latin-ish, for looks and the bench.
@@ -1260,6 +1281,9 @@ func _back() -> void:
 			ui.focus = "more_games"
 		"offer":
 			pass
+		"board":
+			state = "map"
+			ui.focus = "board:" + screens.board.province
 		_:
 			_enter_camp(state)
 

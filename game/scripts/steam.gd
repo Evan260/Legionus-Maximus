@@ -95,6 +95,11 @@ func running() -> bool:
 	return steam != null
 
 
+## The player's Steam name, or "" without Steam.
+func persona_name() -> String:
+	return str(steam.call("getPersonaName")) if steam else ""
+
+
 func _overlay_toggled(active: bool, _user_initiated := false, _app_id := 0) -> void:
 	if active:
 		overlay_opened.emit()

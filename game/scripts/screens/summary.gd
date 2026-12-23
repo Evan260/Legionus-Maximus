@@ -65,6 +65,9 @@ func activate(id: String) -> void:
 		Steamworks.open_store()
 	elif id == "unlock":
 		FullGame.buy()
+	elif id == "board_name":
+		main.open_settings("over")
+		main.screens.settings.open_name(true)
 
 
 static func clock(seconds: float) -> String:
@@ -219,6 +222,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	if scored != "":
 		ui.fit_text(c, scored, r.size.x - 24.0, Vector2(lx, cap_y + Ui.px), Ui.RED)
 		cap_y += Ui.leading() + 6.0
+	cap_y = _board_rows(c, ui, Vector2(lx, cap_y), r.size.x - 24.0)
 	var brave := sim.bravest(int(main.balance.chat.bravest))
 	if not brave.is_empty():
 		cap_y = _bravest(c, ui, brave, Vector2(lx, cap_y), r.size.x - 24.0)
@@ -251,6 +255,36 @@ static func score_line(sim: Sim) -> String:
 	if sim.vows.is_empty():
 		return ""
 	return TranslationServer.translate("Score %d (%d kills %s)") % [sim.score(), sim.kills, Hud.vow_mult_text(sim)]
+
+
+## What the summary says of the run's post to its leaderboard, as [line, button]: either may be "" and both are for a run that posted nothing.
+static func board_words(posting: bool, result: Dictionary) -> PackedStringArray:
+	if posting:
+		return PackedStringArray([TranslationServer.translate("Loading…"), ""])
+	if result.has("rank"):
+		return PackedStringArray([TranslationServer.translate("Rank %d of %d") % [int(result.rank), int(result.of)], ""])
+	match str(result.get("error", "")):
+		"offline":
+			return PackedStringArray([TranslationServer.translate("Leaderboard unavailable"), ""])
+		"name":
+			return PackedStringArray(["", TranslationServer.translate("Set a name to join the leaderboard")])
+		"refused":
+			return PackedStringArray([TranslationServer.translate("That name is not allowed"), TranslationServer.translate("Set a name to join the leaderboard")])
+	return PackedStringArray(["", ""])
+
+
+## The leaderboard's line and the button to set a name, each on a row of its own from `top`; returns the y below them.
+func _board_rows(c: CanvasItem, ui: Ui, top: Vector2, width: float) -> float:
+	var words := board_words(Boards.posting, Boards.result)
+	var y := top.y
+	if words[0] != "":
+		ui.fit_text(c, words[0], width, Vector2(top.x, y + Ui.px), Ui.RED if Boards.result.has("rank") else Ui.BROWN)
+		y += Ui.leading() + 6.0
+	if words[1] != "":
+		var h := 22.0 if Ui.scale > 1 else 16.0
+		ui.button(c, Rect2(top.x, y - 2.0, minf(width, ui.width_of(words[1].to_upper()) + 24.0), h), "board_name", words[1].to_upper(), "", true, null, true)
+		y += h + 6.0
+	return y
 
 
 ## The named soldiers with the most kills, each name with its kills in a column of its own under the heading; returns the y below them.

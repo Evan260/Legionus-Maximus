@@ -130,6 +130,8 @@ var commander_id := "tribune"
 var difficulty := "medium"
 var endless := false
 var decimatio := false
+## The day of a daily run in UTC, as YYYY-MM-DD, whose leaderboard it posts to; "" for any other run.
+var daily_date := ""
 var bonuses := {}:
 	set(value):
 		bonuses = value
@@ -220,6 +222,7 @@ func _init(balance: Dictionary, game_content: Content, options := {}) -> void:
 		difficulty = "medium"
 	endless = options.get("endless", false)
 	decimatio = options.get("decimatio", false)
+	daily_date = str(options.get("daily_date", ""))
 	ravine_tip = options.get("ravine_tip", true)
 	demo_seconds = float(options.get("demo_seconds", 0.0))
 	demo_offer = bool(options.get("demo_offer", false))

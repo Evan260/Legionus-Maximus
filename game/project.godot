@@ -29,6 +29,7 @@ Steamworks="*res://scripts/steam.gd"
 Landscape="*res://scripts/landscape.gd"
 PlayStats="*res://scripts/play_stats.gd"
 Chat="*res://scripts/chat.gd"
+Boards="*res://scripts/boards.gd"
 
 [display]
 
