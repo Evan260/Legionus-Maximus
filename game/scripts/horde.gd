@@ -30,6 +30,11 @@ var province: String
 ## The size of the view in world pixels, which Ui.fit_view keeps up to date, so the headless bots that cannot load Ui still spawn beyond the screen.
 static var view := Vector2(640, 360)
 var time := 0.0
+## Enemies an endless run adds to the crowd's limit, and the minutes already counted into it.
+var crowd_extra := 0.0
+var crowd_minutes := 0
+## Set by the frame guard when the screen cannot keep up, so the crowd stops rising.
+var crowd_hold := false
 
 # Per kind, indexed by e_kind. Every enemy in content.json has a slot, whether or not it is drawn yet.
 var kind_ids: Array = []
@@ -752,6 +757,7 @@ func update(dt: float, sim: Sim) -> void:
 		trail.append(commander.pos)
 		if trail.size() > int(b.war_band.get("loop_samples", 0)):
 			trail.remove_at(0)
+	_grow_crowd(sim)
 	_spawn(dt, sim)
 	_pursue(sim)
 	_chieftain(dt, sim)
@@ -827,10 +833,21 @@ func _vow(key: String) -> float:
 	return owner_sim.vow_amount(key) if owner_sim != null else 0.0
 
 
-## How many ordinary enemies the run lets gather round the legion, from the `crowd` block in balance.json, more under the vow of the horde.
+## How many ordinary enemies the run lets gather round the legion, from the `crowd` block in balance.json plus an endless run's rise, more under the vow of the horde, never past the field's total.
 func crowd_limit() -> int:
 	var cfg: Dictionary = b.get("crowd", {})
-	return int(float(cfg.get(run_difficulty, cfg.get("medium", 1 << 30))) * (1.0 + _vow("crowd")))
+	var base := float(cfg.get(run_difficulty, cfg.get("medium", 1 << 30))) + float(int(crowd_extra))
+	return mini(int(base * (1.0 + _vow("crowd"))), int(b.max_enemies))
+
+
+## Adds the endless rise to the crowd for each whole minute since the win, until the frame guard holds it.
+func _grow_crowd(sim: Sim) -> void:
+	if sim.endless_since < 0.0 or crowd_hold:
+		return
+	var minutes := int(floorf((time - sim.endless_since) / float(b.endless.step_seconds)))
+	if minutes > crowd_minutes:
+		crowd_extra += float(minutes - crowd_minutes) * float(b.endless.crowd_per_minute)
+		crowd_minutes = minutes
 
 
 ## True when no more enemies may join: the field is at its total or the crowd round the legion is at its limit.

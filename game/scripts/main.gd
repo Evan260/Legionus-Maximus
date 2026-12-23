@@ -74,6 +74,9 @@ var march_to_fort := false
 var args := {}
 var shot_at := -1.0
 var clock := 0.0
+## The running average of real frame time in a run, and how many frames in a row it has been slow.
+var frame_average := 0.0
+var slow_frames := 0
 var ui := Ui.new()
 var screens := {}
 var update_card: UpdateCard
@@ -690,6 +693,8 @@ func _store_answer_input(event: InputEvent) -> void:
 
 
 func _new_sim() -> void:
+	frame_average = 0.0
+	slow_frames = 0
 	sim = Sim.new(balance, content, _run_options())
 	sim.show_numbers = bool(Profile.setting("numbers"))
 	sim.blood = bool(Profile.setting("blood"))
@@ -891,6 +896,7 @@ func _process(dt: float) -> void:
 				sim.build_wall()
 			if Input.is_action_just_pressed("bridge") or _pad("bridge"):
 				sim.build_bridge()
+			_watch_frames(dt)
 			var step := sim.slowed(minf(dt, 1.0 / 30.0))
 			var steps := Game.steps_for(step)
 			for k in steps:
@@ -948,6 +954,17 @@ func _process(dt: float) -> void:
 			elif Input.is_action_just_pressed("confirm"):
 				if Game.confirm_allowed(state, opened_at, clock, balance):
 					_take_vow(selected)
+
+
+## Holds an endless run's crowd where it is once the real frame time stays slow, so a phone keeps its frame rate. Looks, tests and headless runs have no meaningful frame time and never hold it.
+func _watch_frames(dt: float) -> void:
+	if not sim.endless or Profile.disabled or DisplayServer.get_name() == "headless" or sim.horde.crowd_hold:
+		return
+	var cfg: Dictionary = balance.endless
+	frame_average = lerpf(frame_average, dt, 0.1) if frame_average > 0.0 else dt
+	slow_frames = slow_frames + 1 if frame_average > float(cfg.slow_frame) else 0
+	if slow_frames >= int(cfg.slow_frames):
+		sim.horde.crowd_hold = true
 
 
 ## What a frame of the run leads to: its end, the offer of the full game at the demo's limit, a supply cart's choice, an altar's vows or a level-up.

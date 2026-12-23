@@ -2699,6 +2699,32 @@ func _mode_sim(b: Dictionary, options: Dictionary) -> Sim:
 	return s
 
 
+func test_endless_crowd_rises_and_holds(b: Dictionary) -> void:
+	var s := _mode_sim(b, {"seed": 112, "endless": true})
+	var base := s.horde.crowd_limit()
+	check(s.legion.cap == int(b.endless.legion_cap), "an endless legion's cap is %d (%d)" % [int(b.endless.legion_cap), s.legion.cap])
+	s.time = 600.0
+	s.horde.time = s.time
+	s.horde._grow_crowd(s)
+	check(s.horde.crowd_limit() == base, "before the win the crowd's limit is the ordinary one")
+	s.endless_since = 600.0
+	s.time = 600.0 + 3.0 * float(b.endless.step_seconds) + 1.0
+	s.horde.time = s.time
+	s.horde._grow_crowd(s)
+	var per := int(b.endless.crowd_per_minute)
+	check(s.horde.crowd_limit() == base + 3 * per, "three minutes after the win it is %d more (%d)" % [3 * per, s.horde.crowd_limit() - base])
+	s.horde.crowd_hold = true
+	s.time += 5.0 * float(b.endless.step_seconds)
+	s.horde.time = s.time
+	s.horde._grow_crowd(s)
+	check(s.horde.crowd_limit() == base + 3 * per, "a held crowd stops rising")
+	s.horde.crowd_hold = false
+	s.horde.crowd_extra = 1e6
+	check(s.horde.crowd_limit() == int(b.max_enemies), "the limit never passes the field's total")
+	var plain := _mode_sim(b, {"seed": 112})
+	check(plain.legion.cap == int(b.legion_cap), "an ordinary run keeps its legion cap")
+
+
 func test_endless_keeps_going_after_the_chieftain(b: Dictionary) -> void:
 	var s := _mode_sim(b, {"seed": 110, "endless": true})
 	s.time = float(b.chieftain_at) - 0.01
