@@ -1,6 +1,6 @@
 class_name SummaryScreen
 extends RefCounted
-## The summary after a run: the numbers, the damage each weapon did as bars, what the run unlocked, and the legion's size over the run as a line.
+## The summary after a run: the numbers, the damage each weapon did as bars, the bravest soldiers chat named, what the run unlocked, and the legion's size over the run as a line.
 
 const BARS := 8
 ## Seconds between one unlock appearing and the next.
@@ -219,6 +219,9 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	if scored != "":
 		ui.fit_text(c, scored, r.size.x - 24.0, Vector2(lx, cap_y + Ui.px), Ui.RED)
 		cap_y += Ui.leading() + 6.0
+	var brave := sim.bravest(int(main.balance.chat.bravest))
+	if not brave.is_empty():
+		cap_y = _bravest(c, ui, brave, Vector2(lx, cap_y), r.size.x - 24.0)
 	var gained: Array = unlocks(main.profile_at_start, Profile.data, main.content, sim.province) if not main.profile_at_start.is_empty() else []
 	if not gained.is_empty():
 		var room := r.end.y - (30.0 if s > 1 else 22.0) - 14.0 - 6.0 - (40.0 if s == 1 else 0.0) - (cap_y - 2.0) - 8.0
@@ -248,6 +251,19 @@ static func score_line(sim: Sim) -> String:
 	if sim.vows.is_empty():
 		return ""
 	return TranslationServer.translate("Score %d (%d kills %s)") % [sim.score(), sim.kills, Hud.vow_mult_text(sim)]
+
+
+## The named soldiers with the most kills, each name with its kills in a column of its own under the heading; returns the y below them.
+func _bravest(c: CanvasItem, ui: Ui, brave: Array, top: Vector2, width: float) -> float:
+	ui.text(c, tr("Bravest of the legion").to_upper(), Vector2(top.x, top.y + Ui.px), Ui.BROWN)
+	var col_w := floorf(width / brave.size())
+	var y := top.y + Ui.px + Ui.leading()
+	for k in brave.size():
+		var x := top.x + k * col_w
+		var kills := str(brave[k][1])
+		ui.fit_text(c, str(brave[k][0]), col_w - ui.width_of(kills) - 16.0, Vector2(x, y), Ui.INK)
+		ui.text(c, kills, Vector2(0, y), Ui.RED, HORIZONTAL_ALIGNMENT_RIGHT, x + col_w - 10.0)
+	return y - Ui.px + Ui.leading() + 6.0
 
 
 ## The victory reveal over the darkened field: gold rays turning behind a great VICTORY between laurels, coins raining,

@@ -30,6 +30,8 @@ extends Node
 ##   --give=ID,ID:RANK  start the run with these arms or drills at the rank (default 1), or that many of a recruit, for looking at them
 ##   --timber=N         with --autoplay, start the run carrying that much timber
 ##   --men=N            with --autoplay, start the run with N soldiers, legionaries and archers
+##   --chat-sample=N    with --autoplay, --screen=summary or --bench, N made-up chat names join the legion;
+##                      --chat-fall=K with --autoplay strikes down the last K of them at --chat-fall-at seconds (default 2), for the fall feed
 ##   --boss=ID          with --autoplay, bring that elite or the chieftain beside the legion; --boss-act=far (stunned, off screen, for the edge badge)|edge (stunned, his feet below the screen, for a look at a big boss half in view)|die (cut down a second in, for a look at his fall)|whirl|shield|band|mend|curse|blink|rage|roar,
 ##                      fall (with --go-to=ravine) stands him at the lip for the legion to shove in,
 ##                      duel|rally|blast|flee for the Gaulish elites and siege|summon for the Gaulish king, onrush|blizzard for the Dacian elites and
@@ -96,6 +98,8 @@ var cart_at := -1.0
 var altar_at := -1.0
 # When the look started by --boss-act=die cuts the chieftain down, on the real clock.
 var slay_at := -1.0
+# When the look started by --chat-fall strikes down named soldiers, on the real clock.
+var chat_fall_at := -1.0
 # The buttons --press has still to press, each as [second on the real clock, id], and when --type types its keys.
 var presses: Array = []
 var type_at := -1.0
@@ -172,6 +176,7 @@ func _ready() -> void:
 	world.hud = hud
 	FullGame.finished.connect(_store_said)
 	FullGame.changed.connect(_store_changed)
+	Chat.joined.connect(_chat_joined)
 	if Touch.phone:
 		touch_pad = TouchPad.new()
 		touch_pad.main = self
@@ -221,6 +226,11 @@ func _ready() -> void:
 		for i in int(args.men):
 			sim.add_soldier("archer" if i % 3 == 1 else "legionary")
 		sim.legion.place_all(sim.facing_angle)
+	if args.has("chat-sample") and state == "play":
+		for name in sample_names(int(args["chat-sample"])):
+			sim.enlist(name)
+		if args.has("chat-fall"):
+			chat_fall_at = float(args.get("chat-fall-at", "2"))
 	if args.has("go-to") and state == "play":
 		_go_to(str(args["go-to"]))
 	if args.has("card") and content.achievements.has(args.card):
@@ -556,6 +566,8 @@ func _summary_shot(won := false) -> void:
 	_start()
 	for id in str(args.get("vows", "")).split(",", false):
 		sim.swear(id)
+	for name in sample_names(int(args.get("chat-sample", "0"))):
+		sim.enlist(name)
 	if won:
 		for i in 60 * 30:
 			sim.update(1.0 / 30.0, Vector2(cos(sim.time * 0.3), sin(sim.time * 0.3)), false)
@@ -795,6 +807,23 @@ func _start() -> void:
 	state = "play"
 
 
+## A viewer who typed !join takes a soldier's name while a run is under way.
+func _chat_joined(name: String) -> void:
+	if Game.in_run(state, settings_from) and not sim.over and bool(Profile.setting("chat_join")):
+		sim.enlist(name)
+
+
+## `n` different made-up Twitch names, Latin-ish, for looks and the bench.
+static func sample_names(n: int) -> Array:
+	var roots := ["Marcus", "Gaius", "Brutus", "Livia", "Titus", "Decimus", "Cassia", "Quintus", "Aurelia", "Septimus",
+		"Lucius", "Tullia", "Varro", "Flavia", "Otho", "Crassus", "Valeria", "Severa", "Aulus", "Drusilla"]
+	var forms := ["%s_Plays", "xX_%s_Xx", "%s99", "Sir%s", "%s_TV", "The%s", "%sLegit", "%s_GG"]
+	var out: Array = []
+	for i in mini(n, roots.size() * forms.size()):
+		out.append((forms[i / roots.size()] % roots[i % roots.size()]).left(Chat.NAME_LENGTH))
+	return out
+
+
 ## Types the text into the open screen as keys would, each | pressing Enter and waiting --type-gap seconds.
 func _type_keys(text: String) -> void:
 	var parts := text.split("|")
@@ -873,6 +902,12 @@ func _process(dt: float) -> void:
 				var ci := sim.chieftain_index()
 				if ci >= 0:
 					sim.hit(ci, 1e12, 0.0, "", sim.commander.pos)
+			if chat_fall_at >= 0.0 and clock >= chat_fall_at:
+				chat_fall_at = -1.0
+				var named := sim.soldiers.filter(func(u: Dictionary) -> bool: return u.name != "")
+				for u in named.slice(maxi(0, named.size() - int(args["chat-fall"]))):
+					u.hp = 0.0
+				sim.legion.remove_fallen(sim)
 			if win_at >= 0.0 and sim.time >= win_at:
 				win_at = -1.0
 				sim.win(sim.commander.pos)
@@ -1582,6 +1617,8 @@ func _bench() -> void:
 	for id in content.arms:
 		if content.arms[id].implemented:
 			s.ranks[id] = 3
+	for name in sample_names(int(args.get("chat-sample", "0"))):
+		s.enlist(name)
 	var mix := ["legionary", "archer", "cavalry", "standard_bearer", "medicus", "ballista", "centurion", "legionary", "archer"]
 	for i in 100:
 		s.add_soldier(mix[i % mix.size()])
@@ -1604,6 +1641,7 @@ func _bench() -> void:
 		spent += took
 		worst = maxi(worst, took)
 	var ms := spent / 1000.0 / frames
-	print("BENCH %d enemies, %d soldiers: %.2f ms per update, worst %.2f ms" % [s.horde.e_pos.size(), s.soldiers.size(), ms, worst / 1000.0])
+	var named := s.soldiers.filter(func(u: Dictionary) -> bool: return u.name != "").size()
+	print("BENCH %d enemies, %d soldiers (%d named): %.2f ms per update, worst %.2f ms" % [s.horde.e_pos.size(), s.soldiers.size(), named, ms, worst / 1000.0])
 	get_tree().quit()
 

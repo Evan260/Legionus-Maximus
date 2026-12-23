@@ -15759,6 +15759,140 @@ func test_the_loading_bar_stays_in_sight_on_every_screen_shape(_b: Dictionary) -
 		bar.free()
 
 
+func test_legion_names_go_to_the_oldest_unnamed_soldier_then_wait(b: Dictionary) -> void:
+	var s := _quiet_sim(b, 140)
+	s.add_soldier("legionary")
+	var first: Dictionary = s.soldiers[0]
+	var second: Dictionary = s.soldiers[1]
+	var third: Dictionary = s.soldiers[2]
+	check(first.uid < second.uid and second.uid < third.uid and first.name == "", "each soldier has his own number and no name yet")
+	# The newest man stands first in the roll, so the oldest is found by number and not by place.
+	s.soldiers = [third, first, second]
+	s.enlist("Marcus_Plays")
+	s.enlist("xX_Gaius_Xx")
+	check(first.name == "Marcus_Plays" and second.name == "xX_Gaius_Xx" and third.name == "", "names go to the oldest unnamed soldiers first")
+	s.enlist("Brutus99")
+	s.enlist("Livia_TV")
+	check(third.name == "Brutus99" and s.name_queue == ["Livia_TV"], "with every soldier named the next name waits (%s)" % [s.name_queue])
+	s.enlist("Livia_TV")
+	s.enlist("Marcus_Plays")
+	check(s.name_queue == ["Livia_TV"] and first.name == "Marcus_Plays", "a name already waiting or carried is ignored")
+	s.add_soldier("archer")
+	check(s.soldiers[-1].name == "Livia_TV" and s.name_queue.is_empty(), "a new soldier takes the waiting name")
+	first.hp = 0.0
+	s.legion.remove_fallen(s)
+	var fell: Array = s.events.filter(func(e: Dictionary) -> bool: return e.kind == "named_fell")
+	check(fell.size() == 1 and fell[0].name == "Marcus_Plays", "a named soldier's fall is reported with his name")
+	check(s.falls.size() == 1 and s.falls[0].name == "Marcus_Plays", "and kept for the fall feed")
+	s.enlist("Marcus_Plays")
+	check(s.name_queue == ["Marcus_Plays"], "a fallen soldier's name may join again")
+
+
+func test_legion_names_credit_kills_to_the_striking_soldier(b: Dictionary) -> void:
+	var s := _one_soldier(b, 141, "legionary", false)
+	var u: Dictionary = s.soldiers[0]
+	s.enlist("Titus_GG")
+	var t := s.horde.spawn("barbarian_club", u.pos + Vector2(10, 0))
+	check(s.horde.e_by[t] == -1, "a new barbarian has been struck by nobody")
+	s._rebuild_grids()
+	s.melee(u, 999.0, 30.0, 1.0, 1.0, 1.0)
+	check(s.horde.e_by[t] == u.uid, "a blow marks the soldier who struck it")
+	s._remove_dead()
+	check(int(s.soldier_kills.get(u.uid, 0)) == 1, "the kill is his (%s)" % [s.soldier_kills])
+	check(s.bravest(3) == [["Titus_GG", 1]], "and his name's (%s)" % [s.bravest(3)])
+	var a := _one_soldier(b, 142, "archer", false)
+	var archer: Dictionary = a.soldiers[0]
+	var far := a.horde.spawn("barbarian_club", archer.pos + Vector2(100, 0))
+	a.horde.e_hp[far] = 1.0
+	for k in 90:
+		a.update(1.0 / 60.0, Vector2.ZERO, false)
+	check(a.kills == 1 and int(a.soldier_kills.get(archer.uid, 0)) == 1, "an archer's arrow credits the archer (%s)" % [a.soldier_kills])
+
+
+func test_legion_names_bravest_are_sorted_by_kills(b: Dictionary) -> void:
+	var s := _quiet_sim(b, 143)
+	for k in 3:
+		s.add_soldier("legionary")
+	var men: Array = s.soldiers.duplicate()
+	# Kills made before a man was named are not his name's.
+	s.soldier_kills[men[0].uid] = 4
+	for name in ["Quintus_Plays", "Cassia99", "SirOtho", "Varro_TV"]:
+		s.enlist(name)
+	s.soldier_kills[men[0].uid] = 6
+	s.soldier_kills[men[1].uid] = 9
+	s.soldier_kills[men[2].uid] = 5
+	men[2].hp = 0.0
+	s.legion.remove_fallen(s)
+	check(s.honour.get("SirOtho") == 5, "a fallen man's kills are kept under his name (%s)" % [s.honour])
+	check(s.bravest(3) == [["Cassia99", 9], ["SirOtho", 5], ["Quintus_Plays", 2]], "the three bravest, most kills first (%s)" % [s.bravest(3)])
+	check(s.bravest(9).size() == 4, "every named soldier, fallen or living, counts once")
+	check(_quiet_sim(b, 144).bravest(3).is_empty(), "a legion with no names has no bravest")
+
+
+func test_legion_names_struck_by_follows_a_barbarian_through_removals(b: Dictionary) -> void:
+	var s := _quiet_sim(b, 145)
+	var h := s.horde
+	var by_id := {}
+	for k in 5:
+		var i := h.spawn("barbarian_club", Vector2(200 + 20 * k, 0))
+		h.e_by[i] = 10 + k
+		by_id[h.e_id[i]] = 10 + k
+	h.remove_at(h.e_pos.size() - 1)
+	h.remove_at(1)
+	var kept := h.e_by.size() == h.e_id.size() and h.e_id.size() == 3
+	for i in h.e_id.size():
+		kept = kept and h.e_by[i] == by_id[h.e_id[i]]
+	check(kept, "each barbarian keeps who struck him when the last and a middle one are removed (%s)" % [h.e_by])
+
+
+## Name labels in a block 200 by 150, many more than fit, the last one just joined.
+func _crowded_names() -> Array:
+	var entries: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for k in 80:
+		var at := Vector2(220, 100) + Vector2(rng.randf() * 200.0, rng.randf() * 150.0)
+		entries.append({"name": "Name%d" % k, "rect": Rect2(at, Vector2(60, 10)), "fresh": false})
+	entries.append({"name": "Fresh", "rect": entries[0].rect, "fresh": true})
+	return entries
+
+
+func test_legion_names_labels_never_overlap_and_keep_the_newest(_b: Dictionary) -> void:
+	var view := Vector2(640, 360)
+	var entries := _crowded_names()
+	var shown_at_start: Array = []
+	for now in [0.0, 3.5, 7.0, 100.0]:
+		var spots := Hud.name_spots(entries, view, now)
+		var clear := not spots.is_empty()
+		for i in spots.size():
+			clear = clear and Rect2(Vector2.ZERO, view).encloses(spots[i].rect)
+			for j in range(i + 1, spots.size()):
+				clear = clear and not spots[i].rect.intersects(spots[j].rect)
+		check(clear, "at %.1f s the labels lie on screen and never overlap" % now)
+		check(spots.any(func(e: Dictionary) -> bool: return e.name == "Fresh"), "at %.1f s the name that just joined is shown" % now)
+		if now == 0.0:
+			shown_at_start = spots
+	var later := Hud.name_spots(entries, view, 3.5)
+	check(later.any(func(e: Dictionary) -> bool: return not shown_at_start.has(e)), "a few seconds on other names take their turn")
+	var kept := Hud.name_spots(entries, view, 0.0, [Rect2(0, 0, 640, 360)])
+	check(kept.is_empty(), "nothing is written over what the labels keep off")
+
+
+func test_legion_names_fall_feed_shows_the_last_four_for_six_seconds(b: Dictionary) -> void:
+	var s := _quiet_sim(b, 146)
+	for k in 6:
+		s.falls.append({"name": "Fell%d" % k, "pos": Vector2.ZERO, "at": float(k)})
+	s.time = 6.5
+	var feed := Hud.fall_feed(s, 630.0)
+	check(feed.size() == 4 and str(feed[0].text).contains("Fell5") and str(feed[3].text).contains("Fell2"), "the newest four, newest first (%s)" % [feed.map(func(l: Dictionary) -> String: return l.text)])
+	s.time = 10.5
+	feed = Hud.fall_feed(s, 630.0)
+	check(feed.size() == 1 and str(feed[0].text).contains("Fell5"), "each line goes after six seconds")
+	var kills := Hud.plate_rect("KILLS", Vector2(0, 16.0 + 8.0 * Ui.scale + (11.0 if Ui.scale == 1 else 20.0)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, Ui.px)
+	check(feed[0].rect.end.x <= 634.0 and feed[0].rect.position.y >= kills.end.y, "and ends at the right edge, under the kills (%s)" % feed[0].rect)
+	check(Hud.fall_feed(s, 630.0, 100.0)[0].rect.position.y >= 100.0, "and goes under an achievement card that covers the corner")
+
+
 ## The SlowSundayPhone plugin's purchase methods and signals, answered by hand.
 class FakeStore:
 	signal billing_connected

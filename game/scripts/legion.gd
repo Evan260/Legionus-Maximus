@@ -44,6 +44,12 @@ var _hurt: Array = []
 var _hurt_ready := false
 ## The middle of the bridge whose deck the commander last stood on, so the men behind him keep filing over it after he steps off; INF for none.
 var _crossing := Vector2.INF
+## The chat names waiting for a soldier, the same array as `Sim.name_queue`, so a new soldier takes the first.
+var name_queue: Array = []
+## The run's clock, kept by the sim, for when a soldier took his name.
+var time := 0.0
+# The uid the last soldier added was given; they count from 1, since a blow marked 0 is the commander's.
+var _last_uid := 0
 
 
 func _init(balance: Dictionary, game_content: Content, random: RandomNumberGenerator, ranks: Dictionary) -> void:
@@ -97,10 +103,13 @@ func add(type: String) -> bool:
 		return false
 	var info: Dictionary = _content.recruits[type]
 	var hp := max_hp_of(type)
+	_last_uid += 1
+	var name: String = name_queue.pop_front() if not name_queue.is_empty() else ""
 	soldiers.append({"type": type, "info": info, "place": info.place, "pos": commander.pos, "target": commander.pos,
 		"hp": hp, "max_hp": hp, "cd": _rng.randf() * 0.5, "anim": _rng.randf() * 8.0, "facing": Vector2.RIGHT,
 		"moving": false, "flash": 0.0, "haste": 1.0, "guard": null, "sortie": 0, "struck": {}, "struck_at": -1e9,
-		"strike_dir": Vector2.RIGHT, "shield": bool(info.get("shield", false))})
+		"strike_dir": Vector2.RIGHT, "shield": bool(info.get("shield", false)),
+		"uid": _last_uid, "name": name, "named_at": time if name != "" else -1e9, "kills_from": 0})
 	return true
 
 
@@ -477,6 +486,8 @@ func remove_fallen(sim: Sim) -> void:
 				var times: Array = _b.drills.reserves_seconds
 				reserves.append({"type": s.type, "t": float(times[mini(sim.rank("reserves"), times.size()) - 1])})
 			sim.effects.append({"kind": "fallen", "pos": s.pos, "t": 0.0, "type": s.type, "facing": s.facing})
+			if s.name != "":
+				sim.named_fell(s)
 	soldiers = alive
 
 
@@ -621,7 +632,7 @@ func _missile(s: Dictionary, dt: float, sim: Sim) -> void:
 	var dmg := float(info.damage) * sim.gladius_mult(true)
 	var fire := sim.rank("fire_arrows")
 	sim.shoot("arrow", s.pos, sim.horde.e_pos[t], float(info.arrow_speed), dmg, int(stat(s.type, "pierce")),
-		(_b.fire_arrows.dps + _b.fire_arrows.dps_per_level * (fire - 1)) if fire > 0 else 0.0, {"src": s.type})
+		(_b.fire_arrows.dps + _b.fire_arrows.dps_per_level * (fire - 1)) if fire > 0 else 0.0, {"src": s.type, "by": s.uid})
 
 
 func _ballista(s: Dictionary, dt: float, sim: Sim) -> void:
@@ -637,7 +648,7 @@ func _ballista(s: Dictionary, dt: float, sim: Sim) -> void:
 	s.cd += float(info.cooldown)
 	sim.strike(s, sim.horde.e_pos[t])
 	sim.shoot("bolt", s.pos, sim.horde.e_pos[t], float(info.bolt_speed), float(info.damage), int(info.pierce), 0.0,
-		{"life": reach / float(info.bolt_speed), "explode": stat(s.type, "explode_radius"), "src": s.type})
+		{"life": reach / float(info.bolt_speed), "explode": stat(s.type, "explode_radius"), "src": s.type, "by": s.uid})
 
 
 func _shout(s: Dictionary, dt: float, sim: Sim) -> void:
@@ -762,11 +773,13 @@ func _sortie(s: Dictionary, dt: float, sim: Sim) -> void:
 			for j in sim.enemies_near(s.pos, strike):
 				if not s.struck.has(sim.horde.e_id[j]):
 					s.struck[sim.horde.e_id[j]] = true
+					sim.horde.e_by[j] = s.uid
 					sim.hit(j, dmg, 0.0, s.type, s.pos)
 		# The reach counts from the enemy's edge, since touching him pushes him away and a big one could never be reached at his centre.
 		if d - move <= strike + Sim.UNIT_RADIUS + sim.horde.k_radius[sim.horde.e_kind[t]]:
 			sim.strike(s, sim.horde.e_pos[t])
 			if not s.struck.has(sim.horde.e_id[t]):
+				sim.horde.e_by[t] = s.uid
 				sim.hit(t, dmg, 0.0, s.type, s.pos)
 			sim.effects.append({"kind": "slash", "pos": s.pos, "to": sim.horde.e_pos[t], "t": 0.0})
 			s.cd += float(info.cooldown)

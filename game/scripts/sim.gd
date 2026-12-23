@@ -200,6 +200,14 @@ var ravine_tip := true
 var ravine_tip_shown := false
 # Barbarians thrown into a ravine, by id, with the lip a boss was shoved off (INF for the rest, who drop nothing).
 var _plunged := {}
+## Chat names waiting for a soldier to carry them, first come first served.
+var name_queue: Array = []
+## The kills of each soldier, by his uid.
+var soldier_kills := {}
+## The kills of each named soldier who has fallen, by name.
+var honour := {}
+## Every named soldier who fell this run, oldest first, as {name, pos, at}.
+var falls: Array = []
 
 
 func _init(balance: Dictionary, game_content: Content, options := {}) -> void:
@@ -223,6 +231,7 @@ func _init(balance: Dictionary, game_content: Content, options := {}) -> void:
 	vow_rng.seed = rng.seed ^ 0x5bd1e995
 	var kit: Dictionary = content.commanders[commander_id]
 	legion = Legion.new(b, content, rng, ranks)
+	legion.name_queue = name_queue
 	arms = Arms.new(rng)
 	legion.commander_hp_add = bonus_amount("start_health")
 	legion.commander_hp_mult = float(kit.get("hp_mult", 1.0))
@@ -436,6 +445,45 @@ func add_soldier(type: String) -> void:
 	legion.add(type)
 
 
+## A chat viewer joins: the oldest unnamed soldier takes the name, or it waits for the next recruit; a name already waiting or carried is ignored.
+func enlist(name: String) -> void:
+	if name == "" or name_queue.has(name):
+		return
+	var oldest: Dictionary = {}
+	for u in soldiers:
+		if u.name == name:
+			return
+		if u.name == "" and (oldest.is_empty() or u.uid < oldest.uid):
+			oldest = u
+	if oldest.is_empty():
+		name_queue.append(name)
+		return
+	oldest.name = name
+	oldest.named_at = time
+	oldest.kills_from = int(soldier_kills.get(oldest.uid, 0))
+
+
+## A named soldier falls: his kills are kept under his name, and the fall is reported and kept for the feed.
+func named_fell(u: Dictionary) -> void:
+	honour[u.name] = int(honour.get(u.name, 0)) + int(soldier_kills.get(u.uid, 0)) - int(u.kills_from)
+	falls.append({"name": u.name, "pos": u.pos, "at": time})
+	if events.size() < EVENT_CAP:
+		events.append({"kind": "named_fell", "pos": u.pos, "name": u.name})
+
+
+## The `n` named soldiers, living or fallen, with the most kills since they were named, as [[name, kills], ...], most first.
+func bravest(n: int) -> Array:
+	var kills_of := honour.duplicate()
+	for u in soldiers:
+		if u.name != "":
+			kills_of[u.name] = int(kills_of.get(u.name, 0)) + int(soldier_kills.get(u.uid, 0)) - int(u.kills_from)
+	var rows: Array = []
+	for name in kills_of:
+		rows.append([name, kills_of[name]])
+	rows.sort_custom(func(a: Array, c: Array) -> bool: return a[1] > c[1])
+	return rows.slice(0, n)
+
+
 ## The commander's own march before any upgrade, which the pace of the barbarians on foot is measured against.
 func base_pace() -> float:
 	return float(content.base_commander.speed) * float(content.commanders[commander_id].get("speed_mult", 1.0))
@@ -519,6 +567,7 @@ func update(dt: float, move: Vector2, testudo_pressed: bool) -> void:
 		return
 	time += dt
 	terrain.clock = time
+	legion.time = time
 	if testudo_pressed and testudo_charge >= 1.0 and testudo_left <= 0.0 and not testudo_forsworn():
 		event("testudo", commander.pos)
 		testudo_left = testudo_hold_at(rank("testudo"))
@@ -1024,6 +1073,8 @@ func melee(u: Dictionary, dmg: float, reach: float, cooldown: float, dt: float, 
 		u.cd = 0.0
 		return
 	strike(u, horde.e_pos[t])
+	# The commander and the stranded column's guards carry no uid and take no credit.
+	horde.e_by[t] = u.get("uid", 0)
 	hit(t, dmg * gladius_mult(false), 0.0, u.type, u.pos)
 	# The overshoot carries over, so the blows keep time at any frame rate; a man with nothing in reach waits at zero and banks none.
 	u.cd += cooldown
@@ -1043,14 +1094,14 @@ func _legion_attacks(dt: float) -> void:
 	legion.update(dt, self)
 
 
-## A missile in flight; extra can set explode, pin, life and src.
+## A missile in flight; extra can set explode, pin, life, src and by, the uid of the soldier who loosed it.
 func shoot(kind: String, from: Vector2, to: Vector2, spd: float, dmg: float, pierce: int, burn: float = 0.0, extra: Dictionary = {}) -> void:
 	var dir := (to - from).normalized()
 	var counted := COUNTED.find(kind)
 	if counted >= 0:
 		tally(counted, from)
 	var shot := {"kind": kind, "pos": from + dir * 6.0, "vel": dir * spd, "dmg": dmg, "pierce": pierce,
-		"burn": burn, "life": 1.4, "hit": {}, "explode": 0.0, "pin": 0.0, "src": kind}
+		"burn": burn, "life": 1.4, "hit": {}, "explode": 0.0, "pin": 0.0, "src": kind, "by": -1}
 	shot.merge(extra, true)
 	shots.append(shot)
 
@@ -1088,6 +1139,8 @@ func _move_shots(dt: float) -> void:
 					continue
 				# A cataphract's scale armour turns part of every arrow.
 				var armour: float = horde.k_armour[kinds[j]] if s.kind == "arrow" else 0.0
+				if s.by >= 0:
+					horde.e_by[j] = s.by
 				hit(j, s.dmg * (1.0 - armour), s.burn, s.src, pos - s.vel.normalized() * 30.0)
 				if s.pin > 0.0:
 					horde.e_stun[j] = maxf(horde.e_stun[j], s.pin)
@@ -1099,12 +1152,14 @@ func _move_shots(dt: float) -> void:
 		if not spent and s.life > 0.0:
 			keep.append(s)
 		elif s.explode > 0.0:
-			_explode(s.pos, s.explode, s.dmg, s.src)
+			_explode(s.pos, s.explode, s.dmg, s.src, s.by)
 	shots = keep
 
 
-func _explode(p: Vector2, radius: float, dmg: float, src: String) -> void:
+func _explode(p: Vector2, radius: float, dmg: float, src: String, by := -1) -> void:
 	for j in enemies_near(p, radius):
+		if by >= 0:
+			horde.e_by[j] = by
 		hit(j, dmg, 0.0, src)
 		if horde.e_pos[j] != p:
 			horde.e_hit[j] = (horde.e_pos[j] - p).normalized()
@@ -1140,6 +1195,9 @@ func _kill(i: int) -> void:
 	if not was_full and gods.full(b):
 		event("godready", commander.pos)
 	tally(1, horde.e_pos[i])
+	var by := horde.e_by[i]
+	if by > 0:
+		soldier_kills[by] = int(soldier_kills.get(by, 0)) + 1
 	killed_kinds[id] = true
 	if horde.e_bare[i] == 1:
 		horde.bare_kills += 1
@@ -1512,6 +1570,8 @@ func _decimate() -> void:
 		var gone: Dictionary = soldiers[k]
 		soldiers.remove_at(k)
 		effects.append({"kind": "fallen", "pos": gone.pos, "t": 0.0, "type": gone.type, "facing": gone.facing})
+		if gone.name != "":
+			named_fell(gone)
 
 
 ## Seconds the legion has lasted since the chieftain fell in an endless run.

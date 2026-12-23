@@ -75,6 +75,17 @@ const NOTICE_LINES := 4
 ## How far down the view the god's name, and the chieftain's fall and the victory, are written, as a share of its height.
 const GOD_Y := 0.24
 const BANNER_Y := 0.3
+## The most chat names written over the legion at once, and the seconds before the names not just joined take their next turn.
+const NAME_LABELS := 12
+const NAME_TURN := 3.0
+## How far above a soldier's feet his name is written, clear of his helmet.
+const NAME_RISE := 30.0
+## The commander's sprite round his feet, which the names keep off.
+const COMMANDER_KEEP := Rect2(-19, -44, 38, 46)
+## The colour of a fallen soldier's name, over his body and in the fall feed.
+const FALLEN_NAME := Color(1.0, 0.6, 0.5)
+## The most lines the fall feed shows.
+const FEED_LINES := 4
 
 var main: Node
 var ui: Ui
@@ -90,6 +101,12 @@ var plates: Array[Rect2] = []
 var _drawn_at := Vector2.ZERO
 ## The achievement cards, drawn above the phone's touch buttons, which are drawn over the rest of the HUD.
 var _cards: Node2D
+# The chat names that could be written this frame, as {name, rect, fresh, fell}, kept from frame to frame so a big legion builds none anew.
+var _names: Array = []
+# Each chat name's width at the text size and font it was measured in.
+var _name_w := {}
+var _name_px := 0
+var _name_font: Font
 
 
 func _ready() -> void:
@@ -218,20 +235,27 @@ func _card_top() -> float:
 	return top
 
 
+## Where the achievement card stands once slid in, or an empty rect while none shows.
+func card_rect() -> Rect2:
+	if not Steamworks.card_visible(main.state):
+		return Rect2()
+	var big := Ui.scale > 1
+	var w := 190.0 if not big else 280.0
+	# A long name takes a second line, and the card grows to hold it.
+	var name_lines := mini(Ui.block(str(Steamworks.card.name).to_upper(), w - 40.0, 2).lines, 2)
+	var h := 16.0 + (1.0 + name_lines) * Ui.leading() + (4.0 if big else 0.0)
+	return Rect2(Ui.view.x - 6.0 - Touch.inset_br.x - w, _card_top(), w, h)
+
+
 ## An achievement card sliding in at the top right, a parchment panel with a laurel, over whatever is on screen.
 func _card(c: CanvasItem) -> void:
 	var card: Dictionary = Steamworks.card
 	if not Steamworks.card_visible(main.state):
 		return
-	var big := Ui.scale > 1
-	var W := Ui.view.x
-	var w := 190.0 if not big else 280.0
-	var room := w - 40.0
-	# A long name takes a second line, and the card grows to hold it.
-	var name_lines := mini(Ui.block(str(card.name).to_upper(), room, 2).lines, 2)
-	var h := 16.0 + (1.0 + name_lines) * Ui.leading() + (4.0 if big else 0.0)
-	var slide := Steamworks.card_slide()
-	var r := Rect2(lerpf(W + 2.0, W - 6.0 - Touch.inset_br.x - w, slide), _card_top(), w, h)
+	var r := card_rect()
+	var h := r.size.y
+	var room := r.size.x - 40.0
+	r.position.x = lerpf(Ui.view.x + 2.0, r.position.x, Steamworks.card_slide())
 	ui.panel(c, r)
 	var wreath: Texture2D = LAUREL
 	c.draw_texture(wreath, (r.position + Vector2(18.0, h / 2.0) - wreath.get_size() / 2.0).round())
@@ -364,7 +388,9 @@ func _scene() -> void:
 			for banner in [god_banner_rect(sim), chief_banner_rect(sim)]:
 				if banner.has_area():
 					avoid.append(banner)
-			_objective_arrows(sim, avoid)
+			for line in _fall_feed(sim, _right_edge(Ui.view.x - Touch.inset_tl.x - Touch.inset_br.x)):
+				avoid.append(Rect2(line.rect.position + Touch.inset_tl, line.rect.size).grow(2.0))
+			_name_labels(sim, avoid + _objective_arrows(sim, avoid))
 	_god_banner(sim)
 	_chief_banner(sim)
 	_victory_banner(sim)
@@ -428,6 +454,8 @@ func _top_bar_in(sim: Sim, W: float, H: float) -> void:
 			var size := Ui.fit_size(line, RUN_LINE_ROOM)
 			plated_text(Ui.clip(line, RUN_LINE_ROOM, size), Vector2(10, y2), MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size)
 			_vow_strip(sim)
+			for fell in _fall_feed(sim, right):
+				plated_text(fell.text, fell.at, FALLEN_NAME)
 	# The pause and summary screens write their key hints along the bottom, so the bottom row is left to them.
 	if main.screens.has(main.state):
 		_chieftain_line(sim, W, y1, big)
@@ -1302,8 +1330,8 @@ static func badge_frame(sim: Sim, view: Vector2, state: String, buttons: Diction
 	return {"top": badges_top(sim), "low": bottom_band(view), "avoid": avoid}
 
 
-## Badges at the screen's edge pointing to each objective not yet done and to the fort, and a notice when one is done.
-func _objective_arrows(sim: Sim, avoid: Array) -> void:
+## Badges at the screen's edge pointing to each objective not yet done and to the fort, and a notice when one is done; returns the rects they cover.
+func _objective_arrows(sim: Sim, avoid: Array) -> Array:
 	var view := Ui.view
 	var frame := badge_frame(sim, view, main.state, touch_layout())
 	var top: float = frame.top
@@ -1319,13 +1347,18 @@ func _objective_arrows(sim: Sim, avoid: Array) -> void:
 	var radius := badge_radius()
 	# The point pulses so it catches the eye at the edge of a busy screen.
 	var reach := tip_length() * (1.0 + 0.15 * sin(sim.time * 5.0))
+	var covered: Array = []
 	for l in laid:
 		if not l.on_screen:
 			_badge(l, atlas, radius, reach, sim.time)
+			covered.append(l.badge.grow(tip_length() * 1.15 + 2.0))
 	if not said.is_empty():
 		_notice(said)
+		covered.append(said.rect.grow(2.0))
 	for l in laid:
 		var r: Rect2 = l.label
+		if r.size.x > 0.0:
+			covered.append(r.grow(2.0))
 		if l.on_screen:
 			text(l.name, Vector2(r.position.x, r.position.y + Ui.px), GOLD_LIGHT)
 			continue
@@ -1337,6 +1370,107 @@ func _objective_arrows(sim: Sim, avoid: Array) -> void:
 		var y := Ui.middle(plate.position.y, plate.size.y - Ui.leading() * (roundf(r.size.y / Ui.leading()) - 1.0), l.name)
 		text(l.name, Vector2(r.position.x, y), GOLD_LIGHT if l.kind != "fort" and l.kind != "chieftain" else CREAM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		text(l.dist, Vector2(r.position.x, y + Ui.leading()), CREAM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	return covered
+
+
+## The fall feed at the right under the top bar, newest first: the last FEED_LINES named soldiers to fall within `chat.feed_seconds`,
+## each as {text, at (where plated_text writes it), rect (its plate)} in the safe area's coordinates, ending at `right` and starting below `below`.
+static func fall_feed(sim: Sim, right: float, below := 0.0) -> Array:
+	var out: Array = []
+	var secs := float(sim.b.chat.feed_seconds)
+	var y := maxf(badges_top(sim) - Touch.inset_tl.y, below) + Ui.px + 4.0
+	var k := sim.falls.size() - 1
+	while k >= 0 and out.size() < FEED_LINES and sim.time - float(sim.falls[k].at) < secs:
+		var line: String = TranslationServer.translate("%s has fallen") % sim.falls[k].name
+		var at := Vector2(right - Ui.width_at(line, Ui.px), y)
+		out.append({"text": line, "at": at, "rect": plate_rect(line, at, HORIZONTAL_ALIGNMENT_LEFT, -1.0, Ui.px)})
+		y += Ui.leading() + 3.0
+		k -= 1
+	return out
+
+
+## The fall feed as drawn this frame, moved down under an achievement card while one shows, since the card covers that corner.
+func _fall_feed(sim: Sim, right: float) -> Array:
+	return fall_feed(sim, right, card_rect().end.y - Touch.inset_tl.y)
+
+
+## Which chat names to write over the legion, each entry {name, rect, fresh}: those just joined or fallen first, then the rest
+## by turns every NAME_TURN seconds, each kept only when it lies on screen clear of the others and of `avoid`, at most NAME_LABELS.
+static func name_spots(entries: Array, view: Vector2, now: float, avoid: Array = []) -> Array:
+	var out: Array = []
+	var screen := Rect2(Vector2.ZERO, view)
+	for e in entries:
+		if out.size() < NAME_LABELS and e.fresh and _name_clear(e.rect, out, screen, avoid):
+			out.append(e)
+	var n := entries.size()
+	if n == 0:
+		return out
+	var start := posmod(floori(now / NAME_TURN) * NAME_LABELS, n)
+	for k in n:
+		if out.size() >= NAME_LABELS:
+			break
+		var e: Dictionary = entries[(start + k) % n]
+		if not e.fresh and _name_clear(e.rect, out, screen, avoid):
+			out.append(e)
+	return out
+
+
+static func _name_clear(r: Rect2, placed: Array, screen: Rect2, avoid: Array) -> bool:
+	if not screen.encloses(r):
+		return false
+	for a in avoid:
+		if a.intersects(r):
+			return false
+	# Labels keep a few pixels apart, so names on neighbouring rows read as separate labels and not as a list.
+	for p in placed:
+		if p.rect.grow_individual(2.0, 3.0, 2.0, 3.0).intersects(r):
+			return false
+	return true
+
+
+## The chat names over the soldiers who carry them and over those just fallen, clear of the commander, the screen's edges and `avoid`.
+func _name_labels(sim: Sim, avoid: Array) -> void:
+	if Ui.px != _name_px or Ui.font() != _name_font:
+		_name_w.clear()
+		_name_px = Ui.px
+		_name_font = Ui.font()
+	var shift: Vector2 = main.world.position
+	var fresh := float(sim.b.chat.fresh_seconds)
+	var n := 0
+	for u in sim.soldiers:
+		if u.name != "":
+			n = _name_entry(n, u.name, u.pos + shift, sim.time - float(u.named_at) < fresh, false)
+	var k := sim.falls.size() - 1
+	while k >= 0 and sim.time - float(sim.falls[k].at) < fresh:
+		n = _name_entry(n, sim.falls[k].name, sim.falls[k].pos + shift, true, true)
+		k -= 1
+	_names.resize(n)
+	if n == 0:
+		return
+	var frame := badge_frame(sim, Ui.view, main.state, touch_layout())
+	var keep: Array = avoid + frame.avoid
+	keep.append(Rect2(0, 0, Ui.view.x, frame.top))
+	keep.append(Rect2(0, Ui.view.y - frame.low, Ui.view.x, frame.low))
+	keep.append(Rect2(COMMANDER_KEEP.position + sim.commander.pos + shift, COMMANDER_KEEP.size))
+	for e in name_spots(_names, Ui.view, sim.time, keep):
+		_plate(e.rect)
+		text(e.name, Vector2(e.rect.position.x + 2.0, plate_baseline(e.name, e.rect.position.y + Ui.px + 1.0, Ui.px)), FALLEN_NAME if e.fell else (GOLD_LIGHT if e.fresh else CREAM))
+
+
+## Fills the `n`th entry of `_names` for a name whose bearer's feet stand at `feet` on screen, and returns the count after it.
+func _name_entry(n: int, name: String, feet: Vector2, fresh: bool, fell: bool) -> int:
+	if n == _names.size():
+		_names.append({})
+	var w: Variant = _name_w.get(name)
+	if w == null:
+		w = Ui.width_at(name, Ui.px)
+		_name_w[name] = w
+	var e: Dictionary = _names[n]
+	e.name = name
+	e.fresh = fresh
+	e.fell = fell
+	e.rect = Rect2(roundf(feet.x - w / 2.0) - 2.0, roundf(feet.y - NAME_RISE) - Ui.px - 1.0, w + 4.0, Ui.leading() + 1.0)
+	return n + 1
 
 
 ## One edge badge: a thick outlined arrow head pointing at the target, and a bright ringed disc carrying its picture.

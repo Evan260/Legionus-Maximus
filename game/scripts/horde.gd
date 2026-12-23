@@ -317,6 +317,8 @@ var e_tended := PackedFloat32Array()
 var e_ward := PackedFloat32Array()
 # Which way the last blow that reached each enemy was travelling, or zero, so he falls away from it.
 var e_hit := PackedVector2Array()
+## The uid of the soldier who last struck each enemy, so the kill is his: 0 for the commander or a column guard, -1 for no one yet.
+var e_by := PackedInt32Array()
 var ward_cut := 0.0
 ## The Roxolani king's timers for his lancer sweep and for setting the steppe alight.
 var lancers_cd := 0.0
@@ -598,6 +600,7 @@ func spawn(kind_id: String, pos: Vector2, elite := false) -> int:
 	e_tended.append(-INF)
 	e_ward.append(-INF)
 	e_hit.append(Vector2.ZERO)
+	e_by.append(-1)
 	if beh == DRIVER:
 		# A chariot comes in heading for the legion, and only some carry warriors to set down.
 		var last := e_id.size() - 1
@@ -3867,3 +3870,4 @@ func remove_at(i: int) -> void:
 	e_tended[i] = e_tended[last]; e_tended.resize(last)
 	e_ward[i] = e_ward[last]; e_ward.resize(last)
 	e_hit[i] = e_hit[last]; e_hit.resize(last)
+	e_by[i] = e_by[last]; e_by.resize(last)
