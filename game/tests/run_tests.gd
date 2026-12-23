@@ -1433,6 +1433,60 @@ func test_banished_choice_never_returns(b: Dictionary) -> void:
 	check(again == after and s.banished.size() == 1, "with none left, nothing is banished")
 
 
+func test_rarity_caps_at_room(b: Dictionary) -> void:
+	var rich := b.duplicate(true)
+	rich.rarity.imperial = 1.0
+	var s := Sim.new(rich, content, {"seed": 41})
+	var most := int(content.arms.pilum.max)
+	s.ranks["pilum"] = most - 1
+	check(Upgrades.room_for(s, "pilum") == 1, "an arm one rank from its last has room for one")
+	for i in 200:
+		check(Upgrades.roll_tier(s, "pilum") == 0, "an arm at its last rank but one never rolls above common")
+	var per := int(content.recruits.legionary.per_pick)
+	s.legion.cap = s.soldiers.size() + per
+	check(Upgrades.room_for(s, "legionary") == 1, "a legion with room for one pick has room for one")
+	for i in 200:
+		check(Upgrades.roll_tier(s, "legionary") == 0, "a recruit with room for one pick never rolls above common")
+	s.legion.cap = 100
+	check(Upgrades.roll_tier(s, "legionary") == 3, "with room and every chance on, a recruit comes imperial")
+	check(Upgrades.roll_tier(s, "hooked_pila") == 0, "a forged form never rolls above common")
+	var fresh := Sim.new(rich, content, {"seed": 42})
+	fresh.offer_tiers["pilum"] = 2
+	fresh.pending_levels = 1
+	Upgrades.apply(fresh, "pilum")
+	check(fresh.rank("pilum") == 3, "a gilded arm at rank 0 gives rank 3 (%d)" % fresh.rank("pilum"))
+	check(fresh.pending_levels == 0 and fresh.offer_tiers.is_empty(), "and uses one pending level")
+	var men := fresh.count("legionary")
+	fresh.offer_tiers["legionary"] = 1
+	Upgrades.apply(fresh, "legionary")
+	check(fresh.count("legionary") == men + 2 * per and int(fresh.legion.picks.legionary) == 2, "a fine recruit brings two picks of men (%d)" % fresh.count("legionary"))
+
+
+func test_rarity_odds_follow_luck(b: Dictionary) -> void:
+	var s := Sim.new(b, content, {"seed": 43})
+	var counts := [0, 0, 0, 0]
+	var n := 20000
+	for i in n:
+		counts[Upgrades.roll_tier(s, "legionary")] += 1
+	var near := func(k: int, want: float) -> bool: return absf(counts[k] * 100.0 / n - want) < 1.0
+	check(near.call(1, 12.0) and near.call(2, 4.0) and near.call(3, 1.0), "tiers land at 12, 4 and 1 percent at luck 1 (%s)" % [counts])
+	s.ranks["fortune"] = 2
+	check(is_equal_approx(Upgrades.rarity_luck(s), 1.5), "two ranks of fortune make luck 1.5")
+	counts.fill(0)
+	for i in n:
+		counts[Upgrades.roll_tier(s, "legionary")] += 1
+	check(near.call(1, 18.0) and near.call(2, 6.0) and near.call(3, 1.5), "and the chances rise with it (%s)" % [counts])
+	var plain: String = Upgrades.stat_lines(s, "pilum")[0][2]
+	s.offer_tiers["pilum"] = 2
+	var at_three: String = Upgrades.stat_lines(s, "pilum")[0][2]
+	s.ranks["pilum"] = 2
+	s.offer_tiers.clear()
+	check(at_three == Upgrades.stat_lines(s, "pilum")[0][2] and at_three != plain, "a gilded arm's next shows its value three ranks on (%s, %s)" % [plain, at_three])
+	s.ranks["pilum"] = 0
+	s.offer_tiers["legionary"] = 3
+	check(Upgrades.stat_lines(s, "legionary")[0][2] == str(s.count("legionary") + 8), "an imperial recruit's next count holds four picks of men")
+
+
 func test_burning_ground_hurts_over_time(b: Dictionary) -> void:
 	var s := _arms_sim(b, 36, {})
 	s.horde.spawn("barbarian_club", Vector2(60, 0))

@@ -94,6 +94,8 @@ var _god_src := 1 << 30
 var rerolls := 0
 var banishes := 0
 var banished: Array = []
+## The rarity tier of each choice on the open level-up, by id.
+var offer_tiers := {}
 var xp_carry := 0.0
 var testudo_left := 0.0
 var testudo_charge := 1.0

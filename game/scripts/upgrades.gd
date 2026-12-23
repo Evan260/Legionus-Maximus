@@ -17,6 +17,10 @@ const FORGED_STATS := {
 	"fortified_camp": [["Stake damage", "stake_dps_mult", "x"], ["Enemy speed", "slow", "%"], ["Oil radius", "oil_radius_mult", "x"], ["Oil lasts", "oil_life_mult", "x"]],
 }
 
+## The rarity tiers of a choice, from the plainest: a tier t gives t + 1 picks of it at once.
+const TIERS := ["common", "fine", "gilded", "imperial"]
+
+
 static func available(sim: Sim) -> Array:
 	var out: Array = []
 	for kind in Content.GROUPS:
@@ -112,6 +116,8 @@ static func offers(sim: Sim, n: int = -1, skip: Array = []) -> Array:
 ## The choices for a level-up screen. With nothing left to offer the waiting levels are dropped, so no screen opens.
 static func next_choices(sim: Sim) -> Array:
 	var picks := offers(sim)
+	sim.offer_tiers.clear()
+	_roll_tiers(sim, picks)
 	if picks.is_empty():
 		sim.pending_levels = 0
 		# A free choice with nothing to offer heals the legion instead of being lost.
@@ -129,6 +135,8 @@ static func reroll(sim: Sim, current: Array) -> Array:
 	if fresh.is_empty():
 		return current
 	sim.rerolls -= 1
+	sim.offer_tiers.clear()
+	_roll_tiers(sim, fresh)
 	return fresh
 
 
@@ -140,8 +148,78 @@ static func banish(sim: Sim, id: String, current: Array) -> Array:
 	sim.banished.append(id)
 	var out := current.duplicate()
 	out.erase(id)
-	out.append_array(offers(sim, 1, current))
+	sim.offer_tiers.erase(id)
+	var added := offers(sim, 1, current)
+	_roll_tiers(sim, added)
+	out.append_array(added)
 	return out
+
+
+## How much better than plain the offers come: the quartermaster's luck and fortune, and later a vow's.
+static func rarity_luck(sim: Sim) -> float:
+	return 1.0 + sim.bonus_amount("choice_luck") + float(sim.b.rarity.luck_per_fortune) * sim.rank("fortune")
+
+
+## How many more times a choice can be taken: ranks left of an arm or drill, picks the legion has room for, once for a forged form.
+static func room_for(sim: Sim, id: String) -> int:
+	if sim.content.recruits.has(id):
+		var room := maxi(0, sim.legion.cap - sim.soldiers.size())
+		return ceili(float(room) / float(sim.content.recruits[id].per_pick))
+	if sim.content.forged.has(id):
+		return 1
+	return maxi(0, int(sim.content.upgrade(id).get("max", 0)) - sim.rank(id))
+
+
+## The tier a choice comes in, 0 to 3, never above what the choice has room for and never above common for a forged form.
+static func roll_tier(sim: Sim, id: String) -> int:
+	var cap := mini(room_for(sim, id), TIERS.size()) - 1
+	if cap <= 0 or sim.content.forged.has(id):
+		return 0
+	var luck := rarity_luck(sim)
+	var roll := sim.rng.randf()
+	var tier := 0
+	var edge := 0.0
+	for t in range(TIERS.size() - 1, 0, -1):
+		edge += float(sim.b.rarity[TIERS[t]]) * luck
+		if roll < edge:
+			tier = t
+			break
+	return mini(tier, cap)
+
+
+static func _roll_tiers(sim: Sim, ids: Array) -> void:
+	for id in ids:
+		sim.offer_tiers[id] = roll_tier(sim, id)
+
+
+## The word that names a tier above common on a choice's row.
+static func tier_name(tier: int) -> String:
+	match tier:
+		1:
+			return TranslationServer.translate("Fine")
+		2:
+			return TranslationServer.translate("Gilded")
+		3:
+			return TranslationServer.translate("Imperial")
+	return ""
+
+
+## The tier a choice on the open screen comes in.
+static func tier_of(sim: Sim, id: String) -> int:
+	return int(sim.offer_tiers.get(id, 0))
+
+
+## Whether any open choice is above common.
+static func any_rare(sim: Sim) -> bool:
+	for id in sim.offer_tiers:
+		if int(sim.offer_tiers[id]) > 0:
+			return true
+	return false
+
+
+## The rank an arm or drill reaches by taking the choice at its tier.
+static func _reaches(sim: Sim, id: String) -> int:
+	return maxi(sim.rank(id) + 1, mini(sim.rank(id) + tier_of(sim, id) + 1, int(sim.content.upgrade(id).get("max", 0))))
 
 
 ## The selected choice, moved onto the last one when a reroll or banish left the list shorter.
@@ -167,10 +245,13 @@ static func describe(sim: Sim, id: String) -> String:
 
 
 static func apply(sim: Sim, id: String) -> void:
+	var times := tier_of(sim, id) + 1
+	sim.offer_tiers.clear()
 	if sim.content.recruits.has(id):
-		sim.legion.pick(id)
+		for i in times:
+			sim.legion.pick(id)
 	else:
-		sim.ranks[id] = sim.rank(id) + 1
+		sim.ranks[id] = mini(sim.rank(id) + times, maxi(int(sim.content.upgrade(id).get("max", 0)), sim.rank(id) + 1))
 		if id == "lorica":
 			for u in [sim.commander] + sim.soldiers:
 				var old: float = u.max_hp
@@ -205,54 +286,56 @@ static func _stat_lines(sim: Sim, id: String) -> Array:
 static func _arm_lines(sim: Sim, id: String) -> Array:
 	var cfg: Dictionary = sim.b[id]
 	var r := sim.rank(id)
+	var up := _reaches(sim, id)
 	var out: Array = []
 	for key in STAT_NAMES:
 		if cfg.has(key + "_per_level"):
 			var unit: String = STAT_UNITS.get(key, "")
-			out.append(_ranked(_word(STAT_NAMES[key]), r, func(k: int) -> String: return _written(Arms.lv(cfg, key, k), unit)))
+			out.append(_ranked(_word(STAT_NAMES[key]), r, up, func(k: int) -> String: return _written(Arms.lv(cfg, key, k), unit)))
 	if id == "pilum":
-		out.append(_ranked(TranslationServer.translate("Pierce"), r, func(k: int) -> String: return str(Arms.pila_pierce(k))))
+		out.append(_ranked(TranslationServer.translate("Pierce"), r, up, func(k: int) -> String: return str(Arms.pila_pierce(k))))
 	return out
 
 
 static func _drill_lines(sim: Sim, id: String) -> Array:
 	var d: Dictionary = sim.b.drills
 	var r := sim.rank(id)
+	var up := _reaches(sim, id)
 	var share := func(per: float) -> Callable: return func(k: int) -> String: return _written(per * k, "+%")
 	match id:
 		"march":
-			return [_ranked(TranslationServer.translate("Speed"), r, share.call(float(d.march)))]
+			return [_ranked(TranslationServer.translate("Speed"), r, up, share.call(float(d.march)))]
 		"lorica":
-			return [_ranked(TranslationServer.translate("Health"), r, share.call(float(sim.b.legion.lorica_hp)))]
+			return [_ranked(TranslationServer.translate("Health"), r, up, share.call(float(sim.b.legion.lorica_hp)))]
 		"shield_wall":
-			return [_ranked(TranslationServer.translate("Damage taken"), r, share.call(-float(d.shield_wall)))]
+			return [_ranked(TranslationServer.translate("Damage taken"), r, up, share.call(-float(d.shield_wall)))]
 		"discipline":
-			return [_ranked(TranslationServer.translate("Attack speed"), r, share.call(float(d.discipline)))]
+			return [_ranked(TranslationServer.translate("Attack speed"), r, up, share.call(float(d.discipline)))]
 		"gladius":
-			return [_ranked(TranslationServer.translate("Swords"), r, share.call(float(d.gladius))), _ranked(TranslationServer.translate("Arrows"), r, share.call(float(d.gladius) * 0.5))]
+			return [_ranked(TranslationServer.translate("Swords"), r, up, share.call(float(d.gladius))), _ranked(TranslationServer.translate("Arrows"), r, up, share.call(float(d.gladius) * 0.5))]
 		"better_bows":
-			return [_ranked(TranslationServer.translate("Range"), r, share.call(float(d.better_bows)))]
+			return [_ranked(TranslationServer.translate("Range"), r, up, share.call(float(d.better_bows)))]
 		"reach":
-			return [_ranked(TranslationServer.translate("Pickup reach"), r, share.call(float(d.reach)))]
+			return [_ranked(TranslationServer.translate("Pickup reach"), r, up, share.call(float(d.reach)))]
 		"rations":
-			return [_ranked(TranslationServer.translate("Healing"), r, func(k: int) -> String: return _written(float(d.rations) * k, "/s"))]
+			return [_ranked(TranslationServer.translate("Healing"), r, up, func(k: int) -> String: return _written(float(d.rations) * k, "/s"))]
 		"close_order":
-			return [_ranked(TranslationServer.translate("Formation speed"), r, share.call(float(d.close_order)))]
+			return [_ranked(TranslationServer.translate("Formation speed"), r, up, share.call(float(d.close_order)))]
 		"testudo":
-			return [_ranked(TranslationServer.translate("Testudo holds"), r, func(k: int) -> String: return _written(sim.testudo_hold_at(k), "s")),
-				_ranked(TranslationServer.translate("Recharge"), r, func(k: int) -> String: return _written(sim.testudo_recharge_at(k), "s"))]
+			return [_ranked(TranslationServer.translate("Testudo holds"), r, up, func(k: int) -> String: return _written(sim.testudo_hold_at(k), "s")),
+				_ranked(TranslationServer.translate("Recharge"), r, up, func(k: int) -> String: return _written(sim.testudo_recharge_at(k), "s"))]
 		"plunder":
-			return [_ranked(TranslationServer.translate("Denarii"), r, share.call(float(d.plunder)))]
+			return [_ranked(TranslationServer.translate("Denarii"), r, up, share.call(float(d.plunder)))]
 		"veterans":
-			return [_ranked(TranslationServer.translate("Health per kill"), r, func(k: int) -> String: return _written(float(d.veterans_gain) * k, "+")),
-				_ranked(TranslationServer.translate("Most health"), r, share.call(float(d.veterans_cap)))]
+			return [_ranked(TranslationServer.translate("Health per kill"), r, up, func(k: int) -> String: return _written(float(d.veterans_gain) * k, "+")),
+				_ranked(TranslationServer.translate("Most health"), r, up, share.call(float(d.veterans_cap)))]
 		"reserves":
 			var times: Array = d.reserves_seconds
-			return [_ranked(TranslationServer.translate("Replaced after"), r, func(k: int) -> String: return _written(float(times[mini(k, times.size()) - 1]), "s"))]
+			return [_ranked(TranslationServer.translate("Replaced after"), r, up, func(k: int) -> String: return _written(float(times[mini(k, times.size()) - 1]), "s"))]
 		"fortune":
-			return [_ranked(TranslationServer.translate("Choices"), r, func(k: int) -> String: return str(choices_at(k)))]
+			return [_ranked(TranslationServer.translate("Choices"), r, up, func(k: int) -> String: return str(choices_at(k)))]
 		"glory":
-			return [_ranked(TranslationServer.translate("Experience"), r, share.call(float(d.glory)))]
+			return [_ranked(TranslationServer.translate("Experience"), r, up, share.call(float(d.glory)))]
 	return []
 
 
@@ -260,7 +343,8 @@ static func _recruit_lines(sim: Sim, id: String) -> Array:
 	var info: Dictionary = sim.content.recruits[id]
 	var n := sim.count(id)
 	var room := maxi(0, sim.legion.cap - sim.soldiers.size())
-	var out: Array = [[TranslationServer.translate("In the legion"), str(n), str(n + mini(int(info.per_pick), room))]]
+	var times := tier_of(sim, id) + 1
+	var out: Array = [[TranslationServer.translate("In the legion"), str(n), str(n + mini(int(info.per_pick) * times, room))]]
 	var blow := sim.legion.blow(id, sim)
 	if blow > 0.0:
 		out.append([TranslationServer.translate("Damage"), _written(blow, ""), ""])
@@ -275,13 +359,13 @@ static func _recruit_lines(sim: Sim, id: String) -> Array:
 	var picks := int(sim.legion.picks.get(id, 0))
 	var most := int(sim.b.promotion_picks)
 	if picks < most:
-		out.append([TranslationServer.translate("Promotion"), "%d/%d" % [picks, most], "%d/%d" % [picks + 1, most]])
+		out.append([TranslationServer.translate("Promotion"), "%d/%d" % [picks, most], "%d/%d" % [mini(picks + times, most), most]])
 	return out
 
 
 ## A line for a number that grows with the rank, with no now for a choice not yet taken.
-static func _ranked(name: String, r: int, at: Callable) -> Array:
-	return [name, at.call(r) if r > 0 else "", at.call(r + 1)]
+static func _ranked(name: String, r: int, up: int, at: Callable) -> Array:
+	return [name, at.call(r) if r > 0 else "", at.call(up)]
 
 
 static func _word(name: String) -> String:

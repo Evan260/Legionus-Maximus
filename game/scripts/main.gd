@@ -15,7 +15,7 @@ extends Node
 ##                      village or hedge stands it beside the nearest village or hedge, in a province that has them
 ##                      canal stands it before the nearest canal crossing, reeds, ruin or palms beside the nearest reed bed, obelisk or date palm
 ##                      grass, kurgan, wagons or birches beside the nearest feather grass, kurgan, wagon circle or birch
-##   --hold-choice      with --autoplay, give a level at once and leave its choices open; --select=N picks out choice N (from 0); --show-build shows a phone's legion build in their place, --build-pick=ID with that upgrade's details beside it
+##   --hold-choice      with --autoplay, give a level at once and leave its choices open; --select=N picks out choice N (from 0); --tier=N (0 to 3) forces the first choice's rarity; --show-build shows a phone's legion build in their place, --build-pick=ID with that upgrade's details beside it
 ##   --easy, --hard     start the run at that difficulty
 ##   --endless, --decimatio   start the run in that mode
 ##   --screen=NAME      open a screen (camp, quartermaster, tablinum, map, commanders, settings, title, saves, more_games) with a sample profile, for screenshots;
@@ -1148,6 +1148,10 @@ func _open_choices() -> void:
 	choices = Upgrades.next_choices(sim)
 	if choices.is_empty():
 		return
+	if args.has("tier"):
+		sim.offer_tiers[choices[0]] = clampi(int(args.tier), 0, Upgrades.TIERS.size() - 1)
+	if Upgrades.any_rare(sim):
+		Audio.play("rare")
 	selected = Upgrades.keep_in(int(args.get("select", "0")), choices)
 	opened_at = clock
 	showing_build = args.has("show-build")

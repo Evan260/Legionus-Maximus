@@ -195,6 +195,7 @@
     "coins": 40, "coin_pieces": 16, "coin_reach": [24.0, 70.0],
     "banner_seconds": 3.0
   },
+  "rarity": {"fine": 0.12, "gilded": 0.04, "imperial": 0.01, "luck_per_fortune": 0.25},
   "text_px": [8, 16],
   "audio": {
     "voices": 24,
@@ -231,6 +232,7 @@
       "roar": {"set": "roar", "max": 1, "db": -8.0, "spread": 0.05, "pitch": 1.0, "priority": 1},
       "drum": {"set": "drum", "max": 2, "db": -6.0, "spread": 0.05, "pitch": 1.0, "priority": 0},
       "click": {"set": "click", "max": 2, "db": -8.0, "spread": 0.04, "pitch": 1.0, "priority": 1},
+      "rare": {"set": "coin", "max": 1, "db": -6.0, "spread": 0.0, "pitch": 1.6, "priority": 2},
       "confirm": {"set": "click", "max": 2, "db": -6.0, "spread": 0.0, "pitch": 1.25, "priority": 1},
       "fell": {"set": "tree", "max": 1, "db": -5.0, "spread": 0.08, "pitch": 1.0, "priority": 1},
       "palisade": {"set": "stake", "max": 1, "db": -5.0, "spread": 0.06, "pitch": 1.0, "priority": 1},

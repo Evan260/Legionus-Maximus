@@ -13,6 +13,8 @@ const PARCH_DARK := Color(0.82, 0.7, 0.52)
 const GOLD := Color(0.91, 0.69, 0.25)
 const GOLD_LIGHT := Color(1.0, 0.89, 0.59)
 const RED := Color(0.72, 0.18, 0.14)
+## The frame colour of a choice's rarity tier, from common (none) to imperial.
+const TIER_COLOURS := [Color(0, 0, 0, 0), Color(0.45, 0.75, 1.0), GOLD, Color(0.8, 0.35, 1.0)]
 const BROWN_TEXT := Color(0.5, 0.36, 0.22)
 const MUTED := Color(0.7, 0.66, 0.6)
 
@@ -1568,9 +1570,14 @@ func _choices(sim: Sim) -> void:
 		var marked: bool = supply and main.supply_marked.has(i)
 		# A phone has no keys moving a highlight, so on a cart only the rows tapped stand out, and none looks chosen before it is.
 		var picked: bool = marked if (supply and Touch.phone) else (i == main.selected or marked)
+		var tier := 0 if (praying or supply) else Upgrades.tier_of(sim, id)
 		if picked:
-			draw_rect(r.grow(3), RED if banishing else GOLD)
+			draw_rect(r.grow(5 if tier > 0 else 3), RED if banishing else GOLD)
+		if tier > 0:
+			draw_rect(r.grow(3), TIER_COLOURS[tier])
 		panel(r, CREAM if picked else PARCH)
+		if tier > 0:
+			draw_rect(Rect2(r.position + Vector2(2, 2), r.size - Vector2(4, 4)), TIER_COLOURS[tier], false, 1.0)
 		var info: Dictionary = sim.content.gods[id] if praying else (supply_row(sim, id) if supply else sim.content.upgrade(id))
 		var icon := supply_icon(id) if supply else icon_of(id)
 		var side: float = lay.icon if big else ROW_ICON
@@ -1598,6 +1605,10 @@ func _choices(sim: Sim) -> void:
 			wrap_text(words, Vector2(area.position.x, row_text_y(r) + spare), area.size.x, INK)
 		text(str(info.name).to_upper(), Vector2(area.position.x, name_y), INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
 		text(right, Vector2(area.position.x, name_y), BROWN_TEXT if praying else RED, HORIZONTAL_ALIGNMENT_RIGHT, area.size.x, false)
+		# The tier's name stands before the level text, in its colour darkened to read on the parchment.
+		if tier > 0 and not banishing:
+			var before := area.size.x - Ui.width_at(right, Ui.px) - 6.0
+			text(Upgrades.tier_name(tier), Vector2(area.position.x, name_y), TIER_COLOURS[tier].darkened(0.45), HORIZONTAL_ALIGNMENT_RIGHT, before, false)
 	touch_buttons.clear()
 	if Touch.phone:
 		if big:
