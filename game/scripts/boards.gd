@@ -32,8 +32,6 @@ var result := {}
 var posting := false
 ## The last run's post waiting for a name, sent once one is set.
 var _unnamed := {}
-## A Steam name the server refused, which the typed name stands in for until the game closes.
-var _refused_steam := ""
 
 
 func _ready() -> void:
@@ -94,7 +92,7 @@ static func name_char(ch: String) -> String:
 ## The player's Steam name made fit for the boards, or "" without Steam, when too little of it is left or once it was refused.
 func steam_name() -> String:
 	var clean := clean_name(str(persona.call()))
-	return "" if clean == _refused_steam else clean
+	return "" if clean == str(Profile.setting("board_refused")) else clean
 
 
 ## The name the player posts under: their Steam name, else the one typed in the settings, else "".
@@ -158,13 +156,13 @@ static func post_result(code: int, answer: Dictionary) -> Dictionary:
 	return {"error": "offline"}
 
 
-## Forgets a refused name, so the player is asked for another, and keeps the run to post under it.
+## Drops a refused name, a typed one cleared and a Steam one noted in the settings for good, and keeps the run to post under the next.
 func _refuse(who: String, body: Dictionary) -> void:
 	if who == steam_name():
-		_refused_steam = who
+		Profile.settings.board_refused = who
 	else:
 		Profile.settings.board_name = ""
-		Profile.save_settings()
+	Profile.save_settings()
 	body.erase("name")
 	_unnamed = body
 

@@ -66,9 +66,6 @@ static func rows() -> Array:
 		out.append("play_stats")
 	if Chat.available():
 		out.append("stream")
-	if Boards.available():
-		out.append("board_name")
-		out.append("boards")
 	if rates:
 		out.append("rate")
 	# Google Play and the App Store ask for the privacy policy to be reachable from inside the game.
@@ -80,6 +77,11 @@ static func rows() -> Array:
 		out.append("redeem")
 	out.append("back")
 	return out
+
+
+## The leaderboard rows the Stream page has below the chat's, on a copy that has leaderboards.
+static func board_rows() -> Array:
+	return ["board_name", "boards"] if Boards.available() else []
 
 
 func enter() -> void:
@@ -131,7 +133,7 @@ func back() -> bool:
 		return true
 	if page == "board_name":
 		name_box = null
-		page = "main"
+		page = "stream"
 		main.ui.focus = "board_name"
 		return not _name_alone
 	if page != "main":
@@ -366,12 +368,6 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 				ui.button(c, rect, "controls", tr("Keys and buttons"), "")
 			"stream":
 				ui.button(c, rect, "stream", tr("Stream"), "")
-			"board_name":
-				# A usable Steam name is the one posted, so the typed name waits until Steam has none.
-				var shown := Boards.player_name()
-				ui.button(c, rect, "board_name", tr("Leaderboard name"), shown if shown != "" else tr("Not set"), Boards.steam_name() == "")
-			"boards":
-				ui.button(c, rect, "boards", tr("Post scores to leaderboards"), tr("On") if bool(Profile.setting("boards")) else tr("Off"))
 			"play_stats":
 				ui.button(c, rect, "play_stats", tr("Share anonymous play stats"), tr("On") if bool(Profile.setting("play_stats")) else tr("Off"))
 				var at := Vector2((Ui.W - note_w) / 2.0, Ui.middle(y, note_h, note, note_size))
@@ -417,7 +413,15 @@ func _draw_stream(c: CanvasItem, ui: Ui) -> void:
 			line = tr("Not connected: check the channel name")
 	if line != "":
 		y = ui.wrap(c, line, Vector2(x, y + Ui.px + 2.0), w, Ui.BROWN) - Ui.px + 6.0
-	ui.wrap(c, tr("Viewers type !join to enlist. Votes: 1, 2, 3. !elite sends an elite."), Vector2(x, y + Ui.px), w, Ui.BROWN)
+	y = ui.wrap(c, tr("Viewers type !join to enlist. Votes: 1, 2, 3. !elite sends an elite."), Vector2(x, y + Ui.px), w, Ui.BROWN) - Ui.px + 6.0
+	for key in board_rows():
+		if key == "board_name":
+			# A usable Steam name is the one posted, so the typed name waits until Steam has none.
+			var shown := Boards.player_name()
+			ui.button(c, Rect2(x, y, w, h), "board_name", tr("Leaderboard name"), shown if shown != "" else tr("Not set"), Boards.steam_name() == "")
+		else:
+			ui.button(c, Rect2(x, y, w, h), "boards", tr("Post scores to leaderboards"), tr("On") if bool(Profile.setting("boards")) else tr("Off"))
+		y += h + 3.0
 	ui.button(c, Rect2(x, r.end.y - 6.0 - h, w, h), "back", tr("Back").to_upper(), "", true, null, true)
 
 

@@ -35,11 +35,14 @@ func _sim(balance: Dictionary, options: Dictionary) -> Sim:
 func _with_settings(name: String, on: bool, test: Callable) -> void:
 	var was_name := str(Profile.setting("board_name"))
 	var was_on := bool(Profile.setting("boards"))
+	var was_refused := str(Profile.setting("board_refused"))
 	Profile.settings.board_name = name
 	Profile.settings.boards = on
+	Profile.settings.board_refused = ""
 	test.call()
 	Profile.settings.board_name = was_name
 	Profile.settings.boards = was_on
+	Profile.settings.board_refused = was_refused
 
 
 func test_boards_ids_name_the_province_mode_difficulty_or_day(balance: Dictionary) -> void:
@@ -114,9 +117,16 @@ func test_boards_refused_steam_name_falls_back_to_the_typed_one(balance: Diction
 	_with_settings("", true, func() -> void:
 		b.post(_sim(balance, {"endless": true}))
 		check(server.calls[0].body.name == "Rude_Name" and b.player_name() == "", "the Steam name, once refused, is not used again")
+		check(Profile.setting("board_refused") == "Rude_Name", "the refusal is kept in the settings, so a new launch does not try it again")
+		var later := _boards(server, "Rude Name")
+		check(later.player_name() == "", "a fresh start still leaves the refused Steam name out")
 		Profile.settings.board_name = "Typed"
-		check(b.player_name() == "Typed", "and the typed name takes its place"))
+		check(later.player_name() == "Typed", "and the typed name takes its place")
+		later.persona = func() -> String: return "New Name"
+		check(later.player_name() == "New_Name", "a changed Steam name is tried again")
+		later.free())
 	b.free()
+	check(Profile.settings_of(Profile.merge_settings({"board_refused": 3})).board_refused == "", "a saved refusal that is not text is dropped")
 
 
 func test_boards_post_nothing_on_the_demo_a_phone_with_it_off_or_without_a_name(balance: Dictionary) -> void:
@@ -217,14 +227,15 @@ func test_boards_name_box_takes_only_what_a_name_holds(_balance: Dictionary) -> 
 	check(box.can_keep(), "3 are enough")
 
 
-func test_boards_settings_rows_are_for_computers_only(_balance: Dictionary) -> void:
-	check(SettingsScreen.rows().has("board_name") and SettingsScreen.rows().has("boards"), "a computer's settings have the leaderboard name and switch")
+func test_boards_settings_rows_are_on_the_stream_page_for_computers_only(_balance: Dictionary) -> void:
+	check(SettingsScreen.board_rows() == ["board_name", "boards"], "a computer's Stream page has the leaderboard name and switch")
+	check(not SettingsScreen.rows().has("board_name") and not SettingsScreen.rows().has("boards"), "the main page keeps its rows")
 	Game.demo_forced = true
-	check(not SettingsScreen.rows().has("board_name") and not SettingsScreen.rows().has("boards"), "the demo's do not")
+	check(SettingsScreen.board_rows().is_empty(), "the demo's do not")
 	Game.demo_forced = false
 	var phone := Touch.phone
 	Touch.phone = true
-	check(not SettingsScreen.rows().has("boards"), "a phone's do not")
+	check(SettingsScreen.board_rows().is_empty(), "a phone's do not")
 	Touch.phone = phone
 
 

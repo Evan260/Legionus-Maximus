@@ -21,7 +21,7 @@ const NO_SAVE_FLAGS := ["run-tests", "bench", "autoplay", "skip", "shot", "at", 
 
 const SETTING_DEFAULTS := {"master": 0.8, "music": 0.8, "effects": 0.8, "fullscreen": false, "shake": true, "numbers": true, "blood": true,
 	"text_size": 1, "bindings": {}, "language": "", "play_stats": true,
-	"twitch_channel": "", "chat_join": true, "chat_votes": false, "board_name": "", "boards": true}
+	"twitch_channel": "", "chat_join": true, "chat_votes": false, "board_name": "", "boards": true, "board_refused": ""}
 
 var disabled := false
 ## The folder the slots and the settings are kept in: the user folder, or user://NAME with --save-dir=NAME.
@@ -336,7 +336,7 @@ static func _checked_setting(key: String, v: Variant) -> Variant:
 			return v if v is bool else null
 		"text_size":
 			return clampi(int(v), 1, 2) if _is_number(v) and int(v) in [1, 2] else null
-		"language", "twitch_channel", "board_name":
+		"language", "twitch_channel", "board_name", "board_refused":
 			return v if v is String else null
 		"bindings":
 			if not v is Dictionary:
