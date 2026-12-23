@@ -4,7 +4,7 @@ extends RefCounted
 var failures := 0
 var passes := 0
 ## Other files of tests, run as this file's own are, with their checks counted here.
-const SUITES := ["res://tests/test_web_store.gd", "res://tests/test_updater.gd", "res://tests/test_play_stats.gd"]
+const SUITES := ["res://tests/test_web_store.gd", "res://tests/test_updater.gd", "res://tests/test_play_stats.gd", "res://tests/test_chat.gd"]
 const WAITING_FOR_ART := []
 
 # Built before their icons and small props are drawn; every other implemented entry must have all its art.

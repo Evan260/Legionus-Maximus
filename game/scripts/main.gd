@@ -790,6 +790,7 @@ func _finish_run() -> void:
 
 func _start() -> void:
 	profile_at_start = Profile.data.duplicate(true)
+	Chat.reset_run()
 	_new_sim()
 	state = "play"
 

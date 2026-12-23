@@ -30,6 +30,8 @@ var waiting := {}
 var restore_box: RestoreBox = null
 ## The website build's Redeem a code while its page is open.
 var redeem_box: RedeemBox = null
+## The Stream page's channel box while its page is open.
+var channel_box: ChannelBox = null
 ## Opens a web page or another app's link, true when something opened it; the tests replace it so no browser starts.
 var open_url := func(url: String) -> bool: return OS.shell_open(url) == OK
 
@@ -45,7 +47,7 @@ static func toggles() -> Array:
 
 ## The rows of the main page, top to bottom; a phone keeps no music folder the player can reach, has no keys to bind and
 ## sends no play stats, offers to rate the game when it came from Google Play, and to restore a purchase until it has the full
-## game, and the website's build a giveaway code too.
+## game, and the website's build a giveaway code too. A computer's full game has the Stream page, since a phone and the demo have no chat.
 static func rows() -> Array:
 	var out: Array = VOLUMES.duplicate()
 	if not Touch.phone:
@@ -58,6 +60,8 @@ static func rows() -> Array:
 	if not Touch.phone:
 		out.append("controls")
 		out.append("play_stats")
+	if Chat.available():
+		out.append("stream")
 	if rates:
 		out.append("rate")
 	# Google Play and the App Store ask for the privacy policy to be reachable from inside the game.
@@ -76,6 +80,7 @@ func enter() -> void:
 	waiting = {}
 	restore_box = null
 	redeem_box = null
+	channel_box = null
 
 
 ## Makes the audio buses a later sound plays through and sets each one's volume from the 0 to 1 settings.
@@ -110,6 +115,11 @@ func back() -> bool:
 	if not waiting.is_empty():
 		waiting = {}
 		return true
+	if page == "channel":
+		page = "stream"
+		channel_box = null
+		main.ui.focus = "channel"
+		return true
 	if page != "main":
 		main.ui.focus = page if rows().has(page) else ""
 		page = "main"
@@ -134,6 +144,17 @@ func activate(id: String) -> void:
 	elif id == "controls":
 		page = "controls"
 		main.ui.focus = ""
+	elif id == "stream":
+		page = "stream"
+		main.ui.focus = ""
+	elif id == "channel":
+		page = "channel"
+		channel_box = ChannelBox.new(str(Profile.setting("twitch_channel")), set_channel, back)
+		main.ui.focus = ""
+	elif id.begins_with("channel_") and channel_box != null:
+		channel_box.activate(id)
+	elif id == "chat_join" or id == "chat_votes":
+		_put(id, not bool(Profile.setting(id)))
 	elif id == "play_stats":
 		_put("play_stats", not bool(Profile.setting("play_stats")))
 	elif id == "privacy":
@@ -184,6 +205,14 @@ func close_restore() -> void:
 		back()
 
 
+## Keeps the channel typed in the box, joins its chat and returns to the Stream page.
+func set_channel(name: String) -> void:
+	var clean := Chat.clean_channel(name)
+	_put("twitch_channel", clean)
+	Chat.connect_to(clean)
+	back()
+
+
 ## Leaves Redeem a code for the main page, when it is the page open.
 func close_redeem() -> void:
 	if page == "redeem":
@@ -196,6 +225,8 @@ func capture(event: InputEvent) -> bool:
 		return restore_box.capture(event)
 	if page == "redeem" and redeem_box != null:
 		return redeem_box.capture(event)
+	if page == "channel" and channel_box != null:
+		return channel_box.capture(event)
 	if waiting.is_empty():
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -231,6 +262,10 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		_draw_controls(c, ui)
 	elif page == "language":
 		_draw_language(c, ui)
+	elif page == "stream":
+		_draw_stream(c, ui)
+	elif page == "channel" and channel_box != null:
+		channel_box.draw(c, ui)
 	elif page == "restore" and restore_box != null:
 		restore_box.draw(c, ui)
 	elif page == "redeem" and redeem_box != null:
@@ -288,6 +323,8 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 				ui.text(c, tr("Language"), Vector2(x + 6.0, Ui.middle(rect.position.y, h, tr("Language"))), Ui.INK)
 			"controls":
 				ui.button(c, rect, "controls", tr("Keys and buttons"), "")
+			"stream":
+				ui.button(c, rect, "stream", tr("Stream"), "")
 			"play_stats":
 				ui.button(c, rect, "play_stats", tr("Share anonymous play stats"), tr("On") if bool(Profile.setting("play_stats")) else tr("Off"))
 				var at := Vector2((Ui.W - note_w) / 2.0, Ui.middle(y, note_h, note, note_size))
@@ -307,6 +344,33 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 				for t in TOGGLES:
 					if t[0] == key:
 						ui.button(c, rect, key, tr(t[1]), tr("On") if bool(Profile.setting(key)) else tr("Off"))
+
+
+## The Stream page: the channel, what its chat may do and whether it is connected.
+func _draw_stream(c: CanvasItem, ui: Ui) -> void:
+	var r := ui.frame(c, tr("Stream").to_upper(), Controls.hint("pick"))
+	var h := 26.0 if Ui.scale > 1 else 21.0
+	var w := minf(440.0, r.size.x - 24.0)
+	var x := roundf((Ui.W - w) / 2.0)
+	var y := r.position.y + Ui.below_title() + 4.0
+	var channel := str(Profile.setting("twitch_channel"))
+	ui.button(c, Rect2(x, y, w, h), "channel", tr("Twitch channel"), "#" + channel if channel != "" else tr("Not set"))
+	y += h + 3.0
+	for t in [["chat_join", "Chat joins the legion"], ["chat_votes", "Chat votes"]]:
+		ui.button(c, Rect2(x, y, w, h), t[0], tr(t[1]), tr("On") if bool(Profile.setting(t[0])) else tr("Off"))
+		y += h + 3.0
+	var line := ""
+	match Chat.status:
+		"connected":
+			line = tr("Connected to #%s") % Chat.channel
+		"connecting":
+			line = tr("Connecting…")
+		"failed":
+			line = tr("Not connected: check the channel name")
+	if line != "":
+		y = ui.wrap(c, line, Vector2(x, y + Ui.px + 2.0), w, Ui.BROWN) - Ui.px + 6.0
+	ui.wrap(c, tr("Viewers type !join to enlist. Votes: 1, 2, 3. !elite sends an elite."), Vector2(x, y + Ui.px), w, Ui.BROWN)
+	ui.button(c, Rect2(x, r.end.y - 6.0 - h, w, h), "back", tr("Back").to_upper(), "", true, null, true)
 
 
 ## A row that does `act`, with the question `ask` beside it only where it has room at the text size.
