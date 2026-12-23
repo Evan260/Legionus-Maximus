@@ -962,8 +962,16 @@ func _banish() -> void:
 		state = "play"
 
 
+## The sound of a rare row coming up, higher for a higher tier.
+func _chime(tier: int) -> void:
+	if tier > 0:
+		Audio.play("rare_%d" % tier)
+
+
 func _press(id: String) -> void:
+	var before := choices
 	var after := Upgrades.press(sim, id, choices, selected)
+	_chime(Upgrades.best_new_tier(sim, after.choices, before))
 	choices = after.choices
 	selected = after.selected
 	_picked = ""
@@ -1150,8 +1158,7 @@ func _open_choices() -> void:
 		return
 	if args.has("tier"):
 		sim.offer_tiers[choices[0]] = clampi(int(args.tier), 0, Upgrades.TIERS.size() - 1)
-	if Upgrades.any_rare(sim):
-		Audio.play("rare")
+	_chime(Upgrades.best_new_tier(sim, choices, []))
 	selected = Upgrades.keep_in(int(args.get("select", "0")), choices)
 	opened_at = clock
 	showing_build = args.has("show-build")

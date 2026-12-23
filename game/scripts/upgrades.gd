@@ -204,6 +204,20 @@ static func tier_name(tier: int) -> String:
 	return ""
 
 
+## How many picks a tier gives at once, as a row writes it.
+static func multiplier_text(tier: int) -> String:
+	return "x%d" % (tier + 1)
+
+
+## The highest tier among the choices not in `old`, so a fresh rare row can be heard.
+static func best_new_tier(sim: Sim, choices: Array, old: Array) -> int:
+	var best := 0
+	for id in choices:
+		if not old.has(id):
+			best = maxi(best, tier_of(sim, id))
+	return best
+
+
 ## The tier a choice on the open screen comes in.
 static func tier_of(sim: Sim, id: String) -> int:
 	return int(sim.offer_tiers.get(id, 0))

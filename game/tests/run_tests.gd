@@ -1482,6 +1482,7 @@ func test_rarity_odds_follow_luck(b: Dictionary) -> void:
 	s.ranks["pilum"] = 2
 	s.offer_tiers.clear()
 	check(at_three == Upgrades.stat_lines(s, "pilum")[0][2] and at_three != plain, "a gilded arm's next shows its value three ranks on (%s, %s)" % [plain, at_three])
+	check([1, 2, 3].map(Upgrades.multiplier_text) == ["x2", "x3", "x4"], "a row writes the picks a tier gives as x2, x3 and x4")
 	s.ranks["pilum"] = 0
 	s.offer_tiers["legionary"] = 3
 	check(Upgrades.stat_lines(s, "legionary")[0][2] == str(s.count("legionary") + 8), "an imperial recruit's next count holds four picks of men")

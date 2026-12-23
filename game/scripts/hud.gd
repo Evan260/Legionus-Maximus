@@ -13,8 +13,8 @@ const PARCH_DARK := Color(0.82, 0.7, 0.52)
 const GOLD := Color(0.91, 0.69, 0.25)
 const GOLD_LIGHT := Color(1.0, 0.89, 0.59)
 const RED := Color(0.72, 0.18, 0.14)
-## The frame colour of a choice's rarity tier, from common (none) to imperial.
-const TIER_COLOURS := [Color(0, 0, 0, 0), Color(0.45, 0.75, 1.0), GOLD, Color(0.8, 0.35, 1.0)]
+## The colour of a choice's rarity tier, from common (none) to imperial, none of them the gold of the selection.
+const TIER_COLOURS := [Color(0, 0, 0, 0), Color(0.45, 0.75, 1.0), Color(0.95, 0.55, 0.15), Color(0.8, 0.35, 1.0)]
 const BROWN_TEXT := Color(0.5, 0.36, 0.22)
 const MUTED := Color(0.7, 0.66, 0.6)
 
@@ -1575,12 +1575,14 @@ func _choices(sim: Sim) -> void:
 			draw_rect(r.grow(5 if tier > 0 else 3), RED if banishing else GOLD)
 		if tier > 0:
 			draw_rect(r.grow(3), TIER_COLOURS[tier])
-		panel(r, CREAM if picked else PARCH)
+		panel(r, (CREAM if picked else PARCH).lerp(TIER_COLOURS[tier], 0.22) if tier > 0 else (CREAM if picked else PARCH))
 		if tier > 0:
 			draw_rect(Rect2(r.position + Vector2(2, 2), r.size - Vector2(4, 4)), TIER_COLOURS[tier], false, 1.0)
 		var info: Dictionary = sim.content.gods[id] if praying else (supply_row(sim, id) if supply else sim.content.upgrade(id))
 		var icon := supply_icon(id) if supply else icon_of(id)
 		var side: float = lay.icon if big else ROW_ICON
+		if tier >= 2:
+			_icon_glow(Vector2(r.position.x + 8.0 + side / 2.0, r.get_center().y), side, TIER_COLOURS[tier], tier)
 		if icon != null:
 			draw_texture_rect(icon, Rect2(r.position.x + 8.0, roundf(r.get_center().y - side / 2.0), side, side), false)
 		var area := row_text(r, big)
@@ -1605,10 +1607,8 @@ func _choices(sim: Sim) -> void:
 			wrap_text(words, Vector2(area.position.x, row_text_y(r) + spare), area.size.x, INK)
 		text(str(info.name).to_upper(), Vector2(area.position.x, name_y), INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
 		text(right, Vector2(area.position.x, name_y), BROWN_TEXT if praying else RED, HORIZONTAL_ALIGNMENT_RIGHT, area.size.x, false)
-		# The tier's name stands before the level text, in its colour darkened to read on the parchment.
 		if tier > 0 and not banishing:
-			var before := area.size.x - Ui.width_at(right, Ui.px) - 6.0
-			text(Upgrades.tier_name(tier), Vector2(area.position.x, name_y), TIER_COLOURS[tier].darkened(0.45), HORIZONTAL_ALIGNMENT_RIGHT, before, false)
+			_tier_badge(tier, Vector2(area.position.x + Ui.width_at(str(info.name).to_upper(), Ui.px) + 8.0, name_y), area.position.x + area.size.x - Ui.width_at(right, Ui.px) - 6.0)
 	touch_buttons.clear()
 	if Touch.phone:
 		if big:
@@ -1637,6 +1637,34 @@ func _choices(sim: Sim) -> void:
 	_centred_hint(level, hint_y, CREAM)
 	if not extras.is_empty():
 		_centred_hint("     ".join(extras), hint_y + 13.0, GOLD_LIGHT)
+
+
+## A soft halo behind a gilded or imperial choice's icon, with a twinkle that comes and goes.
+func _icon_glow(c: Vector2, side: float, col: Color, tier: int) -> void:
+	draw_circle(c, side * 0.78, Color(col, 0.16))
+	draw_circle(c, side * 0.58, Color(col, 0.26))
+	var beat := sin(main.clock * (3.0 if tier == 2 else 5.0))
+	if beat > 0.0:
+		var tip := c + Vector2(side * 0.42, -side * 0.42)
+		var arm := roundf(2.0 + 2.0 * beat)
+		var light := Color(1, 1, 1, 0.5 + 0.5 * beat)
+		draw_rect(Rect2(tip - Vector2(arm, 0.5), Vector2(arm * 2.0, 1.0)), light)
+		draw_rect(Rect2(tip - Vector2(0.5, arm), Vector2(1.0, arm * 2.0)), light)
+
+
+## The tier's plate on a choice's name line: its name and multiplier on the tier's colour from `at`, the multiplier alone when the name does not fit before `limit`, and nothing when neither does.
+func _tier_badge(tier: int, at: Vector2, limit: float) -> void:
+	var mult := Upgrades.multiplier_text(tier)
+	var label := "%s %s" % [Upgrades.tier_name(tier).to_upper(), mult]
+	if at.x + Ui.width_at(label, Ui.px) + 6.0 > limit:
+		label = mult
+	var w := Ui.width_at(label, Ui.px) + 6.0
+	if at.x + w > limit:
+		return
+	var plate := Rect2(at.x, at.y - Ui.px - 2.0, w, Ui.px + 5.0)
+	draw_rect(plate.grow(1), INK)
+	draw_rect(plate, TIER_COLOURS[tier])
+	text(label, Vector2(at.x + 3.0, at.y), INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
 
 
 ## A row of buttons under a phone's choice: not now for the gods, or the legion, reroll and banish for a level-up, each the size of `one` and the row centred where it is.
