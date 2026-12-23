@@ -958,7 +958,7 @@ func _process(dt: float) -> void:
 
 ## Holds an endless run's crowd where it is once the real frame time stays slow, so a phone keeps its frame rate. Looks, tests and headless runs have no meaningful frame time and never hold it.
 func _watch_frames(dt: float) -> void:
-	if not sim.endless or Profile.disabled or DisplayServer.get_name() == "headless" or sim.horde.crowd_hold:
+	if not sim.endless or Profile.disabled or args.has("autoplay") or args.has("skip") or DisplayServer.get_name() == "headless" or sim.horde.crowd_hold:
 		return
 	var cfg: Dictionary = balance.endless
 	frame_average = lerpf(frame_average, dt, 0.1) if frame_average > 0.0 else dt
