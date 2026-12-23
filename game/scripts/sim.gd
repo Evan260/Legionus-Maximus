@@ -68,6 +68,15 @@ var province := "germania"
 var free_choices := 0
 ## The supply carts opened and not yet chosen from, oldest first, each as {left, picks}.
 var supplies: Array = []
+## The vows sworn at altars this run, in the order they were sworn.
+var vows: Array = []
+## Whether an altar has been touched and waits for its choice of vows, and the vows it offers.
+var vow_open := false
+var vow_choice: Array = []
+## Altars and their offers roll on a stream of their own, so the rest of a seeded run comes out the same with or without them.
+var vow_rng := RandomNumberGenerator.new()
+# What the sworn vows add up to for each key, worked out once per vow, since spawns and kills ask for them all the time.
+var _vow_sums := {}
 var g_origin: Vector2i:
 	get:
 		return horde.g_origin
@@ -211,6 +220,7 @@ func _init(balance: Dictionary, game_content: Content, options := {}) -> void:
 	content = game_content
 	var seed_value := int(options.get("seed", 0))
 	rng.seed = seed_value if seed_value != 0 else int(Time.get_unix_time_from_system())
+	vow_rng.seed = rng.seed ^ 0x5bd1e995
 	var kit: Dictionary = content.commanders[commander_id]
 	legion = Legion.new(b, content, rng, ranks)
 	arms = Arms.new(rng)
@@ -327,6 +337,89 @@ func bot_supply() -> String:
 	return "free_choice" if offers.has("free_choice") else str(offers[0])
 
 
+## The vows in balance.json not yet sworn this run, in their listed order.
+func unsworn() -> Array:
+	var out: Array = []
+	for id in b.get("vows", {}).get("list", {}):
+		if not vows.has(id) and content.vows.has(id):
+			out.append(id)
+	return out
+
+
+## Up to `vows.offers` vows not yet sworn, in a random order.
+func vow_offers() -> Array:
+	var left := unsworn()
+	for i in range(left.size() - 1, 0, -1):
+		var j := vow_rng.randi_range(0, i)
+		var swap: Variant = left[i]
+		left[i] = left[j]
+		left[j] = swap
+	return left.slice(0, int(b.get("vows", {}).get("offers", 3)))
+
+
+## An altar touched: the run waits on its choice of vows, or the altar closes at once when every vow is sworn.
+func open_altar() -> void:
+	vow_choice = vow_offers()
+	vow_open = not vow_choice.is_empty()
+	if not vow_open:
+		horde.close_altar()
+
+
+## Swears a vow at the open altar: from now on the battle is harder in its way, and the run pays more for it.
+func swear(id: String) -> void:
+	if not vows.has(id) and b.get("vows", {}).get("list", {}).has(id):
+		vows.append(id)
+		_vow_sums.clear()
+		# A testudo already up comes down when it is forsworn.
+		if testudo_forsworn() and testudo_left > 0.0:
+			testudo_left = 0.0
+			testudo_down_at = time
+	_close_vow()
+
+
+## Walks away from the open altar, which is gone for good.
+func refuse_vow() -> void:
+	_close_vow()
+
+
+func _close_vow() -> void:
+	vow_open = false
+	vow_choice = []
+	horde.close_altar()
+
+
+## What the sworn vows add up to for a key of their blocks in balance.json, such as "health" or "denarii".
+func vow_amount(key: String) -> float:
+	var v: Variant = _vow_sums.get(key)
+	if v == null:
+		v = 0.0
+		for id in vows:
+			v += float(b.vows.list[id].get(key, 0.0))
+		_vow_sums[key] = v
+	return v
+
+
+## What the run's kills are worth: 1, and the score of every vow sworn.
+func vow_score_mult() -> float:
+	return 1.0 + vow_amount("score")
+
+
+## How much likelier the sworn vows make the rarer level-up choices.
+func vow_luck() -> float:
+	return vow_amount("luck")
+
+
+## Whether a vow has sworn the legion off the testudo.
+func testudo_forsworn() -> bool:
+	return vow_amount("no_testudo") > 0.0
+
+
+## The run's score: its kills times the vows' multiplier, rounded down.
+func score() -> int:
+	# A hair's lift keeps 100 kills at 1.65 on 165, which floating point would leave at 164.99.
+	return floori(kills * vow_score_mult() + 1e-6)
+
+
 func rank(id: String) -> int:
 	return int(ranks.get(id, 0))
 
@@ -426,7 +519,7 @@ func update(dt: float, move: Vector2, testudo_pressed: bool) -> void:
 		return
 	time += dt
 	terrain.clock = time
-	if testudo_pressed and testudo_charge >= 1.0 and testudo_left <= 0.0:
+	if testudo_pressed and testudo_charge >= 1.0 and testudo_left <= 0.0 and not testudo_forsworn():
 		event("testudo", commander.pos)
 		testudo_left = testudo_hold_at(rank("testudo"))
 		testudo_at = time
@@ -436,8 +529,10 @@ func update(dt: float, move: Vector2, testudo_pressed: bool) -> void:
 		testudo_left -= dt
 		if testudo_left <= 0.0:
 			testudo_down_at = time
-	else:
+	elif not testudo_forsworn():
 		testudo_charge = minf(1.0, testudo_charge + dt / testudo_recharge_at(rank("testudo")))
+	else:
+		testudo_charge = 0.0
 	_move_legion(dt, move)
 	_bridge_look -= dt
 	if _bridge_look <= 0.0:
@@ -1048,7 +1143,7 @@ func _kill(i: int) -> void:
 	killed_kinds[id] = true
 	if horde.e_bare[i] == 1:
 		horde.bare_kills += 1
-	var pay := 0.0 if horde.e_bare[i] == 1 else float(content.enemies[id].coins) * (1.0 + float(b.drills.plunder) * rank("plunder") + bonus_amount("denarii")) * horde.level_mult("denarii_mult")
+	var pay := 0.0 if horde.e_bare[i] == 1 else float(content.enemies[id].coins) * (1.0 + float(b.drills.plunder) * rank("plunder") + bonus_amount("denarii")) * horde.level_mult("denarii_mult") * (1.0 + vow_amount("denarii"))
 	# A fraction of a coin is paid as the same chance of one more.
 	var value := int(pay) + (1 if pay > floorf(pay) and rng.randf() < pay - floorf(pay) else 0)
 	var fell := _plunged.has(horde.e_id[i])

@@ -2,6 +2,9 @@ extends Node2D
 ## Draws the field around the commander: ground, scattered props, coins, the legion and the horde in depth order,
 ## then missiles and effects.
 
+## How far below an altar's middle the shrine's foot is drawn, so its gold ring and its reach lie round the shrine's base.
+const ALTAR_FOOT := 9.0
+
 # How far the wheat tile is laid past each field for its frayed edge, and how many fields the shader holds (its `fields` array).
 const FIELD_FRAY := 20.0
 const FIELD_SHAPES := 32
@@ -577,6 +580,7 @@ func _draw() -> void:
 		draw_texture(_drift_tex[n], _drift_at[n])
 	_draw_stains(view)
 	_draw_fort_ring(view)
+	_draw_altar_rings(view)
 	_draw_ground_zones(view)
 	_draw_god_ground()
 	_draw_warnings()
@@ -1523,7 +1527,7 @@ func _add_coins(view: Rect2) -> void:
 			_add(p.y, Rect2(rect.position + Vector2(3, 2), Vector2(2, 2)), at + Vector2(3, 2), Color(3, 3, 2.8))
 
 
-## Chests left by elites and supply carts, when their art is drawn.
+## Chests left by elites, supply carts and altars of vows, when their art is drawn.
 func _add_chests_and_carts(view: Rect2) -> void:
 	if atlas.props.has("chest"):
 		var f := atlas.prop_frame("chest")
@@ -1535,6 +1539,25 @@ func _add_chests_and_carts(view: Rect2) -> void:
 		for cart in sim.horde.carts:
 			if view.has_point(cart.pos):
 				_add(cart.pos.y, f[0], cart.pos - f[1], Color(1, 1, 1, sim.horde.cart_alpha(cart)))
+	if atlas.props.has("vow_shrine"):
+		var f := atlas.prop_frame("vow_shrine")
+		for altar in sim.horde.altars:
+			if view.grow(40.0).has_point(altar.pos):
+				var foot: Vector2 = altar.pos + Vector2(0, ALTAR_FOOT)
+				_add(foot.y, f[0], (foot - Vector2(f[0].size.x / 2.0, f[1].y)).round(), Color(1, 1, 1, sim.horde.altar_alpha(altar)))
+
+
+## A gold ring pulsing on the ground round each altar, the reach in which a soldier opens its choice of vows.
+func _draw_altar_rings(view: Rect2) -> void:
+	var r := float(sim.b.vows.radius)
+	var pulse := 0.5 + 0.5 * sin(sim.time * float(sim.b.vows.ring_pulse))
+	for altar in sim.horde.altars:
+		if not view.grow(r).has_point(altar.pos):
+			continue
+		var fade: float = sim.horde.altar_alpha(altar)
+		draw_arc(altar.pos, r + 1.0, 0.0, TAU, 48, Color(1.0, 0.82, 0.35, (0.2 + 0.2 * pulse) * fade), 5.0)
+		draw_arc(altar.pos, r, 0.0, TAU, 48, Color(0.16, 0.1, 0.08, 0.5 * fade), 3.0)
+		draw_arc(altar.pos, r, 0.0, TAU, 48, Color(1.0, 0.89, 0.59, (0.65 + 0.35 * pulse) * fade), 1.0)
 
 
 ## The eagle in the camp, the stranded column's cart and guards, and the grove's altar; huts, oaks and the fort are terrain.

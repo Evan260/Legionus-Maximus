@@ -125,6 +125,8 @@ func _draw() -> void:
 				disc(self, c, r, ready or up, held.has(id))
 				_ring(c, r, 1.0 if up else sim.testudo_charge, ready or up)
 				_icon(TESTUDO_ICON, c, r * 1.3, ready or up)
+				if sim.testudo_forsworn():
+					Hud.forsworn_slash(self, Rect2(c - Vector2.ONE * r * 0.65, Vector2.ONE * r * 1.3))
 			"pray":
 				var full: bool = sim.gods.full(sim.b)
 				var share := clampf(float(sim.gods.favour) / maxf(1.0, sim.gods.need(sim.b)), 0.0, 1.0)

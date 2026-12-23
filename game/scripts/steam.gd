@@ -3,7 +3,7 @@ extends Node
 ## Google Play Games or Game Center (`PhoneAchievements`), and what friends see (rich presence) is sent only on a change. Outside Steam,
 ## in tests and in screenshots, nothing here calls Steam or a phone's service.
 
-const HIDING_STATES := ["choose", "pray", "supply", "over", "pause", "settings"]
+const HIDING_STATES := ["choose", "pray", "supply", "vow", "over", "pause", "settings"]
 const STORE_URL := "https://store.steampowered.com/app/%d"
 const KILLS_STAT := "kills"
 ## Steam's code for a request that succeeded (k_EResultOK).

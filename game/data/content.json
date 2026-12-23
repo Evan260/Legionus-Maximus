@@ -2968,5 +2968,88 @@
     "icon:god_apollo"
    ]
   }
+ },
+ "vows": {
+  "iron": {
+   "name": "Vow of Iron",
+   "text": "Barbarians have %d%% more health.",
+   "figures": [
+    [
+     "health",
+     100
+    ]
+   ],
+   "art": [
+    "icon:lorica"
+   ]
+  },
+  "blood": {
+   "name": "Vow of Blood",
+   "text": "Barbarians strike %d%% harder.",
+   "figures": [
+    [
+     "damage",
+     100
+    ]
+   ],
+   "art": [
+    "icon:gladius"
+   ]
+  },
+  "horde": {
+   "name": "Vow of the Horde",
+   "text": "%d%% more barbarians come, and %d%% more crowd in.",
+   "figures": [
+    [
+     "spawn",
+     100
+    ],
+    [
+     "crowd",
+     100
+    ]
+   ],
+   "art": [
+    "icon:reserves"
+   ]
+  },
+  "champions": {
+   "name": "Vow of Champions",
+   "text": "%d more elite per arrival, %d more alive at once.",
+   "figures": [
+    [
+     "elites",
+     1
+    ],
+    [
+     "elites",
+     1
+    ]
+   ],
+   "art": [
+    "icon:veterans"
+   ]
+  },
+  "haste": {
+   "name": "Vow of Haste",
+   "text": "Barbarians move %d%% faster.",
+   "figures": [
+    [
+     "speed",
+     100
+    ]
+   ],
+   "art": [
+    "icon:march"
+   ]
+  },
+  "bare_shield": {
+   "name": "Vow of the Bare Shield",
+   "text": "The legion can no longer raise the testudo.",
+   "figures": [],
+   "art": [
+    "icon:testudo"
+   ]
+  }
  }
 }

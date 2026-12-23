@@ -39,6 +39,9 @@ func run(balance: Dictionary, content: Content, seed: int, mode: String, provinc
 				sim.gods.invoke(sim, gods[rng.randi_range(0, gods.size() - 1)])
 		while not sim.supplies.is_empty():
 			sim.take_supply(sim.bot_supply())
+		# The bots walk away from every altar, so vows never change what they measure.
+		if sim.vow_open:
+			sim.refuse_vow()
 		while sim.pending_levels > 0 or sim.free_choices > 0:
 			var picks := Upgrades.next_choices(sim)
 			if picks.is_empty():

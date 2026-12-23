@@ -1,6 +1,6 @@
 class_name Horde
 extends RefCounted
-## The enemy side of a run: every barbarian as packed arrays on a flat grid, their behaviours, elites, the chieftain, thrown spears, chests and supply carts.
+## The enemy side of a run: every barbarian as packed arrays on a flat grid, their behaviours, elites, the chieftain, thrown spears, chests, supply carts and the altars of vows.
 
 const CELL := 32.0
 const GW := 48
@@ -184,10 +184,12 @@ var elites: Array = []
 var chief_kind := ""
 var spawn_acc := 0.0
 var cart_tip_shown := false
+var altar_tip_shown := false
 ## Ordinary enemies on the screen or just off it, counted at the start of each spawn step and raised by every newcomer.
 var crowd := 0
 var next_surge := 0.0
 var next_cart := 0.0
+var next_altar := 0.0
 var next_band := 0.0
 ## Where the commander stood each of the last seconds, oldest first, to see whether he is marching round in a loop.
 var trail := PackedVector2Array()
@@ -285,6 +287,8 @@ var _gave_up: Array = []
 var run_difficulty := "medium"
 var sim_ref: WeakRef
 var carts: Array = []
+## The altars of vows standing on the field, each as {pos, t, open}; an open one waits for the choice of vows.
+var altars: Array = []
 # Burning pots thrown by war priests: each lands where a red ring marks it and hurts every Roman inside.
 var foe_lobs: Array = []
 # Seconds until each rallying elite, by enemy id, shouts again.
@@ -473,6 +477,7 @@ func _init(balance: Dictionary, game_content: Content, random: RandomNumberGener
 	next_band = float(b.war_band.first)
 	next_boss = float(b.bosses.first)
 	next_cart = float(b.cart.every)
+	next_altar = float(b.vows.first) if b.has("vows") else INF
 	var attacks: Dictionary = content.enemies[chief].get("attacks", {})
 	cleave_cd = float(attacks.get("cleave", {}).get("every", 5.0)) * 0.5
 	cry_cd = float(attacks.get("war_cry", {}).get("every", 18.0)) * 0.5
@@ -528,6 +533,9 @@ func spawn(kind_id: String, pos: Vector2, elite := false) -> int:
 		hp *= 1.0 + float(b.endless.health_per_minute) * floorf((time - since) / float(b.endless.step_seconds))
 	if owner_sim != null:
 		pos = owner_sim.terrain.out_of_fields(pos, k_radius[kind])
+		if tag != CHIEF:
+			hp *= 1.0 + owner_sim.vow_amount("health")
+		power *= 1.0 + owner_sim.vow_amount("damage")
 	e_id.append(next_id)
 	next_id += 1
 	e_pos.append(pos)
@@ -771,12 +779,13 @@ func update(dt: float, sim: Sim) -> void:
 	_lassos(dt, sim)
 	_spears(dt, sim)
 	_carts(dt, sim)
+	_altars(dt, sim)
 	_chests(sim)
 
 
 func _spawn(dt: float, sim: Sim) -> void:
 	crowd = _count_crowd()
-	spawn_acc += (b.spawn_per_second_start + b.spawn_per_second_growth * time) * level_mult("spawn_mult") * sim.objectives.spawn_mult(time) * difficulty("spawn") * crowd_ease() * dt
+	spawn_acc += (b.spawn_per_second_start + b.spawn_per_second_growth * time) * level_mult("spawn_mult") * sim.objectives.spawn_mult(time) * difficulty("spawn") * (1.0 + sim.vow_amount("spawn")) * crowd_ease() * dt
 	while spawn_acc >= 1.0:
 		spawn_acc -= 1.0
 		if not full() and not ordinary.is_empty():
@@ -806,12 +815,22 @@ func _spawn(dt: float, sim: Sim) -> void:
 		next_cart += float(b.cart.every)
 		if content.available.has("prop:supply_cart"):
 			spawn_cart()
+	if time >= next_altar:
+		next_altar += float(b.vows.every)
+		if content.available.has("prop:vow_shrine") and not sim.unsworn().is_empty():
+			spawn_altar()
 
 
-## How many ordinary enemies the run lets gather round the legion, from the `crowd` block in balance.json.
+## What the run's sworn vows add up to for a key, or 0 for a horde with no run.
+func _vow(key: String) -> float:
+	var owner_sim: Sim = sim_ref.get_ref() if sim_ref != null else null
+	return owner_sim.vow_amount(key) if owner_sim != null else 0.0
+
+
+## How many ordinary enemies the run lets gather round the legion, from the `crowd` block in balance.json, more under the vow of the horde.
 func crowd_limit() -> int:
 	var cfg: Dictionary = b.get("crowd", {})
-	return int(cfg.get(run_difficulty, cfg.get("medium", 1 << 30)))
+	return int(float(cfg.get(run_difficulty, cfg.get("medium", 1 << 30))) * (1.0 + _vow("crowd")))
 
 
 ## True when no more enemies may join: the field is at its total or the crowd round the legion is at its limit.
@@ -950,7 +969,8 @@ func _boss_arrival(sim: Sim) -> void:
 	if elites.is_empty():
 		return
 	var cfg: Dictionary = b.bosses
-	var n := mini(int(cfg.count_max), int(float(cfg.count_start) + float(cfg.count_growth) * time))
+	var more := int(sim.vow_amount("elites"))
+	var n := mini(int(cfg.count_max), int(float(cfg.count_start) + float(cfg.count_growth) * time)) + more
 	var side := rng.randf() * TAU
 	# A marching legion meets its bosses ahead, since it would outpace any that came from behind.
 	if sim.moving:
@@ -959,7 +979,7 @@ func _boss_arrival(sim: Sim) -> void:
 	# Only the bosses that came on this timer count against its limit, not an objective's defender.
 	timed_ids = timed_ids.filter(func(id: int) -> bool: return elite_ids.has(id))
 	for k in n:
-		if timed_ids.size() >= mini(int(cfg.max_alive), int(float(cfg.max_alive_start) + float(cfg.max_alive_growth) * time)) + hunted_bosses():
+		if timed_ids.size() >= mini(int(cfg.max_alive), int(float(cfg.max_alive_start) + float(cfg.max_alive_growth) * time)) + hunted_bosses() + more:
 			break
 		var a := side + rng.randf_range(-0.5, 0.5)
 		var at := spawn(elites[rng.randi_range(0, elites.size() - 1)], open_point(commander.pos + Vector2(cos(a) * 1.15, sin(a) * 0.75) * b.spawn_radius), true)
@@ -2464,8 +2484,10 @@ func _whirl(i: int, cfg: Dictionary, sim: Sim) -> float:
 	return float(cfg.retry)
 
 
-## Tells the player to raise the testudo, unless another notice is still showing.
+## Tells the player to raise the testudo, unless another notice is still showing or a vow has sworn it off.
 func _testudo_notice(sim: Sim) -> void:
+	if sim.testudo_forsworn():
+		return
 	var note: Dictionary = sim.objectives.notice
 	if note.is_empty() or note.get("kind", "") == "testudo" or time - float(note.at) >= float(note.get("seconds", b.objectives.notice_seconds)):
 		sim.objectives.notice = {"kind": "testudo", "at": time, "seconds": float(b.bosses.testudo_notice)}
@@ -2710,7 +2732,8 @@ func _move(dt: float, sim: Sim) -> void:
 	var bare := sim.frenzy_guard()
 	var dash_min: float = b.charger.min_distance
 	var dash_max: float = b.charger.max_distance
-	var foot_cap := float(b.get("foot_pace", INF)) * sim.base_pace()
+	var vow_pace := 1.0 + sim.vow_amount("speed")
+	var foot_cap := float(b.get("foot_pace", INF)) * sim.base_pace() * vow_pace
 	var hunt_pace := float(b.get("pursuit", {}).get("pace", 0.0)) * sim.base_pace()
 	var sep_range: float = b.separation_range
 	var crowd_give: float = b.get("crowd_give", 0.3)
@@ -2820,7 +2843,7 @@ func _move(dt: float, sim: Sim) -> void:
 		elif slow > 1.0:
 			e_slow[i] = maxf(1.0, slow - dt * rush_fade)
 		# A hunter sent after a running legion keeps up with its march.
-		var spd := (maxf(k_speed[kind], hunt_pace) if e_bare[i] == 1 else k_speed[kind]) * slow * e_fury[i]
+		var spd := (maxf(k_speed[kind], hunt_pace) if e_bare[i] == 1 else k_speed[kind]) * slow * e_fury[i] * vow_pace
 		var power := e_power[i]
 		if e_haste[i] > 0.0:
 			e_haste[i] -= dt
@@ -3495,20 +3518,29 @@ func _spear_target(p: Vector2, hit_radius: float, sim: Sim) -> int:
 	return -1
 
 
-## A supply cart rolls across the field in a straight line, passing near the commander.
 ## A stranded supply cart stands somewhere on screen for the legion to reach before it is plundered.
 func spawn_cart() -> void:
 	var cfg: Dictionary = b.cart
 	var owner_sim: Sim = sim_ref.get_ref() if sim_ref != null else null
+	carts.append({"pos": _open_spot(cfg, rng), "t": 0.0})
+	if owner_sim != null and not cart_tip_shown:
+		cart_tip_shown = true
+		owner_sim.objectives.notice = {"kind": "cart_tip", "at": owner_sim.time, "seconds": float(cfg.tip_seconds)}
+
+
+## A spot on screen between `near` and `far` of the legion for a cart or an altar of `radius`, rolled on `roll`.
+func _open_spot(cfg: Dictionary, roll: RandomNumberGenerator) -> Vector2:
+	var owner_sim: Sim = sim_ref.get_ref() if sim_ref != null else null
 	var r := float(cfg.radius)
 	var reach: float = owner_sim.legion_reach if owner_sim != null else 0.0
-	var half: Vector2 = view / 2.0 - Vector2(r, r) * 2.0
+	# A tall altar keeps further in from the screen's edges, so it never stands under the top bar or the corners.
+	var half: Vector2 = view / 2.0 - (Vector2(float(cfg.keep_in[0]), float(cfg.keep_in[1])) if cfg.has("keep_in") else Vector2(r, r) * 2.0)
 	var at := Vector2.INF
 	var last: Vector2 = commander.pos
 	var clearest := -1.0
-	# A cart in a wood or over a gorge could never be reached and one among the men is taken at once, so it takes the first open spot well clear of them, or the clearest of its tries.
+	# A spot in a wood or over a gorge could never be reached and one among the men is taken at once, so it takes the first open spot well clear of them, or the clearest of its tries.
 	for k in 24:
-		var off := Vector2.from_angle(rng.randf() * TAU) * (Vector2(1.6, 1.0) * rng.randf_range(float(cfg.near), float(cfg.far)) + Vector2.ONE * reach)
+		var off := Vector2.from_angle(roll.randf() * TAU) * (Vector2(1.6, 1.0) * roll.randf_range(float(cfg.near), float(cfg.far)) + Vector2.ONE * reach)
 		last = commander.pos + off.clamp(-half, half)
 		if owner_sim == null:
 			at = last
@@ -3524,12 +3556,54 @@ func spawn_cart() -> void:
 			at = last
 		if gap >= float(cfg.near):
 			break
+	return last if at == Vector2.INF else at
+
+
+## An altar of vows stands on screen for the legion to reach, at `at` when given; the first of a run shows a notice saying what altars are for.
+func spawn_altar(at := Vector2.INF) -> void:
+	var cfg: Dictionary = b.vows
+	var owner_sim: Sim = sim_ref.get_ref() if sim_ref != null else null
 	if at == Vector2.INF:
-		at = last
-	carts.append({"pos": at, "t": 0.0})
-	if owner_sim != null and not cart_tip_shown:
-		cart_tip_shown = true
-		owner_sim.objectives.notice = {"kind": "cart_tip", "at": owner_sim.time, "seconds": float(cfg.tip_seconds)}
+		at = _open_spot(cfg, owner_sim.vow_rng if owner_sim != null else rng)
+	altars.append({"pos": at, "t": 0.0, "open": false})
+	if owner_sim != null and not altar_tip_shown:
+		altar_tip_shown = true
+		owner_sim.objectives.notice = {"kind": "altar_tip", "at": owner_sim.time, "seconds": float(cfg.tip_seconds)}
+
+
+## How solid an altar is drawn: whole, fading out over its last seconds, and whole while its choice is open.
+func altar_alpha(altar: Dictionary) -> float:
+	if altar.open:
+		return 1.0
+	var cfg: Dictionary = b.vows
+	return clampf((float(cfg.life) - float(altar.t)) / float(cfg.get("fade", 1.0)), 0.0, 1.0)
+
+
+## Altars age and fade; one a soldier reaches opens the choice of vows, while no other choice of vows is open.
+func _altars(dt: float, sim: Sim) -> void:
+	if altars.is_empty():
+		return
+	var cfg: Dictionary = b.vows
+	var r := float(cfg.radius)
+	var keep: Array = []
+	var touched := false
+	for altar in altars:
+		if not altar.open:
+			altar.t += dt
+			if altar.t > float(cfg.life):
+				continue
+			if not sim.vow_open and not touched and sim.units.any(func(u: Dictionary) -> bool: return (u.pos - altar.pos).length() < r):
+				altar.open = true
+				touched = true
+		keep.append(altar)
+	altars = keep
+	if touched:
+		sim.open_altar()
+
+
+## Takes away the altar whose choice was open, sworn at or walked away from.
+func close_altar() -> void:
+	altars = altars.filter(func(a: Dictionary) -> bool: return not a.open)
 
 
 ## How solid a supply cart is drawn: whole, fading out over its last seconds.

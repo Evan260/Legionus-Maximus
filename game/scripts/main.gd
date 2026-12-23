@@ -43,6 +43,8 @@ extends Node
 ##   --province=ID      start the run in that province, for looking at it
 ##   --god=ID           with --autoplay, call that god at --god-at seconds (default 2) of the look; --god=choose fills the favour and holds the choice open
 ##   --cart=choose      with --autoplay, open a supply cart's choice at --cart-at seconds (default 2) and hold it open; --cart=twice opens one chosen from twice
+##   --altar=choose     with --autoplay, open an altar's choice of vows at --altar-at seconds (default 2) and hold it open; --altar=field stands an altar beside a legion that halts
+##   --vows=ID,ID       with --autoplay, start the run with these vows sworn
 ##   --seed=N           lay out the field and run from a fixed seed, so a look comes out the same every time
 ##   --max-state        open every province, mode and commander with a million denarii and every achievement earned, without reading or touching the real save
 ##   --trailer-shot=NAME  stage a trailer shot with tools/trailer/shots.gd
@@ -87,6 +89,8 @@ var win_at := -1.0
 var god_at := -1.0
 # When the look started by --cart opens a supply cart's choice, on the real clock.
 var cart_at := -1.0
+# When the look started by --altar sets an altar down, on the real clock.
+var altar_at := -1.0
 # When the look started by --boss-act=die cuts the chieftain down, on the real clock.
 var slay_at := -1.0
 # The buttons --press has still to press, each as [second on the real clock, id], and when --type types its keys.
@@ -208,6 +212,8 @@ func _ready() -> void:
 					Upgrades.apply(sim, Upgrades.offers(sim)[0])
 				while not sim.supplies.is_empty():
 					sim.take_supply(sim.bot_supply())
+				if sim.vow_open:
+					sim.refuse_vow()
 	if args.has("men") and state == "play":
 		for i in int(args.men):
 			sim.add_soldier("archer" if i % 3 == 1 else "legionary")
@@ -226,6 +232,11 @@ func _ready() -> void:
 		god_at = float(args.get("god-at", "2"))
 	if args.has("cart"):
 		cart_at = float(args.get("cart-at", "2"))
+	if args.has("altar"):
+		altar_at = float(args.get("altar-at", "2"))
+	if args.has("vows") and state == "play":
+		for id in str(args.vows).split(","):
+			sim.swear(id)
 	if args.has("shot"):
 		shot_at = float(args.get("at", "3"))
 	if args.has("press"):
@@ -846,6 +857,9 @@ func _process(dt: float) -> void:
 			if cart_at >= 0.0 and clock >= cart_at:
 				cart_at = -1.0
 				sim.add_supply(2 if args.cart == "twice" else 1)
+			if altar_at >= 0.0 and clock >= altar_at:
+				altar_at = -1.0
+				_look_at_altar(str(args.altar))
 			if slay_at >= 0.0 and clock >= slay_at:
 				slay_at = -1.0
 				var ci := sim.chieftain_index()
@@ -879,7 +893,7 @@ func _process(dt: float) -> void:
 			var steps := Game.steps_for(step)
 			for k in steps:
 				sim.update(step / steps, move, testudo)
-				if sim.over or sim.waiting_to_unlock() or sim.pending_levels > 0 or sim.free_choices > 0 or not sim.supplies.is_empty():
+				if sim.over or sim.waiting_to_unlock() or sim.pending_levels > 0 or sim.free_choices > 0 or not sim.supplies.is_empty() or sim.vow_open:
 					break
 			Audio.drain(sim)
 			_after_steps()
@@ -921,9 +935,20 @@ func _process(dt: float) -> void:
 			elif Input.is_action_just_pressed("confirm"):
 				if Game.confirm_allowed(state, opened_at, clock, balance):
 					_take_supply(selected)
+		"vow":
+			# The bots and an autoplay walk away from every altar, so a look or a balance run plays the battle as tuned.
+			if args.has("autoplay") and clock - opened_at > 0.5 and not args.has("altar"):
+				_take_vow(choices.find("refuse"))
+			elif Input.is_action_just_pressed("up") or Input.is_action_just_pressed("left"):
+				selected = posmod(selected - 1, choices.size())
+			elif Input.is_action_just_pressed("down") or Input.is_action_just_pressed("right"):
+				selected = posmod(selected + 1, choices.size())
+			elif Input.is_action_just_pressed("confirm"):
+				if Game.confirm_allowed(state, opened_at, clock, balance):
+					_take_vow(selected)
 
 
-## What a frame of the run leads to: its end, the offer of the full game at the demo's limit, a supply cart's choice or a level-up.
+## What a frame of the run leads to: its end, the offer of the full game at the demo's limit, a supply cart's choice, an altar's vows or a level-up.
 func _after_steps() -> void:
 	if sim.over:
 		_finish_run()
@@ -931,6 +956,8 @@ func _after_steps() -> void:
 		_offer_full_game()
 	elif not sim.supplies.is_empty() and sim.triumph_left <= 0.0:
 		_open_supplies()
+	elif sim.vow_open and sim.triumph_left <= 0.0:
+		_open_vow()
 	elif (sim.pending_levels > 0 or sim.free_choices > 0) and sim.triumph_left <= 0.0:
 		_open_choices()
 
@@ -1203,12 +1230,14 @@ func _take(i: int) -> void:
 	_open_next()
 
 
-## Opens what waits after a choice: a level-up first, so a free level-up taken from a cart opens at once, then a cart's picks still left.
+## Opens what waits after a choice: a level-up first, so a free level-up taken from a cart opens at once, then a cart's picks still left, then an altar's vows.
 func _open_next() -> void:
 	if sim.pending_levels > 0 or sim.free_choices > 0:
 		_open_choices()
 	if state == "play" and not sim.supplies.is_empty():
 		_open_supplies()
+	if state == "play" and sim.vow_open:
+		_open_vow()
 
 
 ## Opens the oldest supply cart's choice of rewards; the run waits while it is open.
@@ -1252,6 +1281,41 @@ func _give_supplies(ids: Array) -> void:
 	_open_next()
 
 
+## Opens the touched altar's choice: its vows, then walking away; the run waits while it is open.
+func _open_vow() -> void:
+	if sim.vow_choice.is_empty():
+		return
+	choices = sim.vow_choice + ["refuse"]
+	selected = Upgrades.keep_in(int(args.get("select", "0")), choices)
+	opened_at = clock
+	state = "vow"
+
+
+## Swears the vow of row `i`, or walks away from the altar for good on the last row.
+func _take_vow(i: int) -> void:
+	if i < 0 or i >= choices.size():
+		return
+	Audio.play("confirm")
+	if choices[i] == "refuse":
+		sim.refuse_vow()
+	else:
+		sim.swear(choices[i])
+		Audio.play("drum")
+	state = "play"
+	# The confirm key is also the testudo key, so the press that swore the vow must not raise the shields.
+	Input.action_release("testudo")
+	_open_next()
+
+
+## Sets an altar down for a look: on the commander, so its choice opens at once, or with "field" where the run would place one, beside a legion that halts.
+func _look_at_altar(how: String) -> void:
+	if how == "field":
+		look_march = Vector2.ZERO
+		sim.horde.spawn_altar()
+	else:
+		sim.horde.spawn_altar(sim.commander.pos)
+
+
 ## Takes row `i` of whichever choice is open.
 func _take_row(i: int) -> void:
 	match state:
@@ -1259,6 +1323,8 @@ func _take_row(i: int) -> void:
 			_call_god(i)
 		"supply":
 			_take_supply(i)
+		"vow":
+			_take_vow(i)
 		_:
 			_take(i)
 

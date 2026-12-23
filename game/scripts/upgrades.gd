@@ -155,9 +155,9 @@ static func banish(sim: Sim, id: String, current: Array) -> Array:
 	return out
 
 
-## How much better than plain the offers come: the quartermaster's luck and fortune, and later a vow's.
+## How much better than plain the offers come: the quartermaster's luck, fortune and the vows sworn.
 static func rarity_luck(sim: Sim) -> float:
-	return 1.0 + sim.bonus_amount("choice_luck") + float(sim.b.rarity.luck_per_fortune) * sim.rank("fortune")
+	return 1.0 + sim.bonus_amount("choice_luck") + float(sim.b.rarity.luck_per_fortune) * sim.rank("fortune") + sim.vow_luck()
 
 
 ## How many more times a choice can be taken: ranks left of an arm or drill, picks the legion has room for, once for a forged form.

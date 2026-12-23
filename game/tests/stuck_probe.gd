@@ -60,6 +60,8 @@ func probe(balance: Dictionary, content: Content, seed: int, province: String, s
 		sim.update(dt, move, false)
 		while not sim.supplies.is_empty():
 			sim.take_supply(sim.bot_supply())
+		if sim.vow_open:
+			sim.refuse_vow()
 		while sim.pending_levels > 0 or sim.free_choices > 0:
 			var picks := Upgrades.next_choices(sim)
 			if picks.is_empty():

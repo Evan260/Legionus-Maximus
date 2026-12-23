@@ -2,7 +2,7 @@ class_name Content
 extends RefCounted
 ## Every recruit, weapon, drill, enemy and province, read from content.json. An entry whose art is not drawn yet stays hidden.
 
-const KINDS := ["recruits", "enemies", "arms", "forged", "drills", "provinces", "commanders", "quartermaster", "achievements", "gods"]
+const KINDS := ["recruits", "enemies", "arms", "forged", "drills", "provinces", "commanders", "quartermaster", "achievements", "gods", "vows"]
 const GROUPS := {"recruits": "Recruit", "arms": "Arms", "forged": "Forged", "drills": "Drill"}
 
 var recruits := {}
@@ -15,6 +15,7 @@ var commanders := {}
 var quartermaster := {}
 var achievements := {}
 var gods := {}
+var vows := {}
 var base_commander := {}
 ## Ids by kind that the tablinum shows only as dark shapes: the demo carries other provinces' enemies as outlines and nothing more.
 var glimpses := {}
@@ -90,6 +91,7 @@ static func with_all_art() -> Content:
 					c.available[key] = true
 	c.available["prop:chest"] = true
 	c.available["prop:supply_cart"] = true
+	c.available["prop:vow_shrine"] = true
 	return c
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1] / "game"
 OUT = ROOT / "translations" / "strings.csv"
 WORDS = ["name", "text", "history", "more"]
-KINDS = ["recruits", "enemies", "arms", "forged", "drills", "provinces", "commanders", "quartermaster", "achievements", "gods"]
+KINDS = ["recruits", "enemies", "arms", "forged", "drills", "provinces", "commanders", "quartermaster", "achievements", "gods", "vows"]
 # Tables of words that screens look up with tr(entry), as (script, constant name).
 TABLES = [("screens/camp.gd", "BOARDS"), ("screens/map.gd", "LEVELS"), ("screens/map.gd", "MODES"), ("screens/map.gd", "MODE_NOTES"), ("screens/map.gd", "TIMES"), ("screens/settings.gd", "VOLUME_NAMES"),
           ("screens/settings.gd", "TOGGLES"), ("screens/tablinum.gd", "KINDS"), ("controls.gd", "ACTIONS"),

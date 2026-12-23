@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
 sys.path.insert(0, str(ROOT / "tools" / "art"))
-KINDS = ["recruits", "enemies", "arms", "forged", "drills", "provinces", "commanders", "quartermaster", "achievements", "gods"]
+KINDS = ["recruits", "enemies", "arms", "forged", "drills", "provinces", "commanders", "quartermaster", "achievements", "gods", "vows"]
 # Pictures the code loads for any province, which only other provinces draw from.
 CLEARED = ["assets/ice.png", "assets/water.png", "assets/wheat_tile.png"]
 

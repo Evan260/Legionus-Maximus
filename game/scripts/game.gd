@@ -86,9 +86,9 @@ static func confirm_allowed(state: String, opened_at: float, now: float, balance
 	return not (choosing(state) or state == "over") or now - opened_at >= float(balance.confirm_delay)
 
 
-## Whether a choice of rows is open over the run: a level-up, the gods or a supply cart.
+## Whether a choice of rows is open over the run: a level-up, the gods, a supply cart or an altar of vows.
 static func choosing(state: String) -> bool:
-	return state in ["choose", "pray", "supply"]
+	return state in ["choose", "pray", "supply", "vow"]
 
 
 ## The title's goal line: the minutes to survive, and the fort in the full game; the demo ends at its time limit and has no chieftain.
@@ -100,7 +100,7 @@ static func goal_text(balance: Dictionary) -> String:
 
 ## Whether the run counts as under way: on the field, at a choice, paused, or in the settings opened from the pause.
 static func in_run(state: String, settings_from: String) -> bool:
-	return state in ["play", "choose", "pray", "supply", "pause", "offer"] or (state == "settings" and settings_from == "pause")
+	return state in ["play", "choose", "pray", "supply", "vow", "pause", "offer"] or (state == "settings" and settings_from == "pause")
 
 
 ## Losing the window's focus while playing pauses the run, but not an autoplay left to run for a look.

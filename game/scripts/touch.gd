@@ -165,14 +165,14 @@ static func button_at(layout: Dictionary, p: Vector2) -> String:
 	return best
 
 
-## What the back gesture does in a state: "pause", "not_now", "skip", "back", "quit" (ask whether to) or "none" while a level-up or a supply cart waits.
+## What the back gesture does in a state: "pause", "not_now", "skip", "back", "quit" (ask whether to) or "none" while a level-up, a supply cart or an altar of vows waits.
 static func back_step(state: String, revealing: bool) -> String:
 	match state:
 		"play":
 			return "pause"
 		"pray":
 			return "not_now"
-		"choose", "supply":
+		"choose", "supply", "vow":
 			return "none"
 		"title":
 			return "quit"

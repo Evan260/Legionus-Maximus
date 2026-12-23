@@ -1,6 +1,6 @@
 class_name Hud
 extends Node2D
-## Everything drawn over the field: the top bar, the testudo charge, the favour of the gods, the chieftain's health and the level-up and god choices.
+## Everything drawn over the field: the top bar, the vows sworn, the testudo charge, the favour of the gods, the chieftain's health and the level-up, god, supply and vow choices.
 ## The title, pause, summary, settings and camp are screens drawn through the shared Ui.
 
 const LAUREL := preload("res://assets/icons/laurel.png")
@@ -22,7 +22,7 @@ const EDGE := 26.0
 ## How wide the run's line at the top left may be, so it ends before the chieftain's name and health bar in the middle.
 const RUN_LINE_ROOM := 200.0
 ## How far above its foot an objective's name is written when it is on screen, clear of its sprite.
-const LABEL_RISE := {"camp": 56.0, "column": 50.0, "grove": 40.0, "fort": 76.0}
+const LABEL_RISE := {"camp": 56.0, "column": 50.0, "grove": 40.0, "fort": 76.0, "altar": 62.0}
 ## The build panel on the left of the level-up and pause screens: its left edge, its top and foot between the top bar and the testudo, its width at each text size, its inner margin, and the icon sides it tries, largest first, until everything fits.
 const BUILD_X := 8.0
 const BUILD_TOP := 30.0
@@ -57,6 +57,10 @@ const BIG_BUTTON_W := 210.0
 const BIG_BUTTON_LOW := 80.0
 ## The icon of each supply cart reward.
 const SUPPLY_ICONS := {"free_choice": "glory", "heal": "medicus", "magnet": "magnet"}
+## The icon of an altar's row for walking away, the legion's eagle marching on.
+const REFUSE_ICON := "eagle"
+## The dark red each sworn vow's icon stands on under the top bar.
+const VOW_RED := Color(0.42, 0.09, 0.07, 0.9)
 ## The most lines the store's answer gives its first line and the line under it.
 const STORE_HEAD_LINES := 3
 const STORE_BODY_LINES := 4
@@ -109,6 +113,20 @@ func supply_icon(id: String) -> Texture2D:
 	var key := "supply:" + id
 	if not icons.has(key):
 		icons[key] = load("res://assets/icons/%s.png" % SUPPLY_ICONS[id])
+	return icons[key]
+
+
+## A vow's icon from its art in content.json, or the walk-away row's, loaded the first time it is drawn.
+func vow_icon(id: String) -> Texture2D:
+	var key := "vow:" + id
+	if not icons.has(key):
+		var name := REFUSE_ICON
+		if id != "refuse":
+			for art in main.sim.content.vows[id].get("art", []):
+				if str(art).begins_with("icon:"):
+					name = str(art).trim_prefix("icon:")
+		var path := "res://assets/icons/%s.png" % name
+		icons[key] = load(path) if ResourceLoader.exists(path) else null
 	return icons[key]
 
 
@@ -409,6 +427,7 @@ func _top_bar_in(sim: Sim, W: float, H: float) -> void:
 			var line := run_line(sim)
 			var size := Ui.fit_size(line, RUN_LINE_ROOM)
 			plated_text(Ui.clip(line, RUN_LINE_ROOM, size), Vector2(10, y2), MUTED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size)
+			_vow_strip(sim)
 	# The pause and summary screens write their key hints along the bottom, so the bottom row is left to them.
 	if main.screens.has(main.state):
 		_chieftain_line(sim, W, y1, big)
@@ -426,6 +445,50 @@ func _top_bar_in(sim: Sim, W: float, H: float) -> void:
 		return
 	_health(sim, Vector2(W, H))
 	_chieftain_line(sim, W, y1, big)
+
+
+## The sworn vows under the run line at the top left, in the safe area's coordinates: each icon's square, where the score's multiplier is written, and the plate round them all; empty with no vow sworn.
+static func vow_strip_layout(sim: Sim) -> Dictionary:
+	if sim.vows.is_empty():
+		return {}
+	var big := Ui.scale > 1
+	var y2 := 16.0 + 8.0 * Ui.scale + (11.0 if not big else 20.0)
+	var mult := vow_mult_text(sim)
+	var w := Ui.width_at(mult, Ui.px)
+	var side := 16.0 * Ui.scale
+	var gap := 2.0 * Ui.scale
+	# Many vows at large text take the small icons, so the strip ends where the run line may, clear of the chieftain's bar.
+	if sim.vows.size() * (side + gap) + 4.0 * Ui.scale + w > RUN_LINE_ROOM:
+		side = 16.0
+		gap = 2.0
+	var top := y2 + 3.0 + Ui.scale * 2.0
+	var squares: Array = []
+	for k in sim.vows.size():
+		squares.append(Rect2(10.0 + k * (side + gap), top, side, side))
+	var x: float = squares[-1].end.x + 4.0 * Ui.scale
+	return {"squares": squares, "mult": mult, "mult_at": Vector2(x, plate_baseline(mult, top + side / 2.0 + Ui.px / 2.0, Ui.px)),
+		"plate": Rect2(8.0, top - 2.0, x + w + 2.0 - 8.0, side + 4.0)}
+
+
+## The vows' multiplier on the run's score as the strip writes it, such as "x1.65".
+static func vow_mult_text(sim: Sim) -> String:
+	return "x" + ("%.2f" % sim.vow_score_mult()).rstrip("0").rstrip(".")
+
+
+## The sworn vows' icons on dark red under the run line, with the multiplier they put on the score, so a viewer sees what the run has sworn.
+func _vow_strip(sim: Sim) -> void:
+	var lay := vow_strip_layout(sim)
+	if lay.is_empty():
+		return
+	_plate(lay.plate)
+	for k in sim.vows.size():
+		var r: Rect2 = lay.squares[k]
+		draw_rect(r.grow(1.0), INK)
+		draw_rect(r, VOW_RED)
+		var icon := vow_icon(sim.vows[k])
+		if icon != null:
+			draw_texture_rect(icon, r, false)
+	text(lay.mult, lay.mult_at, GOLD_LIGHT)
 
 
 ## The baseline of the chieftain's line: under the clock, or with large text on a row of its own under the run line.
@@ -484,11 +547,25 @@ func _testudo_charge(sim: Sim, H: float, bare: bool) -> void:
 	var shield := icon_of("testudo")
 	if shield != null:
 		draw_texture(shield, Vector2(8, H - 42), Color.WHITE if ready or sim.testudo_left > 0.0 else Color(0.5, 0.5, 0.5))
+	if sim.testudo_forsworn():
+		forsworn_slash(self, Rect2(8, H - 42, 32, 32))
+		if not bare:
+			plated_text(tr("Forsworn").to_upper(), Vector2(46, H - 6), MUTED)
+		return
 	draw_rect(Rect2(8, H - 9, 34, 4), INK)
 	var charge := 1.0 if sim.testudo_left > 0.0 else sim.testudo_charge
 	draw_rect(Rect2(9, H - 8, 32 * charge, 2), GOLD if ready or sim.testudo_left > 0.0 else PARCH_DARK)
 	if not bare:
 		plated_text((tr("Testudo") if sim.testudo_left <= 0.0 else tr("Hold!")).to_upper(), Vector2(46, H - 6), GOLD_LIGHT if ready or sim.testudo_left > 0.0 else Color(0.7, 0.66, 0.6))
+
+
+## A red stroke across a picture of the testudo, which a vow has sworn the legion off.
+static func forsworn_slash(c: CanvasItem, r: Rect2) -> void:
+	var a := r.position + Vector2(r.size.x * 0.15, r.size.y * 0.85)
+	var z := r.position + Vector2(r.size.x * 0.85, r.size.y * 0.15)
+	var w := maxf(2.0, roundf(r.size.x / 10.0))
+	c.draw_line(a, z, INK, w + 2.0)
+	c.draw_line(a, z, RED, w)
 
 
 ## Where the timber's logs go and the baseline of its count: above the testudo's name, or in the bottom-left corner on a phone.
@@ -681,6 +758,9 @@ static func targets_of(sim: Sim) -> Array:
 	var ci := sim.chieftain_index()
 	if ci >= 0:
 		out.append(["chieftain", sim.horde.e_pos[ci], chief_name(sim).to_upper(), sim.horde.kind_ids[sim.horde.e_kind[ci]]])
+	for altar in sim.horde.altars:
+		if not altar.open:
+			out.append(["altar", altar.pos, TranslationServer.translate("Altar of vows").to_upper(), "", "vow_shrine"])
 	return out
 
 
@@ -932,6 +1012,8 @@ static func notice_line(kind: String, sim: Sim) -> String:
 			return TranslationServer.translate("The sacred grove burns: fewer barbarians for a minute")
 		"cart_tip":
 			return TranslationServer.translate("A supply cart: march into it to choose a free level-up, healing or every coin pulled in")
+		"altar_tip":
+			return TranslationServer.translate("An altar of vows: march into it to swear a harder battle for a higher score")
 		"grove_tip":
 			if well:
 				return TranslationServer.translate("Stand at the sacred well to seize it: a free level-up and fewer barbarians for a minute")
@@ -1150,6 +1232,8 @@ static func objective_name(kind: String, sim: Sim) -> String:
 
 static func _name_key(kind: String) -> String:
 	match kind:
+		"altar":
+			return "Altar of vows"
 		"camp":
 			return "Barbarian camp"
 		"column":
@@ -1165,6 +1249,9 @@ static func badge_avoid(sim: Sim, view: Vector2, state: String, buttons: Diction
 	if not Touch.phone and state == "play":
 		for spot in timber_key_spots(sim, view.x, view.y):
 			out.append(spot[1].grow(2.0))
+	var strip := vow_strip_layout(sim)
+	if not strip.is_empty() and not Touch.phone:
+		out.append(Rect2(strip.plate.position + Touch.inset_tl, strip.plate.size).grow(3.0))
 	if Touch.phone:
 		out = top_bar_rects(sim, view, buttons)
 		var parts := bottom_layout(view - Touch.inset_tl - Touch.inset_br)
@@ -1178,7 +1265,7 @@ static func badge_avoid(sim: Sim, view: Vector2, state: String, buttons: Diction
 	return out
 
 
-## The top bar's words on screen: the level and province at the left, the clock and the chieftain's line in the middle, the legion and kills at the right.
+## The top bar's words on screen: the level, province and vows at the left, the clock and the chieftain's line in the middle, the legion and kills at the right.
 static func top_bar_rects(sim: Sim, view: Vector2, buttons: Dictionary) -> Array:
 	var W := view.x - Touch.inset_tl.x - Touch.inset_br.x
 	var big := Ui.scale > 1
@@ -1201,6 +1288,9 @@ static func top_bar_rects(sim: Sim, view: Vector2, buttons: Dictionary) -> Array
 		var lay := chieftain_line_layout(line, view, buttons)
 		var w := maxf(Ui.width_at(lay.text, lay.size), 204.0)
 		out.append(Rect2(W / 2.0 - w / 2.0 - 4.0, 14.0, w + 8.0, chieftain_y(y1, big) - 2.0))
+	var strip := vow_strip_layout(sim)
+	if not strip.is_empty():
+		out.append(strip.plate)
 	return out.map(func(r: Rect2) -> Rect2: return Rect2(r.position + Touch.inset_tl, r.size).grow(3.0))
 
 
@@ -1530,12 +1620,13 @@ func _choices(sim: Sim) -> void:
 	Ui.veil(self, 0.5)
 	var praying: bool = main.state == "pray"
 	var supply: bool = main.state == "supply"
+	var vowing: bool = main.state == "vow"
 	var n: int = main.choices.size()
 	var lay := big_layout(n, Ui.view, Touch.inset_tl, Touch.inset_br, Touch.phone, Touch.fingertip) if big else {}
 	var rows: Array = lay.rows if big else choice_rows(n, false)
-	if shows_build(praying or supply, big):
+	if shows_build(praying or supply or vowing, big):
 		draw_build(sim, build_rect())
-	var side_panel := shows_choice_panel(praying or supply, big)
+	var side_panel := shows_choice_panel(praying or supply or vowing, big)
 	if side_panel:
 		draw_choice_panel(sim, main.choices[clampi(main.selected, 0, n - 1)])
 	var picks := int(sim.supplies[0].picks) if supply and not sim.supplies.is_empty() else 1
@@ -1543,6 +1634,8 @@ func _choices(sim: Sim) -> void:
 	var head_y := Touch.inset_tl.y + 16.0 + 8.0 * Ui.scale - Ui.offset.y if big else ROW_TOP - 22.0
 	if praying:
 		ui.fit_text(self, tr("The gods hear you").to_upper(), 300.0 if big else W - 16.0, Vector2(0, head_y), GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, W, true)
+	elif vowing:
+		ui.fit_text(self, tr("Swear a vow").to_upper(), 300.0 if big else W - 16.0, Vector2(0, head_y), GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, W, true)
 	elif supply or not big or sim.pending_levels == 0:
 		var heading := tr("Level %d") % sim.level if sim.pending_levels > 0 and not supply else tr("Supplies")
 		# Large text has no room for the hint line, so a cart with two picks says so in its heading.
@@ -1568,26 +1661,36 @@ func _choices(sim: Sim) -> void:
 		var r: Rect2 = rows[i]
 		choice_rects.append(r)
 		var marked: bool = supply and main.supply_marked.has(i)
-		# A phone has no keys moving a highlight, so on a cart only the rows tapped stand out, and none looks chosen before it is.
-		var picked: bool = marked if (supply and Touch.phone) else (i == main.selected or marked)
-		var tier := 0 if (praying or supply) else Upgrades.tier_of(sim, id)
+		# A phone has no keys moving a highlight, so on a cart or an altar only the rows tapped stand out, and none looks chosen before it is.
+		var picked: bool = marked if ((supply or vowing) and Touch.phone) else (i == main.selected or marked)
+		var tier := 0 if (praying or supply or vowing) else Upgrades.tier_of(sim, id)
+		var refuse := vowing and id == "refuse"
 		if picked:
 			draw_rect(r.grow(5 if tier > 0 else 3), RED if banishing else GOLD)
 		if tier > 0:
 			draw_rect(r.grow(3), TIER_COLOURS[tier])
-		panel(r, (CREAM if picked else PARCH).lerp(TIER_COLOURS[tier], 0.22) if tier > 0 else (CREAM if picked else PARCH))
+		panel(r, (CREAM if picked else PARCH).lerp(TIER_COLOURS[tier], 0.22) if tier > 0 else (CREAM if picked else PARCH).lerp(PARCH_DARK, 0.45 if refuse else 0.0))
 		if tier > 0:
 			draw_rect(Rect2(r.position + Vector2(2, 2), r.size - Vector2(4, 4)), TIER_COLOURS[tier], false, 1.0)
-		var info: Dictionary = sim.content.gods[id] if praying else (supply_row(sim, id) if supply else sim.content.upgrade(id))
-		var icon := supply_icon(id) if supply else icon_of(id)
+		var info: Dictionary = sim.content.gods[id] if praying else (supply_row(sim, id) if supply else (vow_row(sim, id) if vowing else sim.content.upgrade(id)))
+		var icon := supply_icon(id) if supply else (vow_icon(id) if vowing else icon_of(id))
 		var side: float = lay.icon if big else ROW_ICON
 		if tier >= 2:
 			_icon_glow(Vector2(r.position.x + 8.0 + side / 2.0, r.get_center().y), side, TIER_COLOURS[tier], tier)
+		# A vow's icon stands on the dark red the sworn vows wear under the top bar.
+		if vowing and not refuse:
+			var square := Rect2(r.position.x + 8.0, roundf(r.get_center().y - side / 2.0), side, side)
+			draw_rect(square.grow(1.0), INK)
+			draw_rect(square, VOW_RED)
 		if icon != null:
 			draw_texture_rect(icon, Rect2(r.position.x + 8.0, roundf(r.get_center().y - side / 2.0), side, side), false)
 		var area := row_text(r, big)
 		var words := _description(sim, id, praying)
-		var right := tr("God").to_upper() if praying else ((tr("Chosen").to_upper() if marked else "") if supply else Upgrades.level_text(sim, id))
+		var right := tr("God").to_upper() if praying else ((tr("Chosen").to_upper() if marked else "") if supply else (str(info.get("score", "")).to_upper() if vowing else Upgrades.level_text(sim, id)))
+		# A vow's score goes beside its name, or leads its description where a long name leaves no room.
+		if vowing and right != "" and Ui.width_at(str(info.name).to_upper(), Ui.px) + Ui.width_at(right, Ui.px) + 8.0 > area.size.x:
+			words = "%s. %s" % [info.score, words]
+			right = ""
 		# A readied banish marks every row with the word, so the click that follows plainly banishes.
 		if banishing:
 			right = tr("banish").to_upper()
@@ -1623,9 +1726,9 @@ func _choices(sim: Sim) -> void:
 		return
 	var level := Controls.hint("level")
 	var extras: Array = []
-	if big and not supply:
+	if big and not (supply or vowing):
 		_big_choice_buttons(sim)
-	elif not (side_panel or supply):
+	elif not (side_panel or supply or vowing):
 		if sim.rerolls > 0:
 			extras.append(Controls.hint("reroll", sim.rerolls))
 		if sim.banishes > 0:
@@ -1754,9 +1857,25 @@ static func supply_text(id: String, health: Dictionary, coins: int) -> Dictionar
 	return {"name": TranslationServer.translate("A free level-up"), "line": TranslationServer.translate("One more choice of arms, drills or recruits")}
 
 
+## An altar's row for the vow `id` as {name, line, score}: the vow, how it makes the battle harder with its numbers from balance.json and the denarii and luck it pays, and what it adds to the score; or the row that walks away.
+static func vow_row(sim: Sim, id: String) -> Dictionary:
+	if id == "refuse":
+		return {"name": TranslationServer.translate("Walk away"), "line": TranslationServer.translate("Leave the altar and swear nothing. It will not come back."), "score": ""}
+	var info: Dictionary = sim.content.vows[id]
+	var cfg: Dictionary = sim.b.vows.list[id]
+	var figures: Array = []
+	for fig in info.get("figures", []):
+		figures.append(roundi(float(cfg.get(fig[0], 0.0)) * float(fig[1])))
+	var harder := str(info.text) % figures if not figures.is_empty() else str(info.text)
+	var pays := TranslationServer.translate("Denarii +%d%%, rare choices +%d%%.") % [roundi(float(cfg.get("denarii", 0.0)) * 100.0), roundi(float(cfg.get("luck", 0.0)) * 100.0)]
+	return {"name": str(info.name), "line": "%s %s" % [harder, pays], "score": TranslationServer.translate("Score +%d%%") % roundi(float(cfg.get("score", 0.0)) * 100.0)}
+
+
 func _description(sim: Sim, id: String, praying: bool) -> String:
 	if main.state == "supply":
 		return supply_row(sim, id).line
+	if main.state == "vow":
+		return vow_row(sim, id).line
 	return str(sim.content.gods[id].text) if praying else Upgrades.describe(sim, id)
 
 

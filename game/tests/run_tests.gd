@@ -605,6 +605,7 @@ func _quiet_sim(b: Dictionary, seed_value: int, art: Content = null) -> Sim:
 	s.horde.next_surge = 1e9
 	s.horde.next_band = 1e9
 	s.horde.next_cart = 1e9
+	s.horde.next_altar = 1e9
 	s.horde.next_boss = 1e9
 	return s
 
@@ -2082,6 +2083,186 @@ func test_the_supply_cart_choice_pauses_the_run(b: Dictionary) -> void:
 	m._take_supply(0)
 	check(m.state == "choose" and m.sim.free_choices == 1, "taking the level-up opens the level-up after the cart's choice closes (%s)" % m.state)
 	m.free()
+
+
+func test_vows_change_the_run(b: Dictionary) -> void:
+	var list: Dictionary = b.vows.list
+	var art := Content.with_all_art()
+	var s := _quiet_sim(b, 701, art)
+	var plain: float = s.horde.e_max[s.horde.spawn("barbarian_club", Vector2(300, 0))]
+	var plain_elite: float = s.horde.e_max[s.horde.spawn("berserker", Vector2(300, 40), true)]
+	var plain_power: float = s.horde.e_power[s.horde.spawn("barbarian_club", Vector2(300, 80))]
+	var plain_luck := Upgrades.rarity_luck(s)
+	var plain_crowd := s.horde.crowd_limit()
+	s.swear("iron")
+	var iron: float = s.horde.e_max[s.horde.spawn("barbarian_club", Vector2(300, 0))]
+	var iron_elite: float = s.horde.e_max[s.horde.spawn("berserker", Vector2(300, 40), true)]
+	check(is_equal_approx(iron, plain * (1.0 + float(list.iron.health))), "the vow of iron raises a newcomer's health by its share (%.1f against %.1f)" % [iron, plain])
+	check(is_equal_approx(iron_elite, plain_elite * (1.0 + float(list.iron.health))), "and an elite's")
+	check(s.vows == ["iron"] and not s.vow_open, "a sworn vow is kept and the altar's choice closed")
+	s.swear("iron")
+	check(s.vows == ["iron"], "a vow is sworn only once")
+	s.swear("blood")
+	var blood: float = s.horde.e_power[s.horde.spawn("barbarian_club", Vector2(300, 80))]
+	check(is_equal_approx(blood, plain_power * (1.0 + float(list.blood.damage))), "the vow of blood makes newcomers strike harder (%.2f against %.2f)" % [blood, plain_power])
+	s.swear("horde")
+	check(s.horde.crowd_limit() == int(plain_crowd * (1.0 + float(list.horde.crowd))), "the vow of the horde lets a bigger crowd gather (%d against %d)" % [s.horde.crowd_limit(), plain_crowd])
+	var luck := 0.0
+	for id in s.vows:
+		luck += float(list[id].luck)
+	check(is_equal_approx(Upgrades.rarity_luck(s), plain_luck + luck), "the vows make rare choices likelier by their luck")
+
+	var shields := _quiet_sim(b, 702, art)
+	shields.update(1.0 / 60.0, Vector2.ZERO, true)
+	check(shields.testudo_left > 0.0, "before the vow the testudo goes up")
+	shields.swear("bare_shield")
+	check(shields.testudo_left <= 0.0, "swearing the bare shield lowers a testudo already up")
+	for k in int(b.testudo_recharge * 60.0) + 60:
+		shields.update(1.0 / 60.0, Vector2.ZERO, true)
+	check(shields.testudo_left <= 0.0 and shields.testudo_charge == 0.0, "and the testudo never goes up again, its charge left empty")
+	shields.swear("iron")
+	shields.kills = 100
+	var mult := 1.0 + float(list.iron.score) + float(list.bare_shield.score)
+	check(is_equal_approx(shields.vow_score_mult(), mult), "the score's multiplier is 1 and each sworn vow's score")
+	check(shields.score() == roundi(100 * mult), "the score is the kills times the multiplier (%d)" % shields.score())
+	var none := _quiet_sim(b, 703, art)
+	none.kills = 57
+	check(none.score() == 57 and none.vow_score_mult() == 1.0, "with no vow the score is the kills")
+
+	var calm := _quiet_sim(b, 704, art)
+	var proud := _quiet_sim(b, 704, art)
+	proud.swear("champions")
+	calm.horde._boss_arrival(calm)
+	proud.horde._boss_arrival(proud)
+	check(proud.horde.elite_ids.size() == calm.horde.elite_ids.size() + int(list.champions.elites), "the vow of champions brings more elites with an arrival (%d against %d)" % [proud.horde.elite_ids.size(), calm.horde.elite_ids.size()])
+
+	var slow := _quiet_sim(b, 705, art)
+	var fast := _quiet_sim(b, 705, art)
+	fast.swear("haste")
+	var walked: Array = []
+	for t in [slow, fast]:
+		var j: int = t.horde.spawn("barbarian_club", Vector2(260, 0))
+		var from: Vector2 = t.horde.e_pos[j]
+		for k in 20:
+			t.update(1.0 / 60.0, Vector2.ZERO, false)
+		walked.append(from.distance_to(t.horde.e_pos[0]))
+	check(walked[1] > walked[0] * (1.0 + float(list.haste.speed) * 0.8), "the vow of haste hastens the barbarians, warriors on foot too (%.1f against %.1f px)" % [walked[1], walked[0]])
+
+	var poor := _quiet_sim(b, 706, art)
+	var rich := _quiet_sim(b, 706, art)
+	rich.swear("blood")
+	var paid: Array = []
+	for t in [poor, rich]:
+		for k in 400:
+			var j: int = t.horde.spawn("barbarian_club", Vector2(200, 0))
+			t._kill(j)
+		var sum := 0
+		for v in t.c_val:
+			sum += v
+		paid.append(sum)
+	var ratio := float(paid[1]) / maxf(1.0, float(paid[0]))
+	check(absf(ratio - (1.0 + float(list.blood.denarii))) < 0.1, "a vow pays more denarii for every kill (%.2f times)" % ratio)
+
+
+func test_altar_opens_choice(b: Dictionary) -> void:
+	var art := Content.with_all_art()
+	var s := _quiet_sim(b, 711, art)
+	s.horde.spawn_altar(s.commander.pos)
+	check(s.objectives.notice.get("kind", "") == "altar_tip", "the first altar says what altars are for")
+	var badges := Hud.targets_of(s).filter(func(t: Array) -> bool: return t[0] == "altar")
+	check(badges.size() == 1 and badges[0][4] == "vow_shrine", "a standing altar has an edge badge with its own picture")
+	s.update(1.0 / 60.0, Vector2.ZERO, false)
+	var offers := s.vow_choice
+	var distinct := {}
+	for id in offers:
+		distinct[id] = true
+	check(s.vow_open and offers.size() == mini(int(b.vows.offers), b.vows.list.size()) and distinct.size() == offers.size(), "an altar placed on the commander opens a choice of different vows (%s)" % [offers])
+	check(Hud.targets_of(s).all(func(t: Array) -> bool: return t[0] != "altar"), "an open altar has no edge badge")
+	s.update(1.0 / 60.0, Vector2.ZERO, false)
+	check(s.vow_choice == offers, "the offer stays the same while the choice is open")
+	var sworn: String = offers[0]
+	s.swear(sworn)
+	check(not s.vow_open and s.vow_choice.is_empty() and s.vows == [sworn] and s.horde.altars.is_empty(), "swearing closes the choice and takes the altar away")
+	s.horde.spawn_altar(s.commander.pos)
+	s.update(1.0 / 60.0, Vector2.ZERO, false)
+	check(s.vow_open and not s.vow_choice.has(sworn), "a later altar never offers a vow already sworn (%s)" % [s.vow_choice])
+	s.refuse_vow()
+	check(not s.vow_open and s.horde.altars.is_empty() and s.vows == [sworn], "walking away removes the altar and swears nothing")
+	for k in 10:
+		s.update(1.0 / 60.0, Vector2.ZERO, false)
+	check(not s.vow_open, "and it does not open again")
+
+	var far := _quiet_sim(b, 712, art)
+	far.horde.spawn_altar(far.commander.pos + Vector2(250, 0))
+	far.horde._altars(float(b.vows.life) - 1.0, far)
+	check(far.horde.altars.size() == 1 and far.horde.altar_alpha(far.horde.altars[0]) > 0.0 and far.horde.altar_alpha(far.horde.altars[0]) < 1.0, "an altar left alone fades over its last seconds")
+	far.horde._altars(2.0, far)
+	check(far.horde.altars.is_empty() and not far.vow_open, "and then is gone")
+
+	var timed := _quiet_sim(b, 713, art)
+	timed.horde.next_altar = 0.0
+	timed.update(1.0 / 60.0, Vector2.ZERO, false)
+	check(timed.horde.altars.size() == 1 and not timed.vow_open, "an altar comes on its timer, out of the legion's reach")
+	if not timed.horde.altars.is_empty():
+		var off: Vector2 = timed.horde.altars[0].pos - timed.commander.pos
+		check(absf(off.x) < timed.horde.view.x / 2.0 and absf(off.y) < timed.horde.view.y / 2.0, "and on screen (%s)" % off)
+	check(is_equal_approx(timed.horde.next_altar, float(b.vows.every)), "the next comes %d seconds later" % int(b.vows.every))
+	for id in b.vows.list:
+		timed.swear(id)
+	timed.horde.altars.clear()
+	timed.horde.next_altar = timed.time
+	timed.update(1.0 / 60.0, Vector2.ZERO, false)
+	check(timed.horde.altars.is_empty(), "no altar comes once every vow is sworn")
+
+	var same_a := Sim.new(b, art, {"seed": 714})
+	var same_b := Sim.new(b, art, {"seed": 714})
+	same_b.horde.spawn_altar(same_b.commander.pos + Vector2(250, 0))
+	same_b.vow_offers()
+	check(same_a.rng.randi() == same_b.rng.randi(), "altars roll on their own stream, so the rest of a seeded run comes out the same")
+
+
+func test_an_altar_waits_for_its_vow_choice(b: Dictionary) -> void:
+	var before := Ui.scale
+	Ui.set_text_size(1, b)
+	var rows := Hud.choice_rows(4, false)
+	var m := _bare_main(b, rows)
+	m.sim = _quiet_sim(b, 721, Content.with_all_art())
+	m.content = m.sim.content
+	m.state = "play"
+	m.sim.horde.spawn_altar(m.sim.commander.pos)
+	m._process(1.0 / 60.0)
+	check(m.state == "vow" and m.choices == m.sim.vow_choice + ["refuse"], "touching an altar opens its vows and the walk away row (%s %s)" % [m.state, m.choices])
+	var t: float = m.sim.time
+	for k in 30:
+		m._process(1.0 / 30.0)
+	check(m.sim.time == t, "the run waits while the choice is open")
+	check(Game.choosing("vow") and Game.in_run("vow", "title") and not Game.confirm_allowed("vow", 1.0, 1.0, b) and Touch.back_step("vow", false) == "none", "the choice is part of the run, waits for a deliberate press and is not backed out of")
+	m.clock = 5.0
+	var refuse: int = m.choices.find("refuse")
+	m._tap_choice(rows[refuse].get_center())
+	check(m.state == "play" and m.sim.vows.is_empty() and m.sim.horde.altars.is_empty(), "a tap on walk away closes the altar and swears nothing (%s)" % m.state)
+	m.sim.horde.spawn_altar(m.sim.commander.pos)
+	m._process(1.0 / 60.0)
+	var offered: String = m.choices[0]
+	m.clock = 10.0
+	m.opened_at = 0.0
+	_mouse_click(m, rows[0].get_center())
+	check(m.state == "play" and m.sim.vows == [offered], "a click on a vow swears it (%s)" % [m.sim.vows])
+	var iron := Hud.vow_row(m.sim, "iron")
+	check(str(iron.line).contains("%d%%" % roundi(float(b.vows.list.iron.health) * 100.0)) and str(iron.line).contains("%d%%" % roundi(float(b.vows.list.iron.denarii) * 100.0)) and str(iron.score).contains("%d%%" % roundi(float(b.vows.list.iron.score) * 100.0)), "a vow's row tells its numbers from balance.json (%s, %s)" % [iron.line, iron.score])
+	for id in b.vows.list:
+		var row := Hud.vow_row(m.sim, id)
+		check(not str(row.line).contains("%d"), "the %s row fills every number (%s)" % [id, row.line])
+	check(Hud.vow_row(m.sim, "champions").line.begins_with("%d more" % int(b.vows.list.champions.elites)), "the champions row counts elites, not a share")
+	m.sim.horde.spawn_altar(m.sim.commander.pos)
+	m.args["autoplay"] = ""
+	m._process(1.0 / 60.0)
+	var sworn: Array = m.sim.vows.duplicate()
+	m.clock += 1.0
+	m._process(1.0 / 60.0)
+	check(m.state == "play" and m.sim.vows == sworn and m.sim.horde.altars.is_empty(), "an autoplay walks away from every altar")
+	_free_main(m)
+	Ui.set_text_size(before, b)
 
 
 func test_a_cart_with_two_picks_says_choose_two(_b: Dictionary) -> void:
@@ -4694,6 +4875,9 @@ func test_every_choice_fits_its_row_in_every_language(b: Dictionary) -> void:
 			for id in Horde.CART_REWARDS if big else []:
 				var row := Hud.supply_text(id, {"wounded": 199, "share": 100, "commander": 100}, 9999)
 				entries.append([id, str(row.name).to_upper(), "", str(row.line)])
+			for id in words.vows.keys() + ["refuse"]:
+				var row := Hud.vow_row(s, id)
+				entries.append([id, str(row.name).to_upper(), str(row.score).to_upper(), str(row.line)])
 			# Large text is checked on every screen it is laid out for; the normal size has one layout.
 			var screens: Array = _big_screens() if big else [{"name": "computer"}]
 			var before_view := Ui.view
@@ -13938,7 +14122,7 @@ func test_touch_buttons_fit_the_right_thumb_and_clear_the_corners(b: Dictionary)
 
 
 ## Every kind of notice the HUD writes under the legion in a battle.
-const NOTICE_KINDS := ["camp", "column", "grove", "cart_tip", "grove_tip", "chieftain", "roar", "testudo", "ambush", "feint", "feint_turn",
+const NOTICE_KINDS := ["camp", "column", "grove", "cart_tip", "altar_tip", "grove_tip", "chieftain", "roar", "testudo", "ambush", "feint", "feint_turn",
 	"volleys", "javelins", "sluice", "lancers", "steppe_fire", "canal", "ravine", "fort_barred", "fort"]
 
 
