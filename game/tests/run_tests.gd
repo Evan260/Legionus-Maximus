@@ -2324,6 +2324,12 @@ func test_chat_votes_on_the_gods_and_every_fifth_level_up(b: Dictionary) -> void
 	m._reroll()
 	check(Chat.voting() and Chat.votes() == PackedInt32Array([0, 0, 0]) and Chat.vote_left == float(b.chat.vote_seconds), "a reroll opens the vote again with a fresh tally and the full time (%s, %.1f)" % [Chat.votes(), Chat.vote_left])
 	Chat.cast_vote("ann", "2")
+	Chat.count_down(5.0)
+	m.sim.banishes = 1
+	m.selected = 0
+	m._banish()
+	check(m.state == "choose" and Chat.voting() and Chat.votes() == PackedInt32Array([0, 0, 0]) and Chat.vote_left == float(b.chat.vote_seconds), "a banish opens the vote again with a fresh tally and the full time (%s, %.1f)" % [Chat.votes(), Chat.vote_left])
+	Chat.cast_vote("ann", "2")
 	var hand: String = m.choices[0]
 	var had := _held(m.sim, hand)
 	m._take(0)
@@ -2350,6 +2356,22 @@ func test_chat_votes_on_the_gods_and_every_fifth_level_up(b: Dictionary) -> void
 	check(m.state == "pray" and Chat.voting(), "the gods' choice opens a vote")
 	m._not_now()
 	check(not Chat.voting(), "putting the gods off closes it")
+	m._open_gods()
+	Chat.cast_vote("ann", "3")
+	var god: String = m.choices[0]
+	m._call_god(0)
+	check(m.state == "play" and not Chat.voting() and m.sim.gods.favour < m.sim.gods.need(b), "calling a god by hand calls that one and closes the vote (%s)" % god)
+	_level_up_to(m.sim, 30)
+	m._open_choices()
+	check(Chat.voting(), "the thirtieth level-up votes")
+	var last: String = m.choices[0]
+	m.choices = [last]
+	m.selected = 0
+	m.sim.banished.append_array(Upgrades.available(m.sim).filter(func(id: String) -> bool: return id != last))
+	m.sim.banishes = 1
+	m._banish()
+	check(m.state == "play" and m.choices.is_empty() and not Chat.voting(), "a banish that leaves no rows closes the vote (%s %s)" % [m.state, m.choices])
+	m.sim.banished = []
 	Chat.status = "connecting"
 	_level_up_to(m.sim, 20)
 	m._open_choices()
@@ -2368,31 +2390,54 @@ func test_chat_votes_on_the_gods_and_every_fifth_level_up(b: Dictionary) -> void
 
 
 func test_chat_vote_plates_keep_off_the_rows_icons_and_words(b: Dictionary) -> void:
-	var before := Ui.scale
-	var names: Array = []
-	for group in ["recruits", "arms", "forged", "drills"]:
-		for id in content.get(group):
-			names.append([str(content.get(group)[id].name).to_upper(), TranslationServer.translate("%d in the legion") % 99 if group == "recruits" else TranslationServer.translate("Level %d") % 10])
-	for id in content.gods:
-		names.append([str(content.gods[id].name).to_upper(), TranslationServer.translate("God").to_upper()])
-	for size in [1, 2]:
-		Ui.set_text_size(size, b)
-		var big: bool = size > 1
-		for n in [3, 4]:
-			var lay := Hud.big_layout(n, Ui.view, Vector2.ZERO, Vector2.ZERO, false, 0.0) if big else {}
-			var rows: Array = lay.rows if big else Hud.choice_rows(n, false)
-			var side: float = lay.icon if big else Hud.ROW_ICON
-			var r: Rect2 = rows[0]
-			var area := Hud.row_text(r, big)
-			var name_y := Hud.row_name_y(r)
-			var plate := Hud.vote_plate(area, name_y)
-			check(plate.end.x <= area.end.x and plate.position.x > r.position.x + 8.0 + side, "at text size %d with %d rows the plate ends the name line, clear of the icon (%s)" % [size, n, plate])
-			check(plate.end.y < name_y + Ui.leading() - Hud.big_glyph(), "and above the description (%s)" % plate)
-			check(Ui.width_at("888", Ui.px) <= plate.size.x, "and holds three digits")
-			var room := plate.position.x - 6.0 - area.position.x
-			var crowded := names.filter(func(pair: Array) -> bool: return Ui.width_at(pair[0], Ui.px) + 8.0 + Ui.width_at(pair[1], Ui.px) > room)
-			check(crowded.is_empty(), "and every name and level still fit before it (%s)" % [crowded])
-	Ui.set_text_size(before, b)
+	var before: String = Lang.code
+	var before_scale := Ui.scale
+	var words := Content.load_all(Content.available_art())
+	var problems: Array = []
+	for loc in ["en", "pl"]:
+		Lang.apply(loc, false)
+		words.localize()
+		var names: Array = []
+		for group in ["recruits", "arms", "forged", "drills"]:
+			for id in words.get(group):
+				names.append([str(words.get(group)[id].name).to_upper(), TranslationServer.translate("%d in the legion") % 99 if group == "recruits" else TranslationServer.translate("Level %d") % 10])
+		for id in words.gods:
+			names.append([str(words.gods[id].name).to_upper(), TranslationServer.translate("God").to_upper()])
+		for size in [1, 2]:
+			Ui.set_text_size(size, b)
+			var big: bool = size > 1
+			for n in [3, 4]:
+				var tag := "%s x%d %d rows" % [loc, size, n]
+				var lay := Hud.big_layout(n, Ui.view, Vector2.ZERO, Vector2.ZERO, false, 0.0) if big else {}
+				var rows: Array = lay.rows if big else Hud.choice_rows(n, false)
+				var side: float = lay.icon if big else Hud.ROW_ICON
+				var r: Rect2 = rows[0]
+				var area := Hud.row_text(r, big)
+				var name_y := Hud.row_name_y(r)
+				var plate := Hud.vote_plate(area, name_y)
+				var key: Rect2 = plate.key
+				var votes: Rect2 = plate.votes
+				if votes.end.x > area.end.x or key.position.x <= r.position.x + 8.0 + side or key.intersects(votes):
+					problems.append("%s: the key %s and votes %s leave the name line or meet the icon" % [tag, key, votes])
+				if votes.end.y >= name_y + Ui.leading() - Hud.big_glyph():
+					problems.append("%s: the plate %s reaches the description" % [tag, votes])
+				if Ui.width_at(Hud.vote_count(888).to_upper(), Ui.px) > votes.size.x or Ui.width_at(str(n), Ui.px) > key.size.x:
+					problems.append("%s: the plate cannot hold its number or three digits of votes" % tag)
+				var room := key.position.x - 6.0 - area.position.x
+				for pair in names:
+					if Ui.width_at(pair[0], Ui.px) + 8.0 + Ui.width_at(pair[1], Ui.px) > room:
+						problems.append("%s: %s and %s do not fit before the plate" % [tag, pair[0], pair[1]])
+			var vote := Hud.vote_hint(4, 20.0)
+			for room in [Hud.W - 16.0, Hud.ROW_W + 16.0]:
+				if Ui.width_at(vote, Ui.px) > room:
+					problems.append("%s x%d: the vote line '%s' is wider than %d" % [loc, size, vote, room])
+	Lang.apply(before, false)
+	Ui.set_text_size(before_scale, b)
+	for p in problems.slice(0, 12):
+		print("  ", p)
+	check(problems.is_empty(), "chat's key and votes end the name line, clear of the icon, the description, every name and level, and the vote line fits (%d problems)" % problems.size())
+	check(Hud.hint_with_vote("KEYS", "", 100.0) == "KEYS" and Hud.hint_with_vote("KEYS", "VOTE", 1000.0) == "KEYS     VOTE" and Hud.hint_with_vote("KEYS", "VOTE", 1.0) == "VOTE", "the vote line follows the key hint, or stands alone when both do not fit")
+	check(Hud.vote_hint(3, 13.2) == "Chat: type 1-3   14s", "the vote line says what to type and the seconds left (%s)" % Hud.vote_hint(3, 13.2))
 
 
 func test_chat_elite_comes_at_once_within_the_elite_limit(b: Dictionary) -> void:
@@ -2418,10 +2463,12 @@ func test_chat_elite_comes_at_once_within_the_elite_limit(b: Dictionary) -> void
 	m._chat_elite()
 	check(m.sim.horde.elite_ids.size() == had, "with chat votes off chat sends none")
 	Profile.settings.chat_votes = true
-	m.state = "camp"
-	m._chat_elite()
-	check(m.sim.horde.elite_ids.size() == had, "nor outside a run")
+	for away in ["pause", "settings", "choose", "pray", "camp"]:
+		m.state = away
+		m._chat_elite()
+		check(not m._elites_open() and m.sim.horde.elite_ids.size() == had, "none while the run is not being played (%s)" % away)
 	m.state = "play"
+	check(m._elites_open(), "while it is played chat's !elite is heard")
 	m._chat_elite()
 	check(m.sim.horde.elite_ids.size() == had + 1 and Chat._elite_after == Chat.clock + float(b.chat.elite_cooldown), "in a run it sends one and chat waits")
 	_free_main(m)

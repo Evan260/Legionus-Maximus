@@ -820,9 +820,14 @@ func _votes_on() -> bool:
 	return bool(Profile.setting("chat_votes")) and Chat.status == "connected"
 
 
-## Chat's !elite sends one elite into a run under way; chat waits before the next only when one came.
+## Whether chat's !elite counts now: only while a run is being played, never paused, in the settings or at a choice.
+func _elites_open() -> bool:
+	return _votes_on() and state == "play" and sim != null and not sim.over
+
+
+## Chat's !elite sends one elite into the run being played; chat waits before the next only when one came.
 func _chat_elite() -> void:
-	if _votes_on() and sim != null and Game.in_run(state, settings_from) and sim.horde.call_elite(sim):
+	if _elites_open() and sim.horde.call_elite(sim):
 		Chat.elite_sent()
 
 
@@ -889,6 +894,7 @@ func _setup_input() -> void:
 
 func _process(dt: float) -> void:
 	clock += dt
+	Chat.elites_open = _elites_open()
 	if touch_pad != null and not _text_sized and Touch.fingertip > 0.0:
 		_text_sized = true
 		# Whether a phone needs large text waits for its screen's size, so the text is drawn again once that is known.

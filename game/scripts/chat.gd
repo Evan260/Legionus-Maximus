@@ -46,6 +46,8 @@ var _ballots := {}
 var _elite_asks := {}
 ## The clock reading before which !elite calls nothing.
 var _elite_after := 0.0
+## Whether !elite is heard at all: set by the game only while a run is being played with chat votes on.
+var elites_open := false
 
 
 func _ready() -> void:
@@ -153,9 +155,9 @@ func elite_need() -> int:
 	return maxi(int(rules.elite_min), ceili(float(rules.elite_share) * _enlisted.size()))
 
 
-## Notes a viewer's !elite and calls an elite once enough different viewers have asked within the window, unless chat is still waiting after the last.
+## Notes a viewer's !elite and calls an elite once enough different viewers have asked within the window, unless chat is still waiting after the last; asks while the game is not being played are dropped.
 func _ask_elite(user: String) -> void:
-	if not bool(Profile.setting("chat_votes")) or clock < _elite_after:
+	if not elites_open or clock < _elite_after:
 		return
 	_elite_asks[user] = clock
 	for asked in _elite_asks.keys():

@@ -228,6 +228,7 @@ func test_chat_elite_needs_enough_viewers_then_waits(balance: Dictionary) -> voi
 	Profile.settings.chat_votes = true
 	Profile.settings.chat_join = true
 	var chat := _chat([])
+	chat.elites_open = true
 	var calls: Array = []
 	chat.elite_called.connect(func() -> void: calls.append(chat.clock))
 	var least := int(rules.elite_min)
@@ -261,10 +262,12 @@ func test_chat_elite_needs_enough_viewers_then_waits(balance: Dictionary) -> voi
 	chat.handle_line(_said("member29", "!elite"))
 	check(calls.size() == 3, "the share calls one")
 	chat.reset_run()
-	Profile.settings.chat_votes = false
-	for k in 10:
-		chat.handle_line(_said("off%d" % k, "!elite"))
-	check(calls.size() == 3, "nothing is called with chat votes off")
+	chat.elites_open = false
+	for k in least - 1:
+		chat.handle_line(_said("paused%d" % k, "!elite"))
+	chat.elites_open = true
+	chat.handle_line(_said("playing", "!elite"))
+	check(calls.size() == 3, "asks while the game is not being played are dropped, not kept for later")
 	Profile.settings.chat_votes = was
 	Profile.settings.chat_join = joining
 	chat.free()

@@ -1845,15 +1845,15 @@ func _choices(sim: Sim) -> void:
 			var spare := roundf(maxf(0.0, (row_lines(r) - Ui.lines_of(words, area.size.x).size()) * Ui.leading() / 2.0))
 			name_y = row_name_y(r) + spare
 			wrap_text(words, Vector2(area.position.x, row_text_y(r) + spare), area.size.x, INK)
-		# Chat's votes end the name line, so the level and the tier badge move left of them.
-		var plate := vote_plate(area, name_y) if tally.size() == n else Rect2()
-		var room := area.size.x - (plate.size.x + 6.0 if plate.has_area() else 0.0)
+		# Chat's number to type and votes end the name line, so the level and the tier badge move left of them.
+		var plate := vote_plate(area, name_y) if tally.size() == n else {}
+		var room: float = area.size.x - (area.end.x - plate.key.position.x + 6.0 if not plate.is_empty() else 0.0)
 		text(str(info.name).to_upper(), Vector2(area.position.x, name_y), INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false)
 		text(right, Vector2(area.position.x, name_y), BROWN_TEXT if praying else RED, HORIZONTAL_ALIGNMENT_RIGHT, room, false)
 		if tier > 0 and not banishing:
 			_tier_badge(tier, Vector2(area.position.x + Ui.width_at(str(info.name).to_upper(), Ui.px) + 8.0, name_y), area.position.x + room - Ui.width_at(right, Ui.px) - 6.0)
-		if plate.has_area():
-			_vote_plate(plate, tally[i], i == lead)
+		if not plate.is_empty():
+			_vote_plate(plate, i, tally[i], i == lead)
 	touch_buttons.clear()
 	if Touch.phone:
 		if big:
@@ -1863,10 +1863,13 @@ func _choices(sim: Sim) -> void:
 			_touch_choice_buttons(sim, praying, Rect2((W - w) / 2.0, rows[-1].end.y + 8.0, w, 24.0))
 		return
 	var hint_y: float = lay.hint_y if big else rows[-1].end.y + 16.0
+	var vote := vote_hint(n, Chat.vote_left) if tally.size() == n else ""
+	# At the normal text size a level-up's hint runs between the build panel and the choice panel.
+	var hint_room := W - 16.0 if big or praying else ROW_W + 16.0
 	if praying:
-		_centred_hint(Controls.hint("gods"), hint_y, CREAM)
+		_centred_hint(hint_with_vote(Controls.hint("gods"), vote, hint_room), hint_y, CREAM)
 		return
-	var level := Controls.hint("level")
+	var level := hint_with_vote(Controls.hint("level"), vote, hint_room)
 	var extras: Array = []
 	if big and not (supply or vowing):
 		_big_choice_buttons(sim)
@@ -1884,18 +1887,45 @@ func _choices(sim: Sim) -> void:
 		_centred_hint("     ".join(extras), hint_y + 13.0, GOLD_LIGHT)
 
 
-## Where a row shows chat's votes: a plate as tall as a tier badge at the end of the name line whose baseline is `name_y`, wide enough for three digits.
-static func vote_plate(area: Rect2, name_y: float) -> Rect2:
-	var w := Ui.width_at("888", Ui.px) + 6.0
-	return Rect2(area.end.x - w, name_y - Ui.px - 2.0, w, Ui.px + 5.0)
+## Where a row shows chat's vote, at the end of the name line whose baseline is `name_y` and as tall as a tier badge: the number to type on a dark key, then the votes, as {key, votes}.
+static func vote_plate(area: Rect2, name_y: float) -> Dictionary:
+	var top := name_y - Ui.px - 2.0
+	var h := Ui.px + 5.0
+	var vw := Ui.width_at(vote_count(888).to_upper(), Ui.px) + 6.0
+	var kw := Ui.width_at("8", Ui.px) + 6.0
+	var votes := Rect2(area.end.x - vw, top, vw, h)
+	return {"key": Rect2(votes.position.x - 3.0 - kw, top, kw, h), "votes": votes}
 
 
-## A row's votes on its plate, gold on the row chat would take, along a bar of the vote's time left at its foot.
-func _vote_plate(plate: Rect2, count: int, leading: bool) -> void:
-	draw_rect(plate.grow(1.0), INK)
-	draw_rect(plate, GOLD if leading else PARCH_DARK)
-	text(str(count), Vector2(plate.position.x, plate.position.y + Ui.px + 2.0), INK, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, false)
-	var bar := Rect2(plate.position.x, plate.end.y - 2.0, plate.size.x, 2.0)
+## A row's votes as the plate writes them.
+static func vote_count(votes: int) -> String:
+	return TranslationServer.translate("Votes: %d") % votes
+
+
+## The line telling chat how to vote and how long is left.
+static func vote_hint(rows: int, left: float) -> String:
+	return TranslationServer.translate("Chat: type 1-%d   %ds") % [rows, ceili(maxf(left, 0.0))]
+
+
+## The key hint with chat's vote line after it, or the vote line alone when both do not fit in `room` at the text size.
+static func hint_with_vote(keys: String, vote: String, room: float) -> String:
+	if vote == "":
+		return keys
+	var both := "     ".join([keys, vote])
+	return both if Ui.width_at(both, Ui.px) <= room else vote
+
+
+## Row `row`'s number to type on its dark key, and its votes beside it, gold on the row chat would take, along a bar of the vote's time left.
+func _vote_plate(plate: Dictionary, row: int, count: int, leading: bool) -> void:
+	var key: Rect2 = plate.key
+	draw_rect(key.grow(1.0), GOLD)
+	draw_rect(key, INK)
+	text(str(row + 1), Vector2(key.position.x, key.position.y + Ui.px + 2.0), GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, key.size.x, false)
+	var votes: Rect2 = plate.votes
+	draw_rect(votes.grow(1.0), INK)
+	draw_rect(votes, GOLD if leading else PARCH_DARK)
+	text(vote_count(count).to_upper(), Vector2(votes.position.x, votes.position.y + Ui.px + 2.0), INK, HORIZONTAL_ALIGNMENT_CENTER, votes.size.x, false)
+	var bar := Rect2(votes.position.x, votes.end.y - 2.0, votes.size.x, 2.0)
 	draw_rect(bar, Color(INK, 0.35))
 	var left := clampf(Chat.vote_left / maxf(Chat.vote_seconds, 0.001), 0.0, 1.0)
 	draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * left), bar.size.y)), RED)
