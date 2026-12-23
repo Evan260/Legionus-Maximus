@@ -10,6 +10,8 @@ signal said(user: String, text: String)
 
 const URL := "wss://irc-ws.chat.twitch.tv:443"
 const RECONNECT_SECONDS := 15.0
+## How long a JOIN may go unanswered before the channel counts as not there.
+const JOIN_SECONDS := 10.0
 const MAX_LINES := 200
 const NAME_LENGTH := 14
 const CHANNEL_LENGTH := 25
@@ -25,6 +27,9 @@ var channel := ""
 var _peer: Object = null
 var _opened := false
 var _retry := 0.0
+var _waited := 0.0
+## Whether Twitch refused the channel, which is not retried since asking again gets the same answer.
+var _refused := false
 var _enlisted := {}
 
 
@@ -69,7 +74,9 @@ func reset_run() -> void:
 func _open() -> void:
 	status = "connecting"
 	_opened = false
+	_refused = false
 	_retry = 0.0
+	_waited = 0.0
 	_peer = transport.call()
 	_peer.connect_to_url(URL)
 
@@ -79,16 +86,19 @@ func _process(dt: float) -> void:
 
 
 func _poll(dt: float) -> void:
-	if _peer == null:
+	if _peer == null or _refused:
 		return
 	_peer.poll()
 	match _peer.get_ready_state():
 		WebSocketPeer.STATE_OPEN:
 			if not _opened:
 				_opened = true
-				status = "connected"
 				_greet()
 			_read()
+			if status == "connecting" and not _refused:
+				_waited += dt
+				if _waited >= JOIN_SECONDS:
+					_refuse()
 		WebSocketPeer.STATE_CLOSED:
 			if status != "failed":
 				status = "connecting" if _opened else "failed"
@@ -96,6 +106,13 @@ func _poll(dt: float) -> void:
 			_retry += dt
 			if _retry >= RECONNECT_SECONDS:
 				_open()
+
+
+## Gives up on a channel Twitch will not let chat join, and leaves it.
+func _refuse() -> void:
+	_refused = true
+	status = "failed"
+	_peer.close()
 
 
 func _greet() -> void:
@@ -121,6 +138,13 @@ func handle_line(line: String) -> void:
 		return
 	if got.command == "PING":
 		_peer.send_text("PONG :" + str(got.text))
+		return
+	if got.command == "ROOMSTATE" or got.command == "NOTICE":
+		if got.channel == "#" + channel and status == "connecting":
+			if got.command == "ROOMSTATE":
+				status = "connected"
+			else:
+				_refuse()
 		return
 	var login := str(got.user).to_lower()
 	if login in BOTS:
@@ -149,6 +173,9 @@ static func parse_line(line: String) -> Dictionary:
 		line = line.substr(space + 1)
 	if not line.begins_with(":"):
 		return {}
+	var words := line.split(" ", true, 3)
+	if words.size() >= 3 and words[1] in ["ROOMSTATE", "NOTICE"]:
+		return {"command": words[1], "channel": words[2], "text": words[3].trim_prefix(":") if words.size() > 3 else ""}
 	# The sender, the command, the channel and then the message.
 	var parts := line.split(" ", true, 3)
 	if parts.size() < 4 or parts[1] != "PRIVMSG":

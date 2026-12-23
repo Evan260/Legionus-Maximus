@@ -78,10 +78,36 @@ func test_chat_connects_greets_and_answers_pings(_balance: Dictionary) -> void:
 	made[0].state = WebSocketPeer.STATE_OPEN
 	made[0].incoming.append("PING :tmi.twitch.tv\r\n".to_utf8_buffer())
 	chat._poll(0.1)
+	check(chat.status == "connecting", "an open socket is not yet a joined room")
+	made[0].incoming.append(":tmi.twitch.tv ROOMSTATE #some_channel".to_utf8_buffer())
+	chat._poll(0.1)
 	check(chat.status == "connected" and made[0].sent.has("JOIN #some_channel") and made[0].sent.has("PASS SCHMOOPIIE"), "it joins the lower case channel (%s)" % [made[0].sent])
 	check(made[0].sent.has("PONG :tmi.twitch.tv"), "it answers the ping")
 	chat.stop()
 	check(chat.status == "off" and made[0].closed, "stopping leaves the chat")
+	chat.free()
+
+
+func test_chat_fails_when_the_room_does_not_answer_or_refuses(_balance: Dictionary) -> void:
+	var made: Array = []
+	var chat := _chat(made)
+	chat.connect_to("typo")
+	made[0].state = WebSocketPeer.STATE_OPEN
+	chat._poll(9.0)
+	check(chat.status == "connecting", "it waits for the room")
+	chat._poll(1.5)
+	check(chat.status == "failed" and made[0].closed, "no ROOMSTATE in 10 seconds fails and closes")
+	chat._poll(CHAT.RECONNECT_SECONDS + 1.0)
+	check(made.size() == 1 and chat.status == "failed", "a channel that refuses is not retried")
+	chat.connect_to("other")
+	check(made.size() == 2 and chat.status == "connecting", "a new channel starts over")
+	made[1].state = WebSocketPeer.STATE_OPEN
+	chat._poll(0.1)
+	made[1].incoming.append("@msg-id=msg_channel_suspended :tmi.twitch.tv NOTICE #other :This channel has been suspended.".to_utf8_buffer())
+	chat._poll(0.1)
+	check(chat.status == "failed" and made[1].closed, "a NOTICE for the channel fails it")
+	var got := CHAT.parse_line(":tmi.twitch.tv ROOMSTATE #other")
+	check(got.command == "ROOMSTATE" and got.channel == "#other", "ROOMSTATE is read with its channel (%s)" % [got])
 	chat.free()
 
 
