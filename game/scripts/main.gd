@@ -56,6 +56,7 @@ extends Node
 ##   --phone            show the phone's layout and touch controls, with the mouse as a finger (--phone-insets=L,T,R,B for a camera)
 ##   --store            sell the full game from a pretend store, as a phone that has not bought it; --store=owned as one that has
 ##   --update-card      show the card offering a pretend version 1.0.1 to update to; --update-card=out as a link to its download page
+##   --daily=YYYY-MM-DD with --screen=map, open the daily march's panel for that day; with --autoplay, march that day's daily run
 ##   --press=ID,ID      press each of these buttons of the open screen in turn, as a click would, at the seconds --press-at=S,S lists
 ##                      (default 2), each without a time of its own a second after the one before
 
@@ -133,7 +134,8 @@ var supply_marked: Array = []
 var _sliding := ""
 ## Whether the phone's text size has been settled, which waits for the screen's size to be known.
 var _text_sized := false
-const RUN_SETUP := {"province": "germania", "commander": "tribune", "difficulty": "medium", "endless": false, "decimatio": false}
+## The camp's choices for the next run; `daily` is the date of a daily march while one is being started, else "".
+const RUN_SETUP := {"province": "germania", "commander": "tribune", "difficulty": "medium", "endless": false, "decimatio": false, "daily": ""}
 var run_setup: Dictionary = RUN_SETUP.duplicate()
 
 @onready var world: Node2D = $World
@@ -214,6 +216,8 @@ func _ready() -> void:
 				screens.settings.open_name(false)
 		if state == "board":
 			screens.board.open(run_setup.province)
+		if state == "map" and args.has("daily"):
+			screens.map.activate("daily")
 		if state == "saves" and args.get("page", "") == "delete":
 			screens.saves.confirming = maxi(1, Profile.slot)
 			ui.focus = "no"
@@ -221,7 +225,10 @@ func _ready() -> void:
 		if state == "offer":
 			sim.time = maxf(sim.time, sim.demo_seconds)
 	if args.has("autoplay") or args.has("skip"):
-		_start()
+		if args.has("daily"):
+			start_daily(str(args.daily))
+		else:
+			_start()
 		if args.has("skip"):
 			var target := float(args.skip)
 			while sim.time < target and not sim.over and not sim.waiting_to_unlock():
@@ -755,7 +762,7 @@ func _load_run_setup() -> void:
 		run_setup.province = args.province
 
 
-## The run's options: what was chosen in the camp and the quartermaster's ranks.
+## The run's options: what was chosen in the camp and the quartermaster's ranks, or for a daily march the day's setup with no ranks.
 func _run_options() -> Dictionary:
 	var options: Dictionary = run_setup.duplicate()
 	options.profile_bonuses = Profile.bonuses()
@@ -765,6 +772,14 @@ func _run_options() -> Dictionary:
 	if args.has("seed"):
 		options.seed = int(args.seed)
 	options.ravine_tip = int(Profile.data.totals.get("ravine_tips", 0)) < int(balance.bridge.tip_runs)
+	if str(run_setup.daily) != "":
+		var day := Game.daily_setup(run_setup.daily, content, balance)
+		for key in ["province", "commander", "difficulty", "endless", "decimatio", "seed"]:
+			options[key] = day[key]
+		options.daily_date = day.date
+		options.vows = [day.vow]
+		# Everyone marches the same day, so the quartermaster's upgrades stay out of it.
+		options.profile_bonuses = {}
 	return options
 
 
@@ -775,6 +790,8 @@ func _sample_profile() -> void:
 			"times": {"easy": {"win": 1050.0, "endless": 1620.0}, "medium": {"win": 1110.0, "decimatio": 1185.0}}}},
 		"seen": {"legionary": true, "archer": true, "pilum": true, "barbarian_club": true, "wolf": true, "berserker": true},
 		"totals": {"kills": 2400, "runs": 9, "wins": 1}, "unlocked": {"commanders": ["tribune", "archer_captain"]}})
+	if args.has("daily"):
+		Profile.data.daily_best[str(args.daily)] = 1840
 	Profile.open_won_provinces(content)
 
 
@@ -804,8 +821,10 @@ func _finish_run() -> void:
 	if sim.demo_over and not sim.demo_offer:
 		PlayStats.reach(PlayStats.DEMO_END)
 	if sim.victory and not sim.demo_over:
-		review_due = true
 		Audio.play("laurels")
+	# A daily march wins no province, so the campaign's next march stays where it was.
+	if sim.victory and not sim.demo_over and sim.daily_date == "":
+		review_due = true
 		var next := Game.next_province(content, balance, sim.province)
 		if next != "":
 			screens.map.activate("prov:" + next)
@@ -816,6 +835,13 @@ func _start() -> void:
 	Chat.reset_run()
 	_new_sim()
 	state = "play"
+
+
+## Starts the daily march of `date`, leaving the camp's own choices as they were for the runs after it.
+func start_daily(date: String) -> void:
+	run_setup.daily = date
+	_start()
+	run_setup.daily = ""
 
 
 ## A viewer who typed !join takes a soldier's name while a run is under way.
@@ -1284,6 +1310,13 @@ func _back() -> void:
 		"board":
 			state = "map"
 			ui.focus = "board:" + screens.board.province
+		"map":
+			# Back from the daily march's panel closes it and stays on the map.
+			if screens.map.daily_open:
+				screens.map.activate("daily")
+				ui.focus = "daily"
+			else:
+				_enter_camp(state)
 		_:
 			_enter_camp(state)
 

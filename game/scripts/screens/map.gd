@@ -46,6 +46,10 @@ const SHADE := Color(0.06, 0.04, 0.03, 0.72)
 var main: Node
 ## The province the panel describes: the last node focused, kept while focus is on the panel's buttons.
 var selected := ""
+## Whether the daily march's panel shows in place of the province's.
+var daily_open := false
+# The daily march's panel as this frame lays it out, or empty while it is closed.
+var _daily := {}
 var _picture: Texture2D
 # The road's marks for the provinces they were laid along.
 var _marks_for: Array = []
@@ -57,8 +61,17 @@ func _init(owner_node: Node) -> void:
 
 
 func activate(id: String) -> void:
+	if id == "daily":
+		daily_open = not daily_open
+		return
+	if id == "daily_march":
+		daily_open = false
+		main.start_daily(daily_date())
+		return
 	var parts := id.split(":")
 	var setup: Dictionary = main.run_setup
+	if parts[0] == "prov":
+		daily_open = false
 	if parts[0] == "board":
 		main.screens.board.open(parts[1])
 	elif parts[0] == "prov":
@@ -197,6 +210,7 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 	if selected == "" or not ids.has(selected):
 		selected = setup.province if ids.has(setup.province) else ids[0]
 	follow_focus(ui)
+	_daily = daily_layout() if daily_open and daily_shown() else {}
 	Ui.veil(c, 0.85)
 	if _picture == null:
 		_picture = load("res://assets/map.png")
@@ -210,8 +224,13 @@ func draw(c: CanvasItem, ui: Ui) -> void:
 		_node(c, ui, id, now)
 	_fog(c, ids, now)
 	_labels(c, ui, ids)
-	_panel(c, ui, selected)
-	_mode_note(c, ui, selected)
+	if not _daily.is_empty():
+		_daily_panel(c, ui)
+	else:
+		_panel(c, ui, selected)
+		_mode_note(c, ui, selected)
+	if daily_shown():
+		ui.button(c, daily_button_rect(), "daily", tr("Daily march").to_upper(), "", true, null, true)
 	_header(c, ui)
 	_links(ui, ids)
 	if Touch.phone:
@@ -275,7 +294,7 @@ func _node(c: CanvasItem, ui: Ui, id: String, now: float) -> void:
 	var state := state_of(id)
 	var hit := Rect2(p - Vector2.ONE * (NODE_R + 6.0), Vector2.ONE * (NODE_R + 6.0) * 2.0)
 	# The panel's buttons take every click that lands on the panel.
-	ui.register(hit, "prov:" + id, state == "won" or state == "open", not panel_rect().intersects(hit))
+	ui.register(hit, "prov:" + id, state == "won" or state == "open", not panel_area().intersects(hit))
 	var chosen: bool = main.run_setup.province == id and (state == "won" or state == "open")
 	# The province the legion marches to next glows, so a click on another visibly moves the choice there.
 	if chosen:
@@ -353,7 +372,9 @@ func _banner(c: CanvasItem, p: Vector2) -> void:
 
 ## Each province's name and state on a dark plate by its node, clear of the rest; with large text only the selected one's state is written.
 func _labels(c: CanvasItem, ui: Ui, ids: Array) -> void:
-	var placed: Array = [panel_rect().grow(4.0), Rect2(spot("roma") - Vector2(12, 46), Vector2(24, 58))]
+	var placed: Array = [panel_area().grow(4.0), Rect2(spot("roma") - Vector2(12, 46), Vector2(24, 58))]
+	if daily_shown():
+		placed.append(daily_button_rect().grow(4.0))
 	var card: Rect2 = main.update_card.rect()
 	if card.has_area():
 		placed.append(card.grow(4.0))
@@ -492,6 +513,78 @@ static func board_rect() -> Rect2:
 	var r := panel_rect()
 	var bw := minf(Ui.width_at(TranslationServer.translate("Leaderboard").to_upper(), Ui.px) + 12.0, r.size.x / 2.0)
 	return Rect2(r.end.x - 6.0 - bw, r.position.y + 5.0, bw, Ui.leading() + 2.0)
+
+
+## Whether the map offers the daily march: on a copy with leaderboards, since the day's board is what the march is for.
+static func daily_shown() -> bool:
+	return Boards.available()
+
+
+## The day the daily march is for: today in UTC, or the day --daily names for a look.
+func daily_date() -> String:
+	return str(main.args.get("daily", Time.get_date_string_from_system(true)))
+
+
+## The Daily march button in the map's top left corner, below the update's card while that shows.
+func daily_button_rect() -> Rect2:
+	var label := TranslationServer.translate("Daily march").to_upper()
+	var at := Vector2(8, 8)
+	var card: Rect2 = main.update_card.rect()
+	if card.has_area():
+		at.y = card.end.y + 8.0
+	return Rect2(at, Vector2(Ui.width_at(label, Ui.px) + 16.0, Ui.leading() + 6.0))
+
+
+## The panel on the map's right: the daily march's while it is open, else the province's.
+func panel_area() -> Rect2:
+	return _daily.panel if not _daily.is_empty() else panel_rect()
+
+
+## Where the daily march's panel puts its parts, as tall as its lines need: {panel, day, effect, best, button}.
+func daily_layout() -> Dictionary:
+	var date := daily_date()
+	var day := Game.daily_setup(date, main.content, main.balance)
+	var p := panel_rect()
+	var w := p.size.x - 16.0
+	var effect: String = Hud.vow_row(main.sim, day.vow).line
+	var fit := Ui.block(effect, w, 3)
+	var same := Ui.block(tr("Same march for everyone today"), w, 2)
+	var best: Variant = Profile.data.get("daily_best", {}).get(date)
+	var lines := 4.0 + (1.0 if best != null else 0.0)
+	var bh := 14.0 if Ui.scale == 1 else 22.0
+	var h := 6.0 + lines * Ui.leading() + mini(same.lines, 2) * Ui.lead_for(same.size) + mini(fit.lines, 3) * Ui.lead_for(fit.size) + 6.0 + bh + 6.0
+	var bw := minf(w, 120.0 * Ui.scale)
+	return {"panel": Rect2(p.position, Vector2(p.size.x, h)), "day": day, "effect": effect, "best": best,
+		"button": Rect2(p.position.x + (p.size.x - bw) / 2.0, p.position.y + h - 6.0 - bh, bw, bh)}
+
+
+## The daily march's panel: the day, the province with its difficulty, the commander, the sworn vow and what it does, the best score today and March.
+func _daily_panel(c: CanvasItem, ui: Ui) -> void:
+	var lay := _daily
+	var day: Dictionary = lay.day
+	var r: Rect2 = lay.panel
+	ui.panel(c, r)
+	var x := r.position.x + 8.0
+	var w := r.size.x - 16.0
+	var y := r.position.y + 6.0 + Ui.px
+	var date_w := Ui.width_at(day.date, Ui.px)
+	ui.fit_text(c, tr("Daily march").to_upper(), w - date_w - 8.0, Vector2(x, y), Ui.INK)
+	ui.text(c, day.date, Vector2(x, y), Ui.BROWN, HORIZONTAL_ALIGNMENT_RIGHT, w)
+	y += Ui.leading()
+	y = ui.wrap_fit(c, tr("Same march for everyone today"), Vector2(x, y), w, Ui.MUTED, 2)
+	var level: String = tr(LEVELS[Sim.DIFFICULTIES.find(day.difficulty)][1]).to_upper()
+	var level_w := Ui.width_at(level, Ui.px)
+	ui.fit_text(c, str(main.content.provinces[day.province].name).to_upper(), w - level_w - 8.0, Vector2(x, y), Ui.INK)
+	ui.text(c, level, Vector2(x, y), Ui.RED, HORIZONTAL_ALIGNMENT_RIGHT, w)
+	y += Ui.leading()
+	ui.fit_text(c, str(main.content.commanders[day.commander].name), w, Vector2(x, y), Ui.BROWN)
+	y += Ui.leading()
+	ui.fit_text(c, str(main.content.vows[day.vow].name), w, Vector2(x, y), Ui.RED)
+	y += Ui.leading()
+	y = ui.wrap_fit(c, lay.effect, Vector2(x, y), w, Ui.INK, 3)
+	if lay.best != null:
+		ui.fit_text(c, tr("Today's best: %d") % int(lay.best), w, Vector2(x, y), Ui.BROWN)
+	ui.button(c, lay.button, "daily_march", tr("March").to_upper(), "", true, null, true)
 
 
 ## The parchment panel for one province: its name and state, records, the difficulty and, once it is won, the mode switches.
@@ -634,14 +727,27 @@ func _links(ui: Ui, ids: Array) -> void:
 	var node := "prov:" + selected
 	var levels: Array = []
 	var switches: Array = []
-	if state_of(selected) in ["won", "open"]:
+	var daily := not _daily.is_empty()
+	if daily_shown():
+		ui.link("daily", Vector2.DOWN, node)
+		ui.link("daily", Vector2.RIGHT, "daily_march" if daily else node)
+		ui.link("daily", Vector2.LEFT, "daily")
+		ui.link("daily", Vector2.UP, UpdateCard.BUTTON if main.update_card.shown() else "daily")
+	if daily:
+		for dir in [Vector2.LEFT, Vector2.UP]:
+			ui.link("daily_march", dir, "daily")
+		ui.link("daily_march", Vector2.RIGHT, "daily_march")
+		ui.link("daily_march", Vector2.DOWN, node)
+	elif state_of(selected) in ["won", "open"]:
 		for l in LEVELS:
 			levels.append("%s:%s" % [l[0], selected])
 		if Profile.record_of(selected).won:
 			for m in MODES:
 				switches.append("%s:%s" % [m[0], selected])
 	var chosen: String = levels[maxi(0, Sim.DIFFICULTIES.find(main.run_setup.difficulty))] if not levels.is_empty() else ""
-	var board := "board:" + selected if has_board(selected) else ""
+	if daily:
+		chosen = "daily_march"
+	var board := "board:" + selected if has_board(selected) and not daily else ""
 	for i in ids.size():
 		var here: String = "prov:" + ids[i]
 		var before: String = ("prov:" + ids[i - 1]) if i > 0 else here

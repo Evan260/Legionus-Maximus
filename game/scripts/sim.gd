@@ -285,6 +285,8 @@ func _init(balance: Dictionary, game_content: Content, options := {}) -> void:
 		add_soldier("legionary")
 	legion.place_all(facing_angle)
 	_last_hp = commander.hp
+	for id in options.get("vows", []):
+		swear(id)
 
 
 ## The rank the profile holds in a quartermaster upgrade.

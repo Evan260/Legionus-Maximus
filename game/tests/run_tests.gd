@@ -3299,6 +3299,98 @@ func test_denarii_are_banked_after_a_run(b: Dictionary) -> void:
 	_cleanup_profile_files()
 
 
+func test_daily_the_same_date_gives_the_same_setup_and_field(b: Dictionary) -> void:
+	var day := Game.daily_setup("2026-12-22", content, b)
+	check(day == Game.daily_setup("2026-12-22", content, b), "the same date gives the same setup (%s)" % [day])
+	check(content.ready("provinces", day.province) and content.ready("commanders", day.commander), "a drawn province and commander (%s)" % [day])
+	check(day.difficulty in Sim.DIFFICULTIES and b.vows.list.has(day.vow) and day.date == "2026-12-22", "one of the difficulties and one vow (%s)" % [day])
+	check(day.endless and not day.decimatio and int(day.seed) != 0, "Endless, no Decimatio and a fixed seed (%s)" % [day])
+	var fields: Array = []
+	for k in 2:
+		var s := Sim.new(b, content, {"seed": day.seed, "province": day.province, "commander": day.commander})
+		fields.append(str(s.objectives.list.map(func(o: Dictionary) -> Vector2: return o.pos)))
+	check(fields[0] == fields[1], "the same seed lays out the same field")
+	check(Game.daily_setup("2026-12-23", content, b).seed != day.seed, "the next day has another seed")
+	var seen := {"province": {}, "commander": {}, "difficulty": {}, "vow": {}}
+	for n in 40:
+		var other := Game.daily_setup("2027-01-%02d" % (n % 28 + 1) if n < 28 else "2027-02-%02d" % (n - 27), content, b)
+		for key in seen:
+			seen[key][other[key]] = true
+	for key in seen:
+		check(seen[key].size() > 1, "the %s changes from day to day (%s)" % [key, seen[key].keys()])
+
+
+func test_daily_run_starts_with_no_quartermaster_bonus_and_its_vow_sworn(b: Dictionary) -> void:
+	var m: Node = load("res://scripts/main.gd").new()
+	m.balance = b
+	m.content = content
+	var ranks: Dictionary = Profile.data.ranks
+	Profile.data.ranks = {"start_soldiers": 3, "damage": 2, "start_health": 2}
+	var campaign: Dictionary = m._run_options()
+	m.run_setup.decimatio = true
+	m.run_setup.daily = "2026-12-22"
+	var options: Dictionary = m._run_options()
+	Profile.data.ranks = ranks
+	var day := Game.daily_setup("2026-12-22", content, b)
+	check(not campaign.profile_bonuses.is_empty() and campaign.get("daily_date", "") == "", "a campaign run takes the quartermaster's ranks")
+	check(options.profile_bonuses.is_empty(), "a daily run leaves them at home (%s)" % [options.profile_bonuses])
+	check(options.seed == day.seed and options.province == day.province and options.commander == day.commander and options.difficulty == day.difficulty, "it marches the day's setup (%s)" % [options])
+	check(options.endless and not options.decimatio and options.daily_date == "2026-12-22", "in Endless, without Decimatio, on the day's board (%s)" % [options])
+	var s := Sim.new(b, content, options)
+	var plain := Sim.new(b, content, {"seed": day.seed, "province": day.province, "commander": day.commander, "difficulty": day.difficulty, "endless": true})
+	check(s.vows == [day.vow], "the day's vow is sworn from the start (%s)" % [s.vows])
+	check(s.bonuses.is_empty() and s.soldiers.size() == plain.soldiers.size() and s.commander.max_hp == plain.commander.max_hp, "the legion starts as it would with no upgrades")
+	check(s.daily_date == "2026-12-22" and s.endless and not s.decimatio, "the run knows its day")
+	m.free()
+
+
+func test_daily_best_keeps_each_days_best_for_the_last_30_days(b: Dictionary) -> void:
+	_cleanup_profile_files()
+	var p := _fresh_profile()
+	var s := _finished(b, content, 900.0, true, {"province": "gaul", "endless": true, "daily_date": "2026-12-22"})
+	s.kills = 300
+	p.record_run(s)
+	check(p.data.daily_best == {"2026-12-22": s.score()}, "a daily run keeps its score under its day (%s)" % [p.data.daily_best])
+	check(not p.record_of("gaul").won and p.data.records.is_empty(), "and leaves the campaign's records alone")
+	check(p.data.totals.runs == 1 and p.data.totals.kills == 300, "while its kills and the run still count")
+	p.note_daily("2026-12-22", 10)
+	check(p.data.daily_best["2026-12-22"] == s.score(), "a lower score does not replace the day's best")
+	p.note_daily("2026-12-22", s.score() + 5)
+	check(p.data.daily_best["2026-12-22"] == s.score() + 5, "a higher one does")
+	var saved := {"version": 1, "daily_best": {}}
+	for n in 35:
+		saved.daily_best["2026-11-%02d" % (n + 1) if n < 30 else "2026-12-%02d" % (n - 29)] = n
+	saved.daily_best["bad"] = "x"
+	_cleanup_profile_files()
+	_write_raw(p.path_for(1), JSON.stringify(saved))
+	check(p.load_slot(1) and p.data.daily_best.size() == 30, "a save with 35 days loads the last 30 (%d)" % p.data.daily_best.size())
+	check(not p.data.daily_best.has("2026-11-05") and p.data.daily_best.has("2026-11-06") and p.data.daily_best["2026-12-05"] == 34, "the oldest days go first")
+	p.note_daily("2026-12-06", 99)
+	p.save()
+	var written: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p.path_for(1)))
+	check(written.daily_best.size() == 30 and not written.daily_best.has("2026-11-06") and written.daily_best.has("2026-12-06"), "and the save keeps only the last 30 (%d)" % written.daily_best.size())
+	p.free()
+	_cleanup_profile_files()
+
+
+func test_daily_march_button_shows_only_in_the_full_game_on_a_computer(_b: Dictionary) -> void:
+	check(MapScreen.daily_shown(), "a computer's full game shows the daily march")
+	Game.demo_forced = true
+	check(not MapScreen.daily_shown(), "the demo does not")
+	Game.demo_forced = false
+	var phone := Touch.phone
+	Touch.phone = true
+	check(not MapScreen.daily_shown(), "a phone does not")
+	Touch.phone = phone
+	var m: Node = load("res://scripts/main.gd").new()
+	var map := MapScreen.new(m)
+	map.activate("daily")
+	check(map.daily_open, "the button opens the day's panel")
+	map.activate("daily")
+	check(not map.daily_open, "and closes it again")
+	m.free()
+
+
 ## Stands in for the Android plugin and counts the rating cards asked for.
 class FakePhone:
 	extends RefCounted

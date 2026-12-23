@@ -17,7 +17,9 @@ const CHOICES := ["province", "commander", "difficulty"]
 const TIME_MODES := ["win", "decimatio", "endless"]
 const NO_SAVE_FLAGS := ["run-tests", "bench", "autoplay", "skip", "shot", "at", "screen", "page", "text-size", "lang", "card", "easy", "hard", "endless", "decimatio",
 	"commander", "chieftain-at", "as-demo", "objectives-near", "boss", "boss-act", "god", "god-at", "give", "go-to", "hold-choice", "win-at", "timber", "max-state",
-	"province", "seed", "men", "mortal", "trailer-shot", "cart", "cart-at", "select", "livery", "store", "update-card", "board-sample", "no-save"]
+	"province", "seed", "men", "mortal", "trailer-shot", "cart", "cart-at", "select", "livery", "store", "update-card", "board-sample", "daily", "no-save"]
+## How many days of daily march scores a game keeps, the newest.
+const DAILY_DAYS := 30
 
 const SETTING_DEFAULTS := {"master": 0.8, "music": 0.8, "effects": 0.8, "fullscreen": false, "shake": true, "numbers": true, "blood": true,
 	"text_size": 1, "bindings": {}, "language": "", "play_stats": true,
@@ -77,6 +79,7 @@ static func defaults() -> Dictionary:
 		"totals": {"kills": 0, "runs": 0, "wins": 0, "ravine_tips": 0},
 		"choices": {},
 		"achievements": [],
+		"daily_best": {},
 	}
 
 
@@ -115,6 +118,8 @@ func _save_slot() -> bool:
 		return false
 	var path := path_for(slot)
 	var out := laid_over(_kept.get(slot, {}), data.duplicate(true))
+	# The days dropped from the daily scores stay dropped, rather than coming back from the save as it was read.
+	out.daily_best = data.get("daily_best", {}).duplicate()
 	out.version = VERSION
 	out.saved_at = Time.get_unix_time_from_system()
 	var tmp := path + ".tmp"
@@ -306,6 +311,11 @@ static func merge_saved(saved: Dictionary) -> Dictionary:
 		for id in saved.achievements:
 			if id is String and not out.achievements.has(id):
 				out.achievements.append(id)
+	if saved.get("daily_best") is Dictionary:
+		for date in saved.daily_best:
+			if _is_number(saved.daily_best[date]):
+				out.daily_best[str(date)] = maxi(0, int(saved.daily_best[date]))
+		out.daily_best = recent_days(out.daily_best)
 	# The old single profile keeps the camp's choices among its settings.
 	var choices: Variant = saved.get("choices", saved.get("settings"))
 	if choices is Dictionary:
@@ -639,6 +649,45 @@ func record_run(sim: Sim) -> void:
 	data.totals.kills = int(data.totals.kills) + sim.kills
 	if sim.ravine_tip_shown:
 		data.totals.ravine_tips = int(data.totals.ravine_tips) + 1
+	# A daily march may be in a province the campaign has not opened, so it keeps only the day's best score.
+	if sim.daily_date != "":
+		note_daily(sim.daily_date, sim.score())
+	else:
+		_record_province(sim)
+	for id in sim.ranks:
+		if int(sim.ranks[id]) > 0:
+			data.seen[id] = true
+	for id in sim.legion.picks:
+		data.seen[id] = true
+	for u in [sim.commander] + sim.soldiers:
+		data.seen[u.type] = true
+	for id in sim.killed_kinds:
+		data.seen[id] = true
+	for id in sim.gods.called:
+		data.seen[id] = true
+	_unlock(sim)
+	save()
+
+
+## Keeps a daily march's score when it beats that day's best, and only the newest DAILY_DAYS days.
+func note_daily(date: String, score: int) -> void:
+	var best: Dictionary = data.get("daily_best", {})
+	best[date] = maxi(int(best.get(date, 0)), score)
+	data.daily_best = recent_days(best)
+
+
+## The newest DAILY_DAYS days of daily march scores; dates written YYYY-MM-DD sort oldest first.
+static func recent_days(best: Dictionary) -> Dictionary:
+	var dates: Array = best.keys()
+	dates.sort()
+	var out := {}
+	for date in dates.slice(maxi(0, dates.size() - DAILY_DAYS)):
+		out[date] = best[date]
+	return out
+
+
+## Banks a campaign run in its province's records: the longest time, and a win's best times under its difficulty and mode.
+func _record_province(sim: Sim) -> void:
 	var rec: Dictionary = record_of(sim.province)
 	rec.longest = maxf(float(rec.longest), sim.time)
 	var times := times_of(rec)
@@ -663,19 +712,6 @@ func record_run(sim: Sim) -> void:
 		times[sim.difficulty] = mine
 	rec.times = times
 	data.records[sim.province] = rec
-	for id in sim.ranks:
-		if int(sim.ranks[id]) > 0:
-			data.seen[id] = true
-	for id in sim.legion.picks:
-		data.seen[id] = true
-	for u in [sim.commander] + sim.soldiers:
-		data.seen[u.type] = true
-	for id in sim.killed_kinds:
-		data.seen[id] = true
-	for id in sim.gods.called:
-		data.seen[id] = true
-	_unlock(sim)
-	save()
 
 
 ## Opens every province whose drawn predecessor has been won. A province waiting for its art is passed over, so winning one opens

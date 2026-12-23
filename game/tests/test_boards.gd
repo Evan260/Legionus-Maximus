@@ -80,6 +80,25 @@ func test_boards_post_sends_the_run_and_reads_the_rank(balance: Dictionary) -> v
 	b.free()
 
 
+func test_boards_daily_run_posts_to_the_days_board(balance: Dictionary) -> void:
+	var m: Node = load("res://scripts/main.gd").new()
+	m.balance = balance
+	m.content = t.content
+	m.run_setup.daily = "2026-12-22"
+	var sim := _sim(balance, m._run_options())
+	m.free()
+	sim.kills = 120
+	sim.time = 300.0
+	var server := FakeServer.new()
+	server.reply = [200, {"ok": true, "rank": 1, "of": 1, "best": 1}]
+	var b := _boards(server)
+	_with_settings("Ann_9", true, func() -> void: b.post(sim))
+	var day := Game.daily_setup("2026-12-22", t.content, balance)
+	check(server.calls.size() == 1 and server.calls[0].body.board == "daily:2026-12-22", "a daily run posts to the day's board (%s)" % [server.calls])
+	check(server.calls[0].body.vows == [day.vow] and server.calls[0].body.score == sim.score() and sim.score() > sim.kills, "with the day's vow in its score")
+	b.free()
+
+
 func test_boards_offline_or_refused_shape_is_unavailable(balance: Dictionary) -> void:
 	for reply in [[0, {}], [429, {"error": "RATE_LIMITED"}], [400, {"error": "BAD_REQUEST"}], [200, {}]]:
 		var server := FakeServer.new()

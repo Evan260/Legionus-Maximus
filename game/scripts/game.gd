@@ -68,6 +68,26 @@ static func next_province(content: Content, balance: Dictionary, from: String) -
 	return ""
 
 
+## The daily march of a day (YYYY-MM-DD in UTC), the same for every player: its field seed, a drawn province and commander, a
+## difficulty and a sworn vow, drawn from the date and the game's data alone, never from the player's save.
+static func daily_setup(date: String, content: Content, balance: Dictionary) -> Dictionary:
+	var seed_value := hash(date)
+	# A seed of 0 asks the run for one from the clock.
+	if seed_value == 0:
+		seed_value = 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var provinces: Array = content.provinces.keys().filter(func(id: String) -> bool: return content.ready("provinces", id))
+	var commanders: Array = content.commanders.keys().filter(func(id: String) -> bool: return content.ready("commanders", id))
+	var vows: Array = balance.vows.list.keys().filter(func(id: String) -> bool: return content.vows.has(id))
+	var province: String = provinces[rng.randi_range(0, provinces.size() - 1)]
+	var commander: String = commanders[rng.randi_range(0, commanders.size() - 1)]
+	var difficulty: String = Sim.DIFFICULTIES[rng.randi_range(0, Sim.DIFFICULTIES.size() - 1)]
+	var vow: String = vows[rng.randi_range(0, vows.size() - 1)]
+	return {"date": date, "seed": seed_value, "province": province, "commander": commander, "difficulty": difficulty, "vow": vow,
+		"endless": true, "decimatio": false}
+
+
 ## Asks Google Play for a rating once the player is back on a calm screen after a win: at the first province won, and from the
 ## fourth on at the campaign's later stretch. Each moment asks once per player, and never before a win; true when Play was asked.
 static func review_after_win(provinces_won: int) -> bool:
