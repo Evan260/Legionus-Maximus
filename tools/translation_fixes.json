@@ -83,6 +83,8 @@
     }
   },
   "fixes": {
+    "Score": {"en": "Score", "pl": "Wynik", "ru": "Счёт"},
+    "Walk away": {"en": "Walk away", "de": "Weitergehen"},
     "move": {
       "en": "move",
       "fr": "déplacer",
