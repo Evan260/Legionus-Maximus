@@ -21,7 +21,7 @@ func activate(id: String) -> void:
 		_keep.call(channel)
 
 
-## Takes every key pressed while the page is open, so letters go into the name and never move the menu; true when the event was used.
+## Takes every key while the page is open so letters never move the menu; true when the event was used.
 func capture(event: InputEvent) -> bool:
 	if not event is InputEventKey or not event.pressed:
 		return false

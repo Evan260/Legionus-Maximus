@@ -1,7 +1,5 @@
 extends RefCounted
-## The Twitch chat: reading a line, the names viewers are shown by, bots, !join once per run, the settings that gate it and
-## reconnecting 15 seconds after a close, all through a fake connection that opens no socket.
-## run_tests.gd runs these with its own, and counts their checks.
+## The Twitch chat, all through a fake connection that opens no socket; run_tests.gd runs these and counts their checks.
 
 const CHAT := preload("res://scripts/chat.gd")
 
@@ -17,9 +15,8 @@ func check(ok: bool, what: String) -> void:
 	t.check(ok, what)
 
 
-## A chat whose connections are fakes, collected in `made`, with every setting at its default.
+## A chat whose connections are fakes, collected in `made`.
 func _chat(made: Array) -> Node:
-	Profile.settings.chat_join = true
 	var chat: Node = CHAT.new()
 	chat.transport = func() -> Object:
 		var peer := FakePeer.new()
@@ -63,9 +60,10 @@ func test_chat_ignores_bots_and_joins_once(_balance: Dictionary) -> void:
 	chat.reset_run()
 	chat.handle_line(_said("ann", "!join", "Ann_9"))
 	check(joins.size() == 2, "a new run lets the viewer join again")
+	var was := bool(Profile.setting("chat_join"))
 	Profile.settings.chat_join = false
 	chat.handle_line(_said("bob", "!join", "Bob"))
-	Profile.settings.chat_join = true
+	Profile.settings.chat_join = was
 	check(joins.size() == 2, "nobody joins while the setting is off")
 	chat.free()
 
@@ -108,6 +106,17 @@ func test_chat_fails_when_the_room_does_not_answer_or_refuses(_balance: Dictiona
 	check(chat.status == "failed" and made[1].closed, "a NOTICE for the channel fails it")
 	var got := CHAT.parse_line(":tmi.twitch.tv ROOMSTATE #other")
 	check(got.command == "ROOMSTATE" and got.channel == "#other", "ROOMSTATE is read with its channel (%s)" % [got])
+	chat.free()
+
+
+func test_chat_fails_a_handshake_that_hangs_and_tries_again(_balance: Dictionary) -> void:
+	var made: Array = []
+	var chat := _chat(made)
+	chat.connect_to("someone")
+	chat._poll(10.5)
+	check(chat.status == "failed" and made[0].closed, "a socket that never opens fails after 10 seconds")
+	chat._poll(15.5)
+	check(made.size() == 2 and chat.status == "connecting", "and is tried again after 15 more")
 	chat.free()
 
 

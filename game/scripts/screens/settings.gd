@@ -47,7 +47,7 @@ static func toggles() -> Array:
 
 ## The rows of the main page, top to bottom; a phone keeps no music folder the player can reach, has no keys to bind and
 ## sends no play stats, offers to rate the game when it came from Google Play, and to restore a purchase until it has the full
-## game, and the website's build a giveaway code too. A computer's full game has the Stream page, since a phone and the demo have no chat.
+## game, and the website's build a giveaway code too.
 static func rows() -> Array:
 	var out: Array = VOLUMES.duplicate()
 	if not Touch.phone:
@@ -356,9 +356,10 @@ func _draw_stream(c: CanvasItem, ui: Ui) -> void:
 	var channel := str(Profile.setting("twitch_channel"))
 	ui.button(c, Rect2(x, y, w, h), "channel", tr("Twitch channel"), "#" + channel if channel != "" else tr("Not set"))
 	y += h + 3.0
-	for t in [["chat_join", "Chat joins the legion"], ["chat_votes", "Chat votes"]]:
-		ui.button(c, Rect2(x, y, w, h), t[0], tr(t[1]), tr("On") if bool(Profile.setting(t[0])) else tr("Off"))
-		y += h + 3.0
+	ui.button(c, Rect2(x, y, w, h), "chat_join", tr("Chat joins the legion"), tr("On") if bool(Profile.setting("chat_join")) else tr("Off"))
+	y += h + 3.0
+	ui.button(c, Rect2(x, y, w, h), "chat_votes", tr("Chat votes"), tr("On") if bool(Profile.setting("chat_votes")) else tr("Off"))
+	y += h + 3.0
 	var line := ""
 	match Chat.status:
 		"connected":

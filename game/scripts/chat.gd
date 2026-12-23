@@ -1,7 +1,5 @@
 extends Node
-## A streamer's Twitch chat, read without logging in: it joins the channel's chat as an anonymous viewer over Twitch's IRC
-## websocket and turns what viewers type into signals. A phone and the demo never connect, and nothing connects until a
-## channel is set. It is an autoload named Chat.
+## A streamer's Twitch chat read as an anonymous viewer, as signals; it never connects on a phone, in the demo or with no channel set.
 
 ## A viewer's !join, once per viewer per run, named as the game shows them.
 signal joined(name: String)
@@ -95,10 +93,6 @@ func _poll(dt: float) -> void:
 				_opened = true
 				_greet()
 			_read()
-			if status == "connecting" and not _refused:
-				_waited += dt
-				if _waited >= JOIN_SECONDS:
-					_refuse()
 		WebSocketPeer.STATE_CLOSED:
 			if status != "failed":
 				status = "connecting" if _opened else "failed"
@@ -106,11 +100,16 @@ func _poll(dt: float) -> void:
 			_retry += dt
 			if _retry >= RECONNECT_SECONDS:
 				_open()
+				return
+	if status == "connecting" and _peer.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		_waited += dt
+		if _waited >= JOIN_SECONDS:
+			_give_up()
 
 
-## Gives up on a channel Twitch will not let chat join, and leaves it.
-func _refuse() -> void:
-	_refused = true
+## Fails the connection and closes it; a channel that never answered is not tried again, a handshake that hung is.
+func _give_up() -> void:
+	_refused = _opened
 	status = "failed"
 	_peer.close()
 
@@ -144,7 +143,7 @@ func handle_line(line: String) -> void:
 			if got.command == "ROOMSTATE":
 				status = "connected"
 			else:
-				_refuse()
+				_give_up()
 		return
 	var login := str(got.user).to_lower()
 	if login in BOTS:
@@ -156,7 +155,7 @@ func handle_line(line: String) -> void:
 		joined.emit(clean_name(str(got.display), login))
 
 
-## A line from Twitch as {"command", "user", "display", "text"} for a message, {"command": "PING", "text"} for a ping, and {} for anything else.
+## A line from Twitch as a dictionary for a message, a ping, a ROOMSTATE or a NOTICE, and {} for anything else.
 static func parse_line(line: String) -> Dictionary:
 	line = line.strip_edges()
 	if line.begins_with("PING"):
