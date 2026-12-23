@@ -97,4 +97,5 @@ Cada campaña es una misión para recuperar las águilas que Roma ha perdido.
 [*]El texto más grande, la vibración de pantalla y los números de daño se ajustan cada uno en la configuración.
 [*]Pixel art que se ve nítido en cualquier tamaño de pantalla.
 [*]Logros de Steam, y 14 idiomas para jugar.
+[*]Toda la música del juego es CC0, así que se puede transmitir y monetizar libremente, y los espectadores de Twitch pueden unirse a la legión desde el chat escribiendo !join.
 [/list]

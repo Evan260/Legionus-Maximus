@@ -97,4 +97,5 @@ Chaque expédition est une campagne pour reprendre les aigles que Rome a perdues
 [*]Texte agrandi, secousse de l’écran et chiffres de dégâts se règlent chacun dans les options.
 [*]Un pixel art qui reste net à toutes les tailles d’écran.
 [*]Succès Steam, et 14 langues au choix.
+[*]Toute la musique du jeu est en CC0 : elle peut être diffusée et monétisée librement, et les spectateurs Twitch peuvent rejoindre la légion depuis le chat en tapant !join.
 [/list]

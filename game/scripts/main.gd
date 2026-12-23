@@ -20,7 +20,7 @@ extends Node
 ##   --endless, --decimatio   start the run in that mode
 ##   --screen=NAME      open a screen (camp, quartermaster, tablinum, map, commanders, settings, title, saves, more_games, board) with a sample profile, for screenshots;
 ##                      summary runs a skipped autoplay to its end and shows the run summary
-##   --page=controls    with --screen=settings, open the key and button page; --page=delete with --screen=saves asks about deleting a game
+##   --page=controls    with --screen=settings, open the key and button page (--page=stream the Stream page, --page=board_name the leaderboard name box); --page=delete with --screen=saves asks about deleting a game
 ##   --board-sample     the leaderboards answer from a made-up server under the name Marcus_Plays, for --screen=board and the summary
 ##   --save-dir=NAME    keep the save slots and settings in user://NAME, for looking at or playing with saves that are not the player's
 ##   --lang=CODE        show the game in that language (fr, de, es, it, pt_BR, pl, tr, ru, uk, ja, ko, zh_CN, zh_TW) without saving it

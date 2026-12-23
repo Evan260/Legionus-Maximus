@@ -97,4 +97,5 @@ Jeder Feldzug ist ein Kampf um die Adler, die Rom verloren hat.
 [*]Größere Schrift, Bildschirmschütteln und Schadenszahlen lassen sich in den Einstellungen einzeln festlegen.
 [*]Pixel-Art, die bei jeder Bildschirmgröße scharf bleibt.
 [*]Steam-Errungenschaften, und spielbar in 14 Sprachen.
+[*]Die gesamte Musik des Spiels ist CC0 und darf daher frei gestreamt und monetarisiert werden, und Twitch-Zuschauer können der Legion über den Chat beitreten, indem sie !join eingeben.
 [/list]

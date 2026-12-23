@@ -97,4 +97,5 @@ Każda wyprawa to kampania o odzyskanie orłów, które utracił Rzym.
 [*]Większy tekst, drganie ekranu i liczby obrażeń możesz osobno dostosować w opcjach.
 [*]Pixel art, który pozostaje ostry przy każdym rozmiarze ekranu.
 [*]Osiągnięcia Steam i gra w 14 językach.
+[*]Cała muzyka w grze jest na licencji CC0, więc można ją swobodnie streamować i monetyzować, a widzowie Twitcha mogą dołączyć do legionu z czatu, wpisując !join.
 [/list]

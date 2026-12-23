@@ -97,4 +97,5 @@ Ogni campagna è una missione per riprendere le aquile che Roma ha perduto.
 [*]Testo più grande, scossone dello schermo e numeri dei danni si regolano ognuno nelle impostazioni.
 [*]Pixel art che resta nitida a ogni dimensione dello schermo.
 [*]Obiettivi di Steam, e 14 lingue.
+[*]Tutta la musica del gioco è CC0, quindi si può trasmettere e monetizzare liberamente, e gli spettatori di Twitch possono unirsi alla legione dalla chat scrivendo !join.
 [/list]

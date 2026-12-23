@@ -97,4 +97,5 @@ Her sefer, Roma'nın yitirdiği kartal sancaklarını geri almak için bir harek
 [*]Büyük metin, ekran sallanması ve hasar sayıları ayarlardan tek tek ayarlanabilir.
 [*]Her ekran boyutunda keskin kalan piksel sanatı.
 [*]Steam başarıları ve 14 dilde oynama imkânı.
+[*]Oyunun tüm müzikleri CC0 olduğundan serbestçe yayınlanabilir ve gelire dönüştürülebilir; Twitch izleyicileri de sohbete !join yazarak lejyona katılabilir.
 [/list]

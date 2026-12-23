@@ -83,4 +83,5 @@ Every run is a campaign to win back the eagle standards Rome has lost.
 [*]Larger text, screen shake and damage numbers can each be set in the options.
 [*]Pixel art that stays sharp at every screen size.
 [*]Steam achievements, and play in 14 languages.
+[*]All of the game's music is CC0, so it is free to stream and monetise, and Twitch viewers can join the legion from chat by typing !join.
 [/list]

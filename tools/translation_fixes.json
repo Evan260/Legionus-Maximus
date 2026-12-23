@@ -5867,6 +5867,99 @@
       "ko": "게임 평가하기",
       "zh_CN": "为游戏评分",
       "zh_TW": "為遊戲評分"
+    },
+    "Rank %d of %d": {
+      "en": "Rank %d of %d",
+      "de": "Platz %d von %d",
+      "pl": "Miejsce %d z %d",
+      "ru": "Место %d из %d",
+      "uk": "Місце %d з %d",
+      "ja": "%d位 / %d人",
+      "ko": "%d위 / %d명",
+      "zh_CN": "第%d名，共%d名",
+      "zh_TW": "第%d名，共%d名",
+      "tr": "Sıra %d / %d",
+      "pt_BR": "Posição %d de %d",
+      "es": "Puesto %d de %d",
+      "it": "Posizione %d di %d",
+      "fr": "Rang %d sur %d"
+    },
+    "Denarii +%d%%, rare choices +%d%%.": {
+      "en": "Denarii +%d%%, rare choices +%d%%.",
+      "tr": "Denarius +%d%%, nadir seçenekler +%d%%."
+    },
+    "Score +%d%%": {
+      "en": "Score +%d%%",
+      "tr": "Puan +%d%%",
+      "es": "Puntos +%d%%"
+    },
+    "Type the name of the channel whose chat plays with you.": {
+      "en": "Type the name of the channel whose chat plays with you.",
+      "es": "Escribe el nombre del canal cuyo chat juega contigo.",
+      "fr": "Tapez le nom de la chaîne dont le chat joue avec vous.",
+      "de": "Geben Sie den Namen des Kanals ein, dessen Chat mit Ihnen spielt.",
+      "it": "Digita il nome del canale la cui chat gioca con te.",
+      "pt_BR": "Digite o nome do canal cujo chat joga com você.",
+      "pl": "Wpisz nazwę kanału, którego czat gra z Tobą.",
+      "tr": "Sohbeti sizinle oynayan kanalın adını yazın.",
+      "ru": "Введите название канала, чат которого играет с вами.",
+      "uk": "Введіть назву каналу, чат якого грає з вами.",
+      "ja": "チャットが一緒に遊ぶチャンネル名を入力してください。",
+      "ko": "채팅이 함께 플레이하는 채널 이름을 입력하세요.",
+      "zh_CN": "输入与您一起游玩的聊天频道名称。",
+      "zh_TW": "輸入與您一起遊玩的聊天頻道名稱。"
+    },
+    "content.vows.bare_shield.name": {
+      "en": "Vow of the Bare Shield",
+      "es": "Voto del Escudo Desnudo",
+      "pt_BR": "Voto do Escudo Nu",
+      "pl": "Przysięga Nagiej Tarczy"
+    },
+    "content.vows.blood.text": {
+      "en": "Barbarians strike %d%% harder.",
+      "tr": "Barbarlar %d%% daha sert vurur.",
+      "zh_CN": "野蛮人的攻击力提高 %d%%。",
+      "zh_TW": "野蠻人的攻擊力提高 %d%%。",
+      "ja": "バーバリアンの攻撃力が %d%% 上がります。"
+    },
+    "content.vows.horde.text": {
+      "en": "%d%% more barbarians come, and %d%% more crowd in.",
+      "tr": "%d%% daha fazla barbar gelir ve ordu %d%% daha çok kalabalıklaşır.",
+      "zh_CN": "来袭的野蛮人增加 %d%%，人群也密集 %d%%。",
+      "zh_TW": "來襲的野蠻人增加 %d%%，人群也密集 %d%%。"
+    },
+    "content.vows.iron.text": {
+      "en": "Barbarians have %d%% more health.",
+      "tr": "Barbarların sağlığı %d%% daha fazladır.",
+      "zh_CN": "野蛮人的生命值增加 %d%%。",
+      "zh_TW": "野蠻人的生命值增加 %d%%。",
+      "ja": "バーバリアンの体力が %d%% 増えます。"
+    },
+    "Chat: type 1-%d   %ds": {
+      "en": "Chat: type 1-%d   %ds",
+      "fr": "Chat : tapez 1-%d   %ds",
+      "de": "Chat: 1-%d tippen   %ds",
+      "es": "Chat: escribe 1-%d   %ds",
+      "it": "Chat: scrivi 1-%d   %ds",
+      "pt_BR": "Chat: digite 1-%d   %ds",
+      "pl": "Czat: wpisz 1-%d   %ds",
+      "tr": "Sohbet: 1-%d yazın   %ds",
+      "ru": "Чат: введите 1-%d   %dс",
+      "uk": "Чат: введіть 1-%d   %dс",
+      "ja": "チャット: 1-%d を入力   %d秒",
+      "ko": "채팅: 1-%d 입력   %d초",
+      "zh_CN": "聊天：输入 1-%d   %d秒",
+      "zh_TW": "聊天：輸入 1-%d   %d秒"
+    },
+    "Viewers type !join to enlist. Votes: 1, 2, 3. !elite sends an elite.": {
+      "en": "Viewers type !join to enlist. Votes: 1, 2, 3. !elite sends an elite.",
+      "de": "Zuschauer geben !join ein, um sich anzumelden. Stimmen: 1, 2, 3. !elite schickt eine Elite.",
+      "es": "Los espectadores escriben !join para alistarse. Votos: 1, 2, 3. !elite envía una élite.",
+      "pl": "Widzowie wpisują !join, aby się zaciągnąć. Głosy: 1, 2, 3. !elite wysyła elitarnego.",
+      "tr": "İzleyiciler katılmak için !join yazar. Oylar: 1, 2, 3. !elite bir elit gönderir.",
+      "ko": "시청자는 !join 을 입력해 입대합니다. 투표: 1, 2, 3. !elite 는 정예병을 보냅니다.",
+      "zh_CN": "观众输入 !join 即可入伍。投票：1、2、3。!elite 会送来一位精英。",
+      "zh_TW": "觀眾輸入 !join 即可入伍。投票：1、2、3。!elite 會送來一位精英。"
     }
   }
 }
