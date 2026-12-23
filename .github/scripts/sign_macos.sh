@@ -73,22 +73,47 @@ done < <(find "$app/Contents" -name '*.framework' -type d -prune -print0)
 sign --entitlements "$ROOT/tools/steam/macos_entitlements.plist" "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 
-ditto -c -k --keepParent "$app" "$WORK/notarize.zip"
-result="$(xcrun notarytool submit "$WORK/notarize.zip" --key "$P8" --key-id "$APPLE_API_KEY_ID" \
-  --issuer "$APPLE_API_ISSUER_ID" --wait --timeout 1h --output-format json)" || true
 field() {
   printf '%s' "$result" | python3 -c 'import json, sys; t = sys.stdin.read(); print(json.loads(t).get(sys.argv[1], "") if t.strip().startswith("{") else "")' "$1"
 }
-status="$(field status)"
-if [ "$status" != Accepted ]; then
-  submission="$(field id)"
-  echo "::error title=Notarization failed::Apple answered '$status'; its log follows"
-  [ -n "$submission" ] && xcrun notarytool log "$submission" --key "$P8" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID"
-  exit 1
-fi
+
+# Apple is asked about one file at a time, so this runs twice: once for the app, once for the disk image.
+notarize() {
+  result="$(xcrun notarytool submit "$1" --key "$P8" --key-id "$APPLE_API_KEY_ID" \
+    --issuer "$APPLE_API_ISSUER_ID" --wait --timeout 1h --output-format json)" || true
+  status="$(field status)"
+  if [ "$status" != Accepted ]; then
+    submission="$(field id)"
+    echo "::error title=Notarization failed::Apple answered '$status' for $(basename "$1"); its log follows"
+    [ -n "$submission" ] && xcrun notarytool log "$submission" --key "$P8" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID"
+    exit 1
+  fi
+}
+
+ditto -c -k --keepParent "$app" "$WORK/notarize.zip"
+notarize "$WORK/notarize.zip"
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=4 "$app"
 
+# Steam unpacks the zip, so it stays.
 ditto -c -k --keepParent "$WORK/$GAME_NAME" "$DIST/$SLUG-$LABEL-macos.zip"
+
+# A player downloading the game expects what every other Mac app arrives in: a disk image that opens to a
+# window holding the game beside a shortcut to Applications, to drag it across. ditto, not cp, because the
+# app's signature does not survive a copy that drops its extended attributes.
+DMG="$DIST/$SLUG-$LABEL-macos.dmg"
+STAGE="$WORK/dmg"
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+ditto "$WORK/$GAME_NAME" "$STAGE"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname "$GAME_NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
+rm -rf "$STAGE"
+# The image carries a signature and a notarization ticket of its own, so Gatekeeper clears it before it opens.
+codesign --force --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$DMG"
+notarize "$DMG"
+xcrun stapler staple "$DMG"
+xcrun stapler validate "$DMG"
+
 ls -l "$DIST"

@@ -37,7 +37,7 @@ Godot 4.7.2 and its Linux and macOS export templates are downloaded from Godot's
 
 - `release-full-windows`, `release-demo-windows`: the game folder zipped
 - `release-full-linux`, `release-demo-linux`: a `.tar.gz`, which keeps the Linux executable permissions that a plain zip from GitHub would lose
-- `release-full-macos`, `release-demo-macos`: the signed and notarized app with the credits, zipped on the Mac, or `-macos-unsigned.zip` when the Apple secrets are not set
+- `release-full-macos`, `release-demo-macos`: the signed and notarized app with the credits, zipped on the Mac with a disk image beside it, or `-macos-unsigned.zip` when the Apple secrets are not set
 - `macos-export-full-macos`, `macos-export-demo-macos`: Godot's unsigned export, only used by the signing job
 
 **A tag:** the repository's **Releases** page gets a release named after the tag with these files:
@@ -46,6 +46,7 @@ Godot 4.7.2 and its Linux and macOS export templates are downloaded from Godot's
 - `Legionus-Maximus-v1.0.0-macos.zip`
 - `Legionus-Maximus-v1.0.0-linux.tar.gz`
 - `Legionus-Maximus-Demo-v1.0.0-windows.zip`, `Legionus-Maximus-Demo-v1.0.0-macos.zip`, `Legionus-Maximus-Demo-v1.0.0-linux.tar.gz`
+- `Legionus-Maximus-v1.0.0-macos.dmg`, `Legionus-Maximus-Demo-v1.0.0-macos.dmg`: the same signed app in the disk image a Mac player expects, opening to a window with the game beside a shortcut to Applications. Steam is sent the zip.
 
 Each holds one folder, `Legionus Maximus` or `Legionus Maximus Demo`. The demo's Mac app is named `Legionus Maximus.app`, since Godot names the app after the project.
 
