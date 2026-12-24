@@ -72,14 +72,14 @@ func test_chat_connects_greets_and_answers_pings(_balance: Dictionary) -> void:
 	var made: Array = []
 	var chat := _chat(made)
 	chat.connect_to("#Some_Channel")
-	check(chat.status == "connecting" and made.size() == 1 and made[0].url == CHAT.URL, "it starts connecting to Twitch")
-	made[0].state = WebSocketPeer.STATE_OPEN
-	made[0].incoming.append("PING :tmi.twitch.tv\r\n".to_utf8_buffer())
+	check(chat.status == "connecting" and made.size() == 1 and made[0].host == "irc.chat.twitch.tv" and made[0].port == 6697, "it starts connecting to Twitch")
+	made[0].state = IrcPeer.STATE_OPEN
+	made[0].incoming.append("PING :tmi.twitch.tv\r\n")
 	chat._poll(0.1)
 	check(chat.status == "connecting", "an open socket is not yet a joined room")
-	made[0].incoming.append(":tmi.twitch.tv ROOMSTATE #some_channel".to_utf8_buffer())
+	made[0].incoming.append(":tmi.twitch.tv ROOMSTATE #some_channel")
 	chat._poll(0.1)
-	check(chat.status == "connected" and made[0].sent.has("JOIN #some_channel") and made[0].sent.has("PASS SCHMOOPIIE"), "it joins the lower case channel (%s)" % [made[0].sent])
+	check(chat.status == "connected" and made[0].sent.has("JOIN #some_channel") and made[0].sent.has("PASS SCHMOOPIIE") and made[0].sent.has("CAP REQ :twitch.tv/tags twitch.tv/commands"), "it joins the lower case channel (%s)" % [made[0].sent])
 	check(made[0].sent.has("PONG :tmi.twitch.tv"), "it answers the ping")
 	chat.stop()
 	check(chat.status == "off" and made[0].closed, "stopping leaves the chat")
@@ -90,7 +90,7 @@ func test_chat_fails_when_the_room_does_not_answer_or_refuses(_balance: Dictiona
 	var made: Array = []
 	var chat := _chat(made)
 	chat.connect_to("typo")
-	made[0].state = WebSocketPeer.STATE_OPEN
+	made[0].state = IrcPeer.STATE_OPEN
 	chat._poll(9.0)
 	check(chat.status == "connecting", "it waits for the room")
 	chat._poll(1.5)
@@ -99,9 +99,9 @@ func test_chat_fails_when_the_room_does_not_answer_or_refuses(_balance: Dictiona
 	check(made.size() == 1 and chat.status == "failed", "a channel that refuses is not retried")
 	chat.connect_to("other")
 	check(made.size() == 2 and chat.status == "connecting", "a new channel starts over")
-	made[1].state = WebSocketPeer.STATE_OPEN
+	made[1].state = IrcPeer.STATE_OPEN
 	chat._poll(0.1)
-	made[1].incoming.append("@msg-id=msg_channel_suspended :tmi.twitch.tv NOTICE #other :This channel has been suspended.".to_utf8_buffer())
+	made[1].incoming.append("@msg-id=msg_channel_suspended :tmi.twitch.tv NOTICE #other :This channel has been suspended.")
 	chat._poll(0.1)
 	check(chat.status == "failed" and made[1].closed, "a NOTICE for the channel fails it")
 	var got := CHAT.parse_line(":tmi.twitch.tv ROOMSTATE #other")
@@ -138,9 +138,9 @@ func test_chat_reads_at_most_200_lines_a_frame(_balance: Dictionary) -> void:
 	var says: Array = []
 	chat.said.connect(func(user: String, _text: String) -> void: says.append(user))
 	chat.connect_to("someone")
-	made[0].state = WebSocketPeer.STATE_OPEN
+	made[0].state = IrcPeer.STATE_OPEN
 	for i in 250:
-		made[0].incoming.append(_said("viewer", "hi").to_utf8_buffer())
+		made[0].incoming.append(_said("viewer", "hi"))
 	chat._poll(0.1)
 	check(says.size() == 200, "a frame reads 200 lines (%d)" % says.size())
 	chat._poll(0.1)
@@ -152,17 +152,33 @@ func test_chat_reconnects_fifteen_seconds_after_a_close(_balance: Dictionary) ->
 	var made: Array = []
 	var chat := _chat(made)
 	chat.connect_to("someone")
-	made[0].state = WebSocketPeer.STATE_OPEN
+	made[0].state = IrcPeer.STATE_OPEN
 	chat._poll(0.1)
-	made[0].state = WebSocketPeer.STATE_CLOSED
+	made[0].state = IrcPeer.STATE_CLOSED
 	chat._poll(14.0)
 	check(made.size() == 1, "it waits before connecting again")
 	chat._poll(1.5)
 	check(made.size() == 2 and chat.status == "connecting", "after 15 seconds it connects again")
-	made[1].state = WebSocketPeer.STATE_CLOSED
+	made[1].state = IrcPeer.STATE_CLOSED
 	chat._poll(0.1)
 	check(chat.status == "failed", "a connection that never opens is a failure")
 	chat.free()
+
+
+func test_chat_lines_are_kept_whole_across_reads(_balance: Dictionary) -> void:
+	var peer := IrcPeer.new()
+	peer.receive("PING :tmi.twi".to_utf8_buffer())
+	check(peer.get_available_line_count() == 0, "half a line is held back")
+	var zoe := "@display-name=Zoë :zoe!zoe@zoe.tmi.twitch.tv PRIVMSG #chan :hi\r\n".to_utf8_buffer()
+	var split := zoe.find(0xc3) + 1
+	peer.receive(("tch.tv\r\n").to_utf8_buffer() + zoe.slice(0, split))
+	peer.receive(zoe.slice(split) + ":a!a@a PRIVMSG #chan :one\r\n\r\n:b!b@b PRIVMSG #chan :two\r".to_utf8_buffer())
+	check(peer.get_available_line_count() == 3 and peer.get_line() == "PING :tmi.twitch.tv", "a line split over reads comes whole without its CRLF")
+	check(CHAT.parse_line(peer.get_line()).display == "Zoë", "a letter split over reads is kept")
+	check(peer.get_line() == ":a!a@a PRIVMSG #chan :one" and peer.get_available_line_count() == 0, "an empty line is dropped and an unended one waits")
+	peer.receive("\n".to_utf8_buffer())
+	check(peer.get_line() == ":b!b@b PRIVMSG #chan :two", "a CR and LF in separate reads end one line")
+	check(peer.send_line("JOIN #chan") != OK and peer.get_state() == IrcPeer.STATE_CLOSED, "nothing is sent before it opens")
 
 
 func test_chat_settings_are_saved_and_checked(_balance: Dictionary) -> void:
@@ -275,32 +291,34 @@ func test_chat_elite_needs_enough_viewers_then_waits(balance: Dictionary) -> voi
 
 ## A connection that opens no socket: it says what it was sent and hands over what the test queues.
 class FakePeer:
-	var state := WebSocketPeer.STATE_CONNECTING
-	var url := ""
+	var state := IrcPeer.STATE_CONNECTING
+	var host := ""
+	var port := 0
 	var sent: Array[String] = []
-	var incoming: Array[PackedByteArray] = []
+	var incoming: Array[String] = []
 	var closed := false
 
-	func connect_to_url(address: String) -> int:
-		url = address
+	func open(address: String, at: int) -> int:
+		host = address
+		port = at
 		return OK
 
 	func poll() -> void:
 		pass
 
-	func get_ready_state() -> int:
+	func get_state() -> int:
 		return state
 
-	func send_text(text: String) -> int:
+	func send_line(text: String) -> int:
 		sent.append(text)
 		return OK
 
-	func get_available_packet_count() -> int:
+	func get_available_line_count() -> int:
 		return incoming.size()
 
-	func get_packet() -> PackedByteArray:
+	func get_line() -> String:
 		return incoming.pop_front()
 
 	func close() -> void:
 		closed = true
-		state = WebSocketPeer.STATE_CLOSED
+		state = IrcPeer.STATE_CLOSED

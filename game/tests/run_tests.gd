@@ -5437,6 +5437,43 @@ func test_every_tr_call_is_in_the_sheet(_b: Dictionary) -> void:
 	check(missing == 0, "every tr() string is in the sheet")
 
 
+## The classes of the standard engine that the trimmed one exporting the Windows game leaves out (ClassDB.get_class_list() in each, compared); a script naming one fails to parse there.
+const SLIM_LACKS := "res://tests/slim_engine_lacks.txt"
+## Website-only code that reaches a class the trimmed engine lacks, by file, only ever by its name in quotes through ClassDB.
+const SLIM_ALLOWED := {"res://scripts/updater.gd": ["ZIPReader"]}
+
+
+func test_slim_engine_has_every_class_the_game_names(_b: Dictionary) -> void:
+	var lacks := {}
+	for line in FileAccess.get_file_as_string(SLIM_LACKS).split("\n", false):
+		lacks[line.strip_edges()] = true
+	check(lacks.has("WebSocketPeer") and lacks.has("RegEx") and lacks.has("ZIPReader"), "the trimmed engine's list is read (%d classes)" % lacks.size())
+	var word := RegEx.create_from_string("[A-Za-z_][A-Za-z0-9_]*")
+	var named: Array[String] = []
+	for path in _files_under("res://scripts/", ["gd"]) + _files_under("res://scenes/", ["tscn", "tres"]):
+		var text := FileAccess.get_file_as_string(path)
+		for allowed: String in SLIM_ALLOWED.get(path, []):
+			text = text.replace("\"%s\"" % allowed, "\"\"")
+		var seen := {}
+		for m in word.search_all(text):
+			var w := m.get_string()
+			if lacks.has(w) and not seen.has(w):
+				seen[w] = true
+				named.append("%s %s" % [path, w])
+	check(named.is_empty(), "no script or scene names a class the trimmed engine lacks (%s)" % [named])
+
+
+## Every file under `dir` and its folders with one of `extensions`.
+func _files_under(dir: String, extensions: Array) -> Array[String]:
+	var out: Array[String] = []
+	for file in DirAccess.get_files_at(dir):
+		if file.get_extension() in extensions:
+			out.append(dir + file)
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_files_under(dir + sub + "/", extensions))
+	return out
+
+
 func test_every_language_shows_its_own_words(_b: Dictionary) -> void:
 	var before := TranslationServer.get_locale()
 	for loc in LANGUAGES:

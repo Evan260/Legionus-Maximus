@@ -8,7 +8,9 @@ signal said(user: String, text: String)
 ## Enough viewers typed !elite together; the game answers with elite_sent() when an elite came.
 signal elite_called
 
-const URL := "wss://irc-ws.chat.twitch.tv:443"
+## Twitch chat as plain IRC over TLS.
+const HOST := "irc.chat.twitch.tv"
+const PORT := 6697
 const RECONNECT_SECONDS := 15.0
 ## How long a JOIN may go unanswered before the channel counts as not there.
 const JOIN_SECONDS := 10.0
@@ -20,8 +22,8 @@ const BOTS := ["nightbot", "streamelements", "streamlabs", "moobot", "fossabot",
 
 ## "off", "connecting", "connected" or "failed".
 var status := "off"
-## Makes the connection to Twitch, which has WebSocketPeer's methods; the tests swap in a fake that touches no network.
-var transport := func() -> Object: return WebSocketPeer.new()
+## Makes the connection to Twitch, which has IrcPeer's methods; the tests swap in a fake that touches no network.
+var transport := func() -> Object: return IrcPeer.new()
 var channel := ""
 
 var _peer: Object = null
@@ -180,7 +182,7 @@ func _open() -> void:
 	_retry = 0.0
 	_waited = 0.0
 	_peer = transport.call()
-	_peer.connect_to_url(URL)
+	_peer.open(HOST, PORT)
 
 
 func _process(dt: float) -> void:
@@ -192,13 +194,13 @@ func _poll(dt: float) -> void:
 	if _peer == null or _refused:
 		return
 	_peer.poll()
-	match _peer.get_ready_state():
-		WebSocketPeer.STATE_OPEN:
+	match _peer.get_state():
+		IrcPeer.STATE_OPEN:
 			if not _opened:
 				_opened = true
 				_greet()
 			_read()
-		WebSocketPeer.STATE_CLOSED:
+		IrcPeer.STATE_CLOSED:
 			if status != "failed":
 				status = "connecting" if _opened else "failed"
 			# Twitch drops a quiet connection now and then, so it is made again after a pause.
@@ -206,7 +208,7 @@ func _poll(dt: float) -> void:
 			if _retry >= RECONNECT_SECONDS:
 				_open()
 				return
-	if status == "connecting" and _peer.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+	if status == "connecting" and _peer.get_state() != IrcPeer.STATE_CLOSED:
 		_waited += dt
 		if _waited >= JOIN_SECONDS:
 			_give_up()
@@ -219,20 +221,20 @@ func _give_up() -> void:
 	_peer.close()
 
 
+## Commands are asked for as well as tags, since without them Twitch sends no ROOMSTATE or NOTICE for the join.
 func _greet() -> void:
-	_peer.send_text("CAP REQ :twitch.tv/tags")
-	_peer.send_text("PASS SCHMOOPIIE")
-	_peer.send_text("NICK justinfan%05d" % randi_range(10000, 99999))
-	_peer.send_text("JOIN #" + channel)
+	_peer.send_line("CAP REQ :twitch.tv/tags twitch.tv/commands")
+	_peer.send_line("PASS SCHMOOPIIE")
+	_peer.send_line("NICK justinfan%05d" % randi_range(10000, 99999))
+	_peer.send_line("JOIN #" + channel)
 
 
 ## Reads what has arrived, at most MAX_LINES lines a frame so a busy chat cannot stall one.
 func _read() -> void:
 	var lines := 0
-	while lines < MAX_LINES and _peer.get_available_packet_count() > 0:
-		for line in _peer.get_packet().get_string_from_utf8().split("\n", false):
-			handle_line(line)
-			lines += 1
+	while lines < MAX_LINES and _peer != null and _peer.get_available_line_count() > 0:
+		handle_line(_peer.get_line())
+		lines += 1
 
 
 ## Acts on one line from the server.
@@ -241,7 +243,7 @@ func handle_line(line: String) -> void:
 	if got.is_empty():
 		return
 	if got.command == "PING":
-		_peer.send_text("PONG :" + str(got.text))
+		_peer.send_line("PONG :" + str(got.text))
 		return
 	if got.command == "ROOMSTATE" or got.command == "NOTICE":
 		if got.channel == "#" + channel and status == "connecting":
@@ -292,8 +294,12 @@ static func parse_line(line: String) -> Dictionary:
 
 ## The name a viewer is shown by: their display name when it is plain letters, digits and underscores, else their login, cut short.
 static func clean_name(display: String, login: String) -> String:
-	var plain := RegEx.create_from_string("^[A-Za-z0-9_]+$")
-	var out := display if plain.search(display) != null else login
+	var plain := display != ""
+	for ch in display:
+		if not ((ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or ch == "_"):
+			plain = false
+			break
+	var out := display if plain else login
 	return out.left(NAME_LENGTH)
 
 
