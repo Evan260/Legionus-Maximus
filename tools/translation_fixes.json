@@ -6267,6 +6267,22 @@
     "Not connected: check the channel name": {
       "en": "Not connected: check the channel name",
       "de": "Nicht verbunden: Prüfe den Kanalnamen"
+    },
+    "Not connected: retrying…": {
+      "en": "Not connected: retrying…",
+      "fr": "Non connecté : nouvelle tentative...",
+      "de": "Nicht verbunden: neuer Versuch...",
+      "es": "No conectado: reintentando...",
+      "it": "Non connesso: nuovo tentativo...",
+      "pt_BR": "Não conectado: tentando novamente...",
+      "pl": "Niepołączony: ponawiam próbę...",
+      "tr": "Bağlanmadı: tekrar deneniyor...",
+      "ru": "Не подключено: повторная попытка...",
+      "uk": "Не підключено: повторна спроба...",
+      "ja": "接続されていません:再試行中...",
+      "ko": "연결 안 됨: 재시도 중...",
+      "zh_CN": "未连接：正在重试…",
+      "zh_TW": "未連線：正在重試..."
     }
   }
 }

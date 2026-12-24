@@ -94,16 +94,16 @@ func test_chat_fails_when_the_room_does_not_answer_or_refuses(_balance: Dictiona
 	chat._poll(9.0)
 	check(chat.status == "connecting", "it waits for the room")
 	chat._poll(1.5)
-	check(chat.status == "failed" and made[0].closed, "no ROOMSTATE in 10 seconds fails and closes")
+	check(chat.status == "refused" and made[0].closed, "no ROOMSTATE in 10 seconds for a channel never joined refuses it and closes")
 	chat._poll(CHAT.RECONNECT_SECONDS + 1.0)
-	check(made.size() == 1 and chat.status == "failed", "a channel that refuses is not retried")
+	check(made.size() == 1 and chat.status == "refused", "a channel that refuses is not retried")
 	chat.connect_to("other")
 	check(made.size() == 2 and chat.status == "connecting", "a new channel starts over")
 	made[1].state = IrcPeer.STATE_OPEN
 	chat._poll(0.1)
 	made[1].incoming.append("@msg-id=msg_channel_suspended :tmi.twitch.tv NOTICE #other :This channel has been suspended.")
 	chat._poll(0.1)
-	check(chat.status == "failed" and made[1].closed, "a NOTICE for the channel fails it")
+	check(chat.status == "refused" and made[1].closed, "a NOTICE for the channel refuses it")
 	var got := CHAT.parse_line(":tmi.twitch.tv ROOMSTATE #other")
 	check(got.command == "ROOMSTATE" and got.channel == "#other", "ROOMSTATE is read with its channel (%s)" % [got])
 	chat.free()
@@ -114,7 +114,7 @@ func test_chat_fails_a_handshake_that_hangs_and_tries_again(_balance: Dictionary
 	var chat := _chat(made)
 	chat.connect_to("someone")
 	chat._poll(10.5)
-	check(chat.status == "failed" and made[0].closed, "a socket that never opens fails after 10 seconds")
+	check(chat.status == "retrying" and made[0].closed, "a socket that never opens is closed after 10 seconds to retry")
 	chat._poll(15.5)
 	check(made.size() == 2 and chat.status == "connecting", "and is tried again after 15 more")
 	chat.free()
@@ -161,7 +161,61 @@ func test_chat_reconnects_fifteen_seconds_after_a_close(_balance: Dictionary) ->
 	check(made.size() == 2 and chat.status == "connecting", "after 15 seconds it connects again")
 	made[1].state = IrcPeer.STATE_CLOSED
 	chat._poll(0.1)
-	check(chat.status == "failed", "a connection that never opens is a failure")
+	check(chat.status == "retrying", "a connection that never opens is retried")
+	chat.free()
+
+
+func test_chat_reconnects_a_connection_gone_silent(balance: Dictionary) -> void:
+	var silent := float(balance.chat.silent_seconds)
+	var made: Array = []
+	var chat := _chat(made)
+	chat.connect_to("someone")
+	made[0].state = IrcPeer.STATE_OPEN
+	made[0].incoming.append(":tmi.twitch.tv ROOMSTATE #someone")
+	chat._poll(0.1)
+	check(chat.status == "connected", "it joins")
+	chat._poll(silent - 1.0)
+	check(chat.status == "connected" and not made[0].closed, "a quiet stretch shorter than %d seconds keeps the connection" % int(silent))
+	made[0].incoming.append("PING :tmi.twitch.tv")
+	chat._poll(0.1)
+	chat._poll(silent - 1.0)
+	check(chat.status == "connected" and not made[0].closed, "a ping starts the quiet over")
+	chat._poll(2.0)
+	check(made[0].closed, "%d seconds with nothing arriving closes the connection" % int(silent))
+	chat._poll(0.1)
+	check(chat.status == "retrying", "and says it is retrying")
+	chat._poll(CHAT.RECONNECT_SECONDS)
+	check(made.size() == 2 and chat.status == "connecting", "it connects again after the usual pause")
+	chat.free()
+
+
+func test_chat_retries_a_joined_channel_whose_rejoin_goes_unanswered(_balance: Dictionary) -> void:
+	var made: Array = []
+	var chat := _chat(made)
+	chat.connect_to("someone")
+	made[0].state = IrcPeer.STATE_OPEN
+	made[0].incoming.append(":tmi.twitch.tv ROOMSTATE #someone")
+	chat._poll(0.1)
+	made[0].state = IrcPeer.STATE_CLOSED
+	chat._poll(CHAT.RECONNECT_SECONDS + 0.5)
+	check(made.size() == 2, "a dropped connection is made again")
+	made[1].state = IrcPeer.STATE_OPEN
+	chat._poll(0.1)
+	chat._poll(CHAT.JOIN_SECONDS + 0.5)
+	check(chat.status == "retrying" and made[1].closed, "a slow rejoin of a channel joined before is a dropped connection, not a refusal")
+	chat._poll(CHAT.RECONNECT_SECONDS + 0.5)
+	check(made.size() == 3 and chat.status == "connecting", "and it is tried again")
+	made[2].state = IrcPeer.STATE_OPEN
+	chat._poll(0.1)
+	made[2].incoming.append("@msg-id=msg_channel_suspended :tmi.twitch.tv NOTICE #someone :This channel has been suspended.")
+	chat._poll(0.1)
+	chat._poll(CHAT.RECONNECT_SECONDS + 0.5)
+	check(chat.status == "refused" and made.size() == 3, "a NOTICE still refuses it for good")
+	chat.connect_to("other")
+	made[3].state = IrcPeer.STATE_OPEN
+	chat._poll(0.1)
+	chat._poll(CHAT.JOIN_SECONDS + 0.5)
+	check(chat.status == "refused", "a newly set channel that never answers is refused")
 	chat.free()
 
 
@@ -197,6 +251,13 @@ func test_chat_stream_page_is_for_computers_only(_balance: Dictionary) -> void:
 	Touch.phone = true
 	check(not SettingsScreen.rows().has("stream"), "a phone's do not")
 	Touch.phone = phone
+
+
+func test_settings_stream_line_tells_a_wrong_channel_from_a_lost_connection(_balance: Dictionary) -> void:
+	check(SettingsScreen.chat_line("refused", "typo") == "Not connected: check the channel name", "a refused channel asks for the name to be checked")
+	check(SettingsScreen.chat_line("retrying", "someone") == "Not connected: retrying…", "a connection that would not open or dropped says it is retrying")
+	check(SettingsScreen.chat_line("connected", "someone") == "Connected to #someone" and SettingsScreen.chat_line("connecting", "someone") == "Connecting…", "the other states say so")
+	check(SettingsScreen.chat_line("off", "") == "", "chat that is off says nothing")
 
 
 func test_chat_vote_keeps_one_vote_per_viewer(_balance: Dictionary) -> void:

@@ -853,6 +853,13 @@ func _grow_crowd(sim: Sim) -> void:
 		crowd_minutes = minutes
 
 
+## Folds one real frame's time into `watch`'s running average and count of slow frames in a row, and says whether the crowd should now hold. A frame counts at most `frame_cap`, so one long stall cannot hold it alone.
+static func watch_frame(watch: Dictionary, dt: float, cfg: Dictionary) -> bool:
+	watch.average = lerpf(float(watch.average), minf(dt, float(cfg.frame_cap)), float(cfg.frame_blend))
+	watch.slow = int(watch.slow) + 1 if float(watch.average) > float(cfg.slow_frame) else 0
+	return int(watch.slow) >= int(cfg.slow_frames)
+
+
 ## True when no more enemies may join: the field is at its total or the crowd round the legion is at its limit.
 func full() -> bool:
 	return e_pos.size() >= int(b.max_enemies) or crowd >= crowd_limit()

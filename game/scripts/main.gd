@@ -79,9 +79,8 @@ var march_to_fort := false
 var args := {}
 var shot_at := -1.0
 var clock := 0.0
-## The running average of real frame time in a run, and how many frames in a row it has been slow.
-var frame_average := 0.0
-var slow_frames := 0
+## The running average of real frame time since an endless run's win, and how many frames in a row it has been slow.
+var frame_watch := {"average": 0.0, "slow": 0}
 var ui := Ui.new()
 var screens := {}
 var update_card: UpdateCard
@@ -722,8 +721,7 @@ func _store_answer_input(event: InputEvent) -> void:
 
 
 func _new_sim() -> void:
-	frame_average = 0.0
-	slow_frames = 0
+	frame_watch = {"average": 0.0, "slow": 0}
 	sim = Sim.new(balance, content, _run_options())
 	sim.show_numbers = bool(Profile.setting("numbers"))
 	sim.blood = bool(Profile.setting("blood"))
@@ -1091,10 +1089,11 @@ func _process(dt: float) -> void:
 func _watch_frames(dt: float) -> void:
 	if not sim.endless or Profile.disabled or args.has("autoplay") or args.has("skip") or DisplayServer.get_name() == "headless" or sim.horde.crowd_hold:
 		return
-	var cfg: Dictionary = balance.endless
-	frame_average = lerpf(frame_average, dt, 0.1) if frame_average > 0.0 else dt
-	slow_frames = slow_frames + 1 if frame_average > float(cfg.slow_frame) else 0
-	if slow_frames >= int(cfg.slow_frames):
+	# Frames before the win, the run's first among them, say nothing of the uncapped crowd, so the watch starts at the win.
+	if sim.endless_since < 0.0:
+		frame_watch = {"average": 0.0, "slow": 0}
+		return
+	if Horde.watch_frame(frame_watch, dt, balance.endless):
 		sim.horde.crowd_hold = true
 
 

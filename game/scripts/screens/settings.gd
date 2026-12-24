@@ -237,7 +237,7 @@ func set_channel(name: String) -> void:
 func open_name(alone: bool) -> void:
 	page = "board_name"
 	_name_alone = alone
-	name_box = NameBox.new(str(Profile.setting("board_name")), set_board_name, _leave_name, Boards.result.get("error", "") == "refused")
+	name_box = NameBox.new(str(Profile.setting("board_name")), set_board_name, _leave_name, Boards.take_refusal())
 	main.ui.focus = ""
 
 
@@ -389,6 +389,20 @@ func _draw_main(c: CanvasItem, ui: Ui) -> void:
 						ui.button(c, rect, key, tr(t[1]), tr("On") if bool(Profile.setting(key)) else tr("Off"))
 
 
+## What the Stream page says of the chat's connection, "" while it is off.
+static func chat_line(status: String, channel: String) -> String:
+	match status:
+		"connected":
+			return TranslationServer.translate("Connected to #%s") % channel
+		"connecting":
+			return TranslationServer.translate("Connecting…")
+		"retrying":
+			return TranslationServer.translate("Not connected: retrying…")
+		"refused":
+			return TranslationServer.translate("Not connected: check the channel name")
+	return ""
+
+
 ## The Stream page: the channel, what its chat may do and whether it is connected.
 func _draw_stream(c: CanvasItem, ui: Ui) -> void:
 	var r := ui.frame(c, tr("Stream").to_upper(), Controls.hint("pick"))
@@ -403,14 +417,7 @@ func _draw_stream(c: CanvasItem, ui: Ui) -> void:
 	y += h + 3.0
 	ui.button(c, Rect2(x, y, w, h), "chat_votes", tr("Chat votes"), tr("On") if bool(Profile.setting("chat_votes")) else tr("Off"))
 	y += h + 3.0
-	var line := ""
-	match Chat.status:
-		"connected":
-			line = tr("Connected to #%s") % Chat.channel
-		"connecting":
-			line = tr("Connecting…")
-		"failed":
-			line = tr("Not connected: check the channel name")
+	var line := chat_line(Chat.status, Chat.channel)
 	if line != "":
 		y = ui.wrap(c, line, Vector2(x, y + Ui.px + 2.0), w, Ui.BROWN) - Ui.px + 6.0
 	y = ui.wrap(c, tr("Viewers type !join to enlist. Votes: 1, 2, 3. !elite sends an elite."), Vector2(x, y + Ui.px), w, Ui.BROWN) - Ui.px + 6.0

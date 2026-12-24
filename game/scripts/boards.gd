@@ -30,6 +30,8 @@ var persona := func() -> String: return Steamworks.persona_name()
 var result := {}
 ## Whether that post waits for its answer.
 var posting := false
+## Whether a refused name is still to be told on the name page, which says it once.
+var refusal_unseen := false
 ## The last run's post waiting for a name, sent once one is set.
 var _unnamed := {}
 
@@ -112,6 +114,7 @@ static func body_of(sim: Sim, board: String) -> Dictionary:
 func post(sim: Sim) -> void:
 	result = {}
 	posting = false
+	refusal_unseen = false
 	_unnamed = {}
 	var board := board_of(sim)
 	if board == "" or not available() or not bool(Profile.setting("boards")):
@@ -130,6 +133,7 @@ func post(sim: Sim) -> void:
 func keep_name(typed: String) -> void:
 	Profile.settings.board_name = clean_name(typed)
 	Profile.save_settings()
+	refusal_unseen = false
 	if not _unnamed.is_empty() and player_name() != "":
 		var body := _unnamed
 		_unnamed = {}
@@ -143,8 +147,16 @@ func _send(body: Dictionary, who: String) -> void:
 		posting = false
 		var got := post_result(code, answer)
 		if got.get("error", "") == "refused":
+			refusal_unseen = true
 			_refuse(who, body)
 		_answered(got))
+
+
+## Whether the name page should say the last name was refused, which it says only once.
+func take_refusal() -> bool:
+	var unseen := refusal_unseen
+	refusal_unseen = false
+	return unseen
 
 
 ## A post's answer as `posted` sends it.

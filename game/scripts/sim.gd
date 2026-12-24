@@ -461,7 +461,9 @@ func enlist(name: String) -> void:
 		if u.name == "" and (oldest.is_empty() or u.uid < oldest.uid):
 			oldest = u
 	if oldest.is_empty():
-		name_queue.append(name)
+		# No more names wait than recruits can still join, so a flooded chat cannot grow the line without end.
+		if name_queue.size() < legion.cap - soldiers.size():
+			name_queue.append(name)
 		return
 	oldest.name = name
 	oldest.named_at = time

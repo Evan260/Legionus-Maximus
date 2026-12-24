@@ -2932,6 +2932,32 @@ func test_endless_crowd_rises_and_holds(b: Dictionary) -> void:
 	check(plain.legion.cap == int(b.legion_cap), "an ordinary run keeps its legion cap")
 
 
+func test_endless_frame_guard_holds_only_for_a_slow_stretch(b: Dictionary) -> void:
+	var cfg: Dictionary = b.endless
+	var held := func(frames: Array) -> bool:
+		var watch := {"average": 0.0, "slow": 0}
+		var hold := false
+		for dt in frames:
+			hold = hold or Horde.watch_frame(watch, dt, cfg)
+		return hold
+	var smooth: Array = []
+	smooth.resize(600)
+	smooth.fill(1.0 / 60.0)
+	check(not held.call([0.3] + smooth), "a 300 ms first frame after the win never holds the crowd")
+	var steady: Array = []
+	steady.resize(300)
+	steady.fill(0.02)
+	check(not held.call(steady + [0.3] + steady), "a 300 ms hitch at a steady 50 frames a second never holds it")
+	var slow: Array = []
+	slow.resize(60)
+	slow.fill(0.03)
+	check(held.call(smooth + slow), "60 frames of 30 ms after the win hold it")
+	var watch := {"average": 0.0, "slow": 0}
+	for k in int(cfg.slow_frames) + 20:
+		Horde.watch_frame(watch, 0.03, cfg)
+	check(int(watch.slow) >= int(cfg.slow_frames), "and the slow count passes %d (%d)" % [int(cfg.slow_frames), int(watch.slow)])
+
+
 func test_endless_keeps_going_after_the_chieftain(b: Dictionary) -> void:
 	var s := _mode_sim(b, {"seed": 110, "endless": true})
 	s.time = float(b.chieftain_at) - 0.01
@@ -3318,6 +3344,13 @@ func test_daily_the_same_date_gives_the_same_setup_and_field(b: Dictionary) -> v
 			seen[key][other[key]] = true
 	for key in seen:
 		check(seen[key].size() > 1, "the %s changes from day to day (%s)" % [key, seen[key].keys()])
+
+
+func test_daily_draw_for_a_known_day_stays_fixed(b: Dictionary) -> void:
+	# Every player of a day must draw the same run for the day's board to be fair, so a content change that moves this draw ships with a new version.
+	var day := Game.daily_setup("2026-12-22", content, b)
+	var want := {"date": "2026-12-22", "seed": 2772619920, "province": "gaul", "commander": "legate", "difficulty": "easy", "vow": "champions", "endless": true, "decimatio": false}
+	check(day == want, "the daily for 2026-12-22 draws %s" % [day])
 
 
 func test_daily_run_starts_with_no_quartermaster_bonus_and_its_vow_sworn(b: Dictionary) -> void:
@@ -9499,7 +9532,8 @@ func test_the_old_centurion_can_be_earned_in_a_run_that_ends_at_the_fort(b: Dict
 
 
 func test_every_look_flag_keeps_the_profile_unsaved(_b: Dictionary) -> void:
-	for flag in ["easy", "hard", "endless", "decimatio", "commander=legate", "chieftain-at=60", "as-demo", "objectives-near", "boss=berserker", "boss-act=whirl", "god=vulcan", "god-at=3", "give=pilum:3", "go-to=fort", "hold-choice", "lang=fr", "card=kills_1000", "page=controls", "province=britannia", "seed=7", "men=20", "mortal", "trailer-shot=fort", "cart=twice", "cart-at=3", "select=1", "livery=2,1", "store", "store=owned", "update-card", "update-card=out", "no-save"]:
+	for flag in ["easy", "hard", "endless", "decimatio", "commander=legate", "chieftain-at=60", "as-demo", "objectives-near", "boss=berserker", "boss-act=whirl", "god=vulcan", "god-at=3", "give=pilum:3", "go-to=fort", "hold-choice", "lang=fr", "card=kills_1000", "page=controls", "province=britannia", "seed=7", "men=20", "mortal", "trailer-shot=fort", "cart=twice", "cart-at=3", "select=1", "livery=2,1", "store", "store=owned", "update-card", "update-card=out", "no-save",
+			"altar=choose", "altar-at=3", "vows=iron,haste", "tier=2", "votes=1,2,3", "chat-sample=20", "chat-fall=3", "chat-fall-at=2", "daily=2026-12-22", "board-sample"]:
 		check(Profile.blocks_saving(PackedStringArray(["--" + flag])), "--%s is not saved" % flag)
 
 
@@ -16093,6 +16127,19 @@ func test_the_loading_bar_stays_in_sight_on_every_screen_shape(_b: Dictionary) -
 		check(box.position.y > window.y * 0.75, "and along its bottom")
 		check(is_equal_approx(box.get_center().x, window.x / 2.0), "and centred")
 		bar.free()
+
+
+func test_legion_waiting_names_stop_at_the_room_left_under_the_cap(b: Dictionary) -> void:
+	var s := _quiet_sim(b, 141)
+	for u in s.soldiers:
+		u.name = "Named_%d" % u.uid
+	var room := s.legion.cap - s.soldiers.size()
+	for k in room + 500:
+		s.enlist("Viewer_%d" % k)
+	check(s.name_queue.size() == room, "a chat flood leaves at most %d names waiting (%d)" % [room, s.name_queue.size()])
+	check(s.name_queue[-1] == "Viewer_%d" % (room - 1), "the first to join keep their places and the rest are dropped")
+	s.enlist("Viewer_0")
+	check(s.name_queue.size() == room and s.name_queue.count("Viewer_0") == 1, "a name already waiting is still ignored")
 
 
 func test_legion_names_go_to_the_oldest_unnamed_soldier_then_wait(b: Dictionary) -> void:

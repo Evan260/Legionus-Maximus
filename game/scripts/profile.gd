@@ -17,7 +17,8 @@ const CHOICES := ["province", "commander", "difficulty"]
 const TIME_MODES := ["win", "decimatio", "endless"]
 const NO_SAVE_FLAGS := ["run-tests", "bench", "autoplay", "skip", "shot", "at", "screen", "page", "text-size", "lang", "card", "easy", "hard", "endless", "decimatio",
 	"commander", "chieftain-at", "as-demo", "objectives-near", "boss", "boss-act", "god", "god-at", "give", "go-to", "hold-choice", "win-at", "timber", "max-state",
-	"province", "seed", "men", "mortal", "trailer-shot", "cart", "cart-at", "select", "livery", "store", "update-card", "board-sample", "daily", "no-save"]
+	"province", "seed", "men", "mortal", "trailer-shot", "cart", "cart-at", "select", "livery", "store", "update-card", "board-sample", "daily", "no-save",
+	"altar", "altar-at", "vows", "tier", "votes", "chat-sample", "chat-fall", "chat-fall-at"]
 ## How many days of daily march scores a game keeps, the newest.
 const DAILY_DAYS := 30
 

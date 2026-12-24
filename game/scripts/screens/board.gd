@@ -77,15 +77,20 @@ static func message(data: Dictionary) -> String:
 	return ""
 
 
-## The player's own row when they are on the board but not in its top 10, else {}.
-static func own_row(data: Dictionary) -> Dictionary:
+## The player's own row when they are on the board, as `name`, but not in its top 10, else {}.
+static func own_row(data: Dictionary, name: String) -> Dictionary:
 	var you: Variant = data.get("you")
 	if not you is Dictionary:
 		return {}
 	for row in data.get("top", []):
-		if int(row.rank) == int(you.rank) and int(row.score) == int(you.score):
+		if is_mine(row, you, name):
 			return {}
 	return you
+
+
+## Whether a top 10 row is the player's own; tied scores share a rank, so the name tells them apart.
+static func is_mine(row: Dictionary, you: Variant, name: String) -> bool:
+	return you is Dictionary and int(row.rank) == int(you.rank) and int(row.score) == int(you.score) and str(row.name) == name
 
 
 func draw(c: CanvasItem, ui: Ui) -> void:
@@ -156,14 +161,13 @@ func _table(c: CanvasItem, ui: Ui, area: Rect2) -> void:
 		at += cols[k]
 		ui.text(c, heads[k], Vector2(0, y), Ui.BROWN, HORIZONTAL_ALIGNMENT_RIGHT, at)
 	var you: Variant = data.get("you")
+	var name := Boards.player_name()
 	for row in data.top:
 		y += step
-		var mine: bool = you is Dictionary and int(row.rank) == int(you.rank) and int(row.score) == int(you.score)
-		_row(c, ui, y, step, area, [rank_w, name_w] + cols, [str(int(row.rank)), str(row.name), str(int(row.score)), str(int(row.kills)), MapScreen.clock(float(row.seconds))], mine)
-	var own := own_row(data)
+		_row(c, ui, y, step, area, [rank_w, name_w] + cols, [str(int(row.rank)), str(row.name), str(int(row.score)), str(int(row.kills)), MapScreen.clock(float(row.seconds))], is_mine(row, you, name))
+	var own := own_row(data, name)
 	if not own.is_empty():
 		y += step * 1.5
-		var name := Boards.player_name()
 		_row(c, ui, y, step, area, [rank_w, name_w] + cols, [str(int(own.rank)), name if name != "" else "-", str(int(own.score)), "", ""], true)
 
 

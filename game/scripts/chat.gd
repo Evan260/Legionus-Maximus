@@ -20,7 +20,7 @@ const CHANNEL_LENGTH := 25
 ## Chat bots, whose messages are ignored.
 const BOTS := ["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "soundalerts", "wizebot", "botrixoficial"]
 
-## "off", "connecting", "connected" or "failed".
+## "off", "connecting", "connected", "retrying" (the connection would not open or dropped, and is made again after a pause) or "refused" (Twitch has no such channel, so it is not tried again).
 var status := "off"
 ## Makes the connection to Twitch, which has IrcPeer's methods; the tests swap in a fake that touches no network.
 var transport := func() -> Object: return IrcPeer.new()
@@ -28,10 +28,12 @@ var channel := ""
 
 var _peer: Object = null
 var _opened := false
+## Whether the channel has been joined since it was set, so a later join that goes unanswered is a dropped connection and not a wrong name.
+var _joined := false
 var _retry := 0.0
 var _waited := 0.0
-## Whether Twitch refused the channel, which is not retried since asking again gets the same answer.
-var _refused := false
+## Seconds since anything last arrived on the open connection.
+var _quiet := 0.0
 var _enlisted := {}
 
 ## The numbers of chat votes and !elite, from the chat block in balance.json.
@@ -67,6 +69,7 @@ static func available() -> bool:
 ## Joins `name`'s chat, leaving any other; an empty name only leaves.
 func connect_to(name: String) -> void:
 	stop()
+	_joined = false
 	channel = clean_channel(name)
 	if channel == "" or not available():
 		channel = ""
@@ -178,9 +181,9 @@ func elite_sent() -> void:
 func _open() -> void:
 	status = "connecting"
 	_opened = false
-	_refused = false
 	_retry = 0.0
 	_waited = 0.0
+	_quiet = 0.0
 	_peer = transport.call()
 	_peer.open(HOST, PORT)
 
@@ -191,7 +194,7 @@ func _process(dt: float) -> void:
 
 
 func _poll(dt: float) -> void:
-	if _peer == null or _refused:
+	if _peer == null or status == "refused":
 		return
 	_peer.poll()
 	match _peer.get_state():
@@ -199,10 +202,13 @@ func _poll(dt: float) -> void:
 			if not _opened:
 				_opened = true
 				_greet()
+			_quiet += dt
 			_read()
+			# Twitch pings about every five minutes, so a longer silence is a connection that died without closing.
+			if _quiet >= float(rules.silent_seconds):
+				_peer.close()
 		IrcPeer.STATE_CLOSED:
-			if status != "failed":
-				status = "connecting" if _opened else "failed"
+			status = "retrying"
 			# Twitch drops a quiet connection now and then, so it is made again after a pause.
 			_retry += dt
 			if _retry >= RECONNECT_SECONDS:
@@ -211,13 +217,12 @@ func _poll(dt: float) -> void:
 	if status == "connecting" and _peer.get_state() != IrcPeer.STATE_CLOSED:
 		_waited += dt
 		if _waited >= JOIN_SECONDS:
-			_give_up()
+			_give_up(false)
 
 
-## Fails the connection and closes it; a channel that never answered is not tried again, a handshake that hung is.
-func _give_up() -> void:
-	_refused = _opened
-	status = "failed"
+## Closes a join that failed; a NOTICE, or a channel that never answered since it was set, is refused for good, since asking again gets the same answer.
+func _give_up(notice: bool) -> void:
+	status = "refused" if notice or (_opened and not _joined) else "retrying"
 	_peer.close()
 
 
@@ -233,6 +238,7 @@ func _greet() -> void:
 func _read() -> void:
 	var lines := 0
 	while lines < MAX_LINES and _peer != null and _peer.get_available_line_count() > 0:
+		_quiet = 0.0
 		handle_line(_peer.get_line())
 		lines += 1
 
@@ -249,8 +255,9 @@ func handle_line(line: String) -> void:
 		if got.channel == "#" + channel and status == "connecting":
 			if got.command == "ROOMSTATE":
 				status = "connected"
+				_joined = true
 			else:
-				_give_up()
+				_give_up(true)
 		return
 	var login := str(got.user).to_lower()
 	if login in BOTS:

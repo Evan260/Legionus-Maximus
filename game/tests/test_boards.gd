@@ -129,6 +129,32 @@ func test_boards_name_refused_clears_it_and_a_new_name_posts_again(balance: Dict
 	b.free()
 
 
+func test_boards_name_page_says_a_refusal_once(balance: Dictionary) -> void:
+	var server := FakeServer.new()
+	server.reply = [400, {"error": "NAME_REFUSED"}]
+	var b := _boards(server)
+	var seen := {}
+	_with_settings("Rude_Name", true, func() -> void:
+		b.post(_sim(balance, {"endless": true}))
+		seen.first = b.take_refusal()
+		seen.again = b.take_refusal()
+		b.post(_sim(balance, {"endless": true}))
+		server.reply = [200, {"ok": true, "rank": 3, "of": 9, "best": 1}]
+		Profile.settings.board_name = "Kind_Name"
+		b.post(_sim(balance, {"endless": true}))
+		seen.after_good_post = b.take_refusal()
+		server.reply = [400, {"error": "NAME_REFUSED"}]
+		Profile.settings.board_name = "Rude_Name"
+		b.post(_sim(balance, {"endless": true}))
+		server.reply = [200, {"ok": true, "rank": 3, "of": 9, "best": 1}]
+		b.keep_name("Kind Name")
+		seen.after_new_name = b.take_refusal())
+	check(seen.first and not seen.again, "the name page opened after a refused post says so, and only once (%s)" % [seen])
+	check(not seen.after_good_post, "a later post that goes through leaves nothing to say")
+	check(not seen.after_new_name, "a new name clears it")
+	b.free()
+
+
 func test_boards_refused_steam_name_falls_back_to_the_typed_one(balance: Dictionary) -> void:
 	var server := FakeServer.new()
 	server.reply = [400, {"error": "NAME_REFUSED"}]
@@ -223,6 +249,33 @@ func test_boards_fetch_asks_for_the_board_and_reads_it(_balance: Dictionary) -> 
 	b.fetch("gaul:endless:hard")
 	check(heard[1] == ["gaul:endless:hard", {"error": "offline"}], "no answer is the leaderboard unavailable")
 	b.free()
+
+
+func test_board_screen_message_says_what_stands_in_for_the_rows(_balance: Dictionary) -> void:
+	check(BoardScreen.message({}) == "Loading…", "a board on its way is loading")
+	check(BoardScreen.message({"error": "offline"}) == "Leaderboard unavailable", "no answer is unavailable")
+	check(BoardScreen.message({"top": [], "you": null, "of": 0}) == "No scores yet", "an empty board says so")
+	check(BoardScreen.message({"top": [_row(1, "Ann", 900)], "you": null, "of": 1}) == "", "a board with rows shows them")
+
+
+func test_board_screen_marks_the_players_own_row_even_on_a_tie(_balance: Dictionary) -> void:
+	var tied := {"top": [_row(1, "Ann", 900), _row(2, "Bob", 500), _row(2, "Me_1", 500), _row(4, "Cat", 400)], "you": {"rank": 2, "score": 500}, "of": 4}
+	check(not BoardScreen.is_mine(tied.top[1], tied.you, "Me_1") and BoardScreen.is_mine(tied.top[2], tied.you, "Me_1"), "a tie inside the top 10 marks only the row with the player's name")
+	check(BoardScreen.own_row(tied, "Me_1").is_empty(), "and adds no row below")
+	var top: Array = []
+	for k in 9:
+		top.append(_row(k + 1, "P%d" % k, 1000 - k))
+	top.append(_row(10, "Edge", 500))
+	var cut := {"top": top, "you": {"rank": 10, "score": 500}, "of": 30}
+	check(not BoardScreen.is_mine(top[9], cut.you, "Me_1"), "a tie at 10th place does not mark the other player's row")
+	check(BoardScreen.own_row(cut, "Me_1") == cut.you, "and puts the player's own below the top 10")
+	var below := {"top": top, "you": {"rank": 25, "score": 120}, "of": 30}
+	check(BoardScreen.own_row(below, "Me_1") == below.you, "a player outside the top 10 is shown below it")
+	check(BoardScreen.own_row({"top": top, "you": null, "of": 30}, "Me_1").is_empty(), "a player not on the board gets no row")
+
+
+func _row(rank: int, name: String, score: int) -> Dictionary:
+	return {"rank": rank, "name": name, "score": score, "kills": score, "seconds": 600}
 
 
 func test_boards_summary_line_follows_the_post(_balance: Dictionary) -> void:
