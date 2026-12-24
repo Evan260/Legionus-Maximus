@@ -6260,6 +6260,36 @@
       "es": "Voto de Hierro",
       "it": "Voto di Ferro"
     },
+    "%s sworn: %s": {
+      "en": "%s sworn: %s",
+      "de": "%s geschworen: %s",
+      "es": "%s jurado: %s",
+      "it": "%s giurato: %s",
+      "pt_BR": "%s jurado: %s",
+      "pl": "%s złożona: %s",
+      "tr": "%s içildi: %s",
+      "ru": "%s принесена: %s",
+      "uk": "%s дана: %s",
+      "ja": "%sを立てた：%s",
+      "ko": "%s를 세웠습니다: %s",
+      "zh_CN": "已立下%s：%s",
+      "zh_TW": "已立下%s：%s"
+    },
+    "A harder battle, for a higher score and more denarii": {
+      "en": "A harder battle, for a higher score and more denarii",
+      "pl": "Trudniejsza walka o wyższy wynik i więcej denarów",
+      "tr": "Daha yüksek puan ve daha çok denarius için daha zorlu bir savaş",
+      "ru": "Битва тяжелее, зато счёт выше и денариев больше",
+      "uk": "Битва важча, зате рахунок вищий і денаріїв більше"
+    },
+    "Score %d": {
+      "en": "Score %d",
+      "es": "Puntos %d",
+      "pt_BR": "Pontuação %d",
+      "pl": "Wynik %d",
+      "ru": "Счёт %d",
+      "uk": "Рахунок %d"
+    },
     "Swear a vow": {
       "en": "Swear a vow",
       "it": "Giura un voto"

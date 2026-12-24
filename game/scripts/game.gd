@@ -103,7 +103,9 @@ static func run_cap(balance: Dictionary) -> float:
 
 ## Whether a confirm press counts. Space is also the testudo key, so a tap just as a choice or the summary opens must not take it.
 static func confirm_allowed(state: String, opened_at: float, now: float, balance: Dictionary) -> bool:
-	return not (choosing(state) or state == "over") or now - opened_at >= float(balance.confirm_delay)
+	# A vow lasts the whole run, so its choice waits longer than the others.
+	var delay := float(balance.vow_confirm_delay if state == "vow" else balance.confirm_delay)
+	return not (choosing(state) or state == "over") or now - opened_at >= delay
 
 
 ## Whether chat votes on the choice open in `state`: the gods' choice, and every fifth level-up, counted by the level the choice is for, so a cart's free level-up is not one.

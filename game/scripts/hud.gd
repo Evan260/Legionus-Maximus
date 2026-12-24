@@ -228,6 +228,8 @@ func _draw_cards() -> void:
 ## Where the cards that slide in at the top right start, below a phone's pause button.
 func _card_top() -> float:
 	var top := 44.0 if Ui.scale == 1 else 68.0
+	if main.sim != null:
+		top += score_room(main.sim)
 	var pause: Dictionary = touch_layout().get("pause", {})
 	if not pause.is_empty():
 		top = maxf(top, pause.centre.y + pause.radius + 6.0)
@@ -448,6 +450,8 @@ func _top_bar_in(sim: Sim, W: float, H: float) -> void:
 	plated_text((tr("Legion %d") % (sim.soldiers.size() + 1)).to_upper(), Vector2(0, y1), CREAM, HORIZONTAL_ALIGNMENT_RIGHT, right)
 	if not choosing:
 		plated_text((tr("Kills %d") % sim.kills).to_upper(), Vector2(0, y2), CREAM, HORIZONTAL_ALIGNMENT_RIGHT, right)
+		if not sim.vows.is_empty():
+			plated_text((tr("Score %d") % sim.score()).to_upper(), Vector2(0, y2 + y2 - y1), CREAM, HORIZONTAL_ALIGNMENT_RIGHT, right)
 		if not main.screens.has(main.state):
 			var line := run_line(sim)
 			var size := Ui.fit_size(line, RUN_LINE_ROOM)
@@ -532,8 +536,16 @@ static func chieftain_line_shown(sim: Sim) -> bool:
 static func badges_top(sim: Sim) -> float:
 	var y1 := 16.0 + 8.0 * Ui.scale
 	if chieftain_line_shown(sim):
-		return chieftain_y(y1, Ui.scale > 1) + 12.0 + Touch.inset_tl.y
-	return y1 + (22.0 if Ui.scale > 1 else 11.0) + Touch.inset_tl.y
+		var below := chieftain_y(y1, Ui.scale > 1) + 12.0
+		return maxf(below, y1 + score_room(sim)) + Touch.inset_tl.y
+	return y1 + (22.0 if Ui.scale > 1 else 11.0) + score_room(sim) + Touch.inset_tl.y
+
+
+## The height the score's line adds under the kills once a vow is sworn.
+static func score_room(sim: Sim) -> float:
+	if sim.vows.is_empty():
+		return 0.0
+	return 20.0 if Ui.scale > 1 else 11.0
 
 
 ## The chieftain's health under the clock, the time won in endless mode, or the warning that he is coming.
@@ -1051,6 +1063,9 @@ static func notice_line(kind: String, sim: Sim) -> String:
 			return TranslationServer.translate("The %s roars in fury") % chief_name(sim)
 		"testudo":
 			return TranslationServer.translate("Raise the testudo!")
+		"vow_sworn":
+			var id: String = sim.vows.back()
+			return TranslationServer.translate("%s sworn: %s") % [sim.content.vows[id].name, vow_hardship(sim, id)]
 		"chat_elite":
 			return TranslationServer.translate("Chat sent an elite!")
 		"ambush":
@@ -1306,10 +1321,12 @@ static func top_bar_rects(sim: Sim, view: Vector2, buttons: Dictionary) -> Array
 	if buttons.has("pause"):
 		right = minf(right, buttons.pause.centre.x - buttons.pause.radius - 6.0 - Touch.inset_tl.x)
 	var legion := maxf(Ui.width_at((TranslationServer.translate("Legion %d") % (sim.soldiers.size() + 1)).to_upper(), Ui.px), Ui.width_at((TranslationServer.translate("Kills %d") % sim.kills).to_upper(), Ui.px))
+	if not sim.vows.is_empty():
+		legion = maxf(legion, Ui.width_at((TranslationServer.translate("Score %d") % sim.score()).to_upper(), Ui.px))
 	var clock := Ui.width_at("88:88", Ui.px)
 	var out: Array = [
 		Rect2(6.0, 14.0, maxf(level, run) + 8.0, y2 - 10.0),
-		Rect2(right - legion - 4.0, 14.0, legion + 8.0, y2 - 10.0),
+		Rect2(right - legion - 4.0, 14.0, legion + 8.0, y2 - 10.0 + score_room(sim)),
 		Rect2(W / 2.0 - clock / 2.0 - 4.0, 14.0, clock + 8.0, y1 - 10.0),
 	]
 	var line := chieftain_line_text(sim)
@@ -1557,9 +1574,12 @@ static func choice_rows(n: int, big: bool) -> Array:
 
 
 ## Large text on a screen of `view` with insets `tl` and `br`, in the centred box's coordinates: the rows, their icon side and lines of description, the testudo's and favour's corners they keep clear of, and a phone's buttons (one of three, centred, as `buttons`) or a computer's key hint line (`hint_y`). A phone's buttons sit between the corners when three fit there, and above them otherwise.
-static func big_layout(n: int, view: Vector2, tl: Vector2, br: Vector2, phone: bool, tip: float) -> Dictionary:
+static func big_layout(n: int, view: Vector2, tl: Vector2, br: Vector2, phone: bool, tip: float, vowing := false) -> Dictionary:
 	var safe := Rect2(tl - ((view - Vector2(W, H)) / 2.0).floor(), view - tl - br)
 	var top := safe.position.y + 16.0 + 8.0 * Ui.scale - Ui.px + Ui.leading() + 4.0
+	# The altar's choice has a subtitle under its heading, and no buttons under its rows.
+	if vowing:
+		top += Ui.leading()
 	var left := Rect2(safe.position.x + 8.0, safe.end.y - 42.0, 34.0, 42.0)
 	var right := Rect2(safe.end.x - 42.0, safe.end.y - 42.0, 34.0, 42.0)
 	var corner_top := left.position.y
@@ -1575,9 +1595,9 @@ static func big_layout(n: int, view: Vector2, tl: Vector2, br: Vector2, phone: b
 			w = minf(BIG_BUTTON_W, floorf((safe.size.x - 32.0) / 3.0))
 			y = corner_top - 4.0 - h
 		out.buttons = Rect2(cx - w / 2.0, y, w, h)
-		foot = minf(corner_top, y) - 4.0
+		foot = corner_top - 4.0 if vowing else minf(corner_top, y) - 4.0
 	else:
-		out.hint_y = corner_top - 6.0
+		out.hint_y = safe.end.y - 10.0 if vowing else corner_top - 6.0
 		foot = out.hint_y - Ui.px - 6.0
 		# The mouse's reroll and banish buttons sit low between the corners, under the key hint.
 		var bh := 24.0
@@ -1757,7 +1777,7 @@ func _choices(sim: Sim) -> void:
 	var supply: bool = main.state == "supply"
 	var vowing: bool = main.state == "vow"
 	var n: int = main.choices.size()
-	var lay := big_layout(n, Ui.view, Touch.inset_tl, Touch.inset_br, Touch.phone, Touch.fingertip) if big else {}
+	var lay := big_layout(n, Ui.view, Touch.inset_tl, Touch.inset_br, Touch.phone, Touch.fingertip, vowing) if big else {}
 	var rows: Array = lay.rows if big else choice_rows(n, false)
 	if shows_build(praying or supply or vowing, big):
 		draw_build(sim, build_rect())
@@ -1771,13 +1791,15 @@ func _choices(sim: Sim) -> void:
 		ui.fit_text(self, tr("The gods hear you").to_upper(), 300.0 if big else W - 16.0, Vector2(0, head_y), GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, W, true)
 	elif vowing:
 		ui.fit_text(self, tr("Swear a vow").to_upper(), 300.0 if big else W - 16.0, Vector2(0, head_y), GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, W, true)
+		var sub_y := head_y + Ui.leading() if big else ROW_TOP - 10.0
+		ui.fit_text(self, tr("A harder battle, for a higher score and more denarii").to_upper(), W - 16.0, Vector2(0, sub_y), CREAM, HORIZONTAL_ALIGNMENT_CENTER, W, true)
 	elif supply or not big or sim.pending_levels == 0:
 		var heading := tr("Level %d") % sim.level if sim.pending_levels > 0 and not supply else tr("Supplies")
 		# Large text has no room for the hint line, so a cart with two picks says so in its heading.
 		if big and supply and picks >= 2:
 			heading = choose_hint(false, picks)
 		ui.fit_text(self, heading.to_upper(), 300.0 if big else W - 16.0, Vector2(0, head_y), GOLD_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, W, true)
-	if not big:
+	if not (big or vowing):
 		text(choose_hint(praying, picks), Vector2(0, ROW_TOP - 10.0), CREAM, HORIZONTAL_ALIGNMENT_CENTER, W)
 	choice_rects.clear()
 	var tally := Chat.votes()
@@ -2052,12 +2074,18 @@ static func vow_row(sim: Sim, id: String) -> Dictionary:
 		return {"name": TranslationServer.translate("Walk away"), "line": TranslationServer.translate("Leave the altar and swear nothing. It will not come back."), "score": ""}
 	var info: Dictionary = sim.content.vows[id]
 	var cfg: Dictionary = sim.b.vows.list[id]
-	var figures: Array = []
-	for fig in info.get("figures", []):
-		figures.append(roundi(float(cfg.get(fig[0], 0.0)) * float(fig[1])))
-	var harder := str(info.text) % figures if not figures.is_empty() else str(info.text)
+	var harder := vow_hardship(sim, id)
 	var pays := TranslationServer.translate("Denarii +%d%%, rare choices +%d%%.") % [roundi(float(cfg.get("denarii", 0.0)) * 100.0), roundi(float(cfg.get("luck", 0.0)) * 100.0)]
 	return {"name": str(info.name), "line": "%s %s" % [harder, pays], "score": TranslationServer.translate("Score +%d%%") % roundi(float(cfg.get("score", 0.0)) * 100.0)}
+
+
+## How the vow `id` makes the battle harder, with its numbers from balance.json.
+static func vow_hardship(sim: Sim, id: String) -> String:
+	var info: Dictionary = sim.content.vows[id]
+	var figures: Array = []
+	for fig in info.get("figures", []):
+		figures.append(roundi(float(sim.b.vows.list[id].get(fig[0], 0.0)) * float(fig[1])))
+	return str(info.text) % figures if not figures.is_empty() else str(info.text)
 
 
 func _description(sim: Sim, id: String, praying: bool) -> String:

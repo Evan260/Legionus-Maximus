@@ -47,6 +47,7 @@
   "enemy_speed_mult": 0.9,
   "crowd": {"easy": 70, "medium": 100, "hard": 200, "margin": 160, "ease_from": 0.5},
   "confirm_delay": 0.3,
+  "vow_confirm_delay": 1.0,
   "bite_every": 0.8,
   "hurt_every": 0.4,
   "max_coins": 300,

@@ -1076,13 +1076,15 @@ func _process(dt: float) -> void:
 			# The bots and an autoplay walk away from every altar, so a look or a balance run plays the battle as tuned.
 			if args.has("autoplay") and clock - opened_at > 0.5 and not args.has("altar"):
 				_take_vow(choices.find("refuse"))
+			# A held testudo or direction key must neither swear nor move the pick as the choice opens.
+			elif not Game.confirm_allowed(state, opened_at, clock, balance):
+				pass
 			elif Input.is_action_just_pressed("up") or Input.is_action_just_pressed("left"):
 				selected = posmod(selected - 1, choices.size())
 			elif Input.is_action_just_pressed("down") or Input.is_action_just_pressed("right"):
 				selected = posmod(selected + 1, choices.size())
 			elif Input.is_action_just_pressed("confirm"):
-				if Game.confirm_allowed(state, opened_at, clock, balance):
-					_take_vow(selected)
+				_take_vow(selected)
 
 
 ## Holds an endless run's crowd where it is once the real frame time stays slow, so a phone keeps its frame rate. Looks, tests and headless runs have no meaningful frame time and never hold it.
@@ -1468,6 +1470,7 @@ func _take_vow(i: int) -> void:
 		sim.refuse_vow()
 	else:
 		sim.swear(choices[i])
+		sim.objectives.notice = {"kind": "vow_sworn", "at": sim.time}
 		Audio.play("drum")
 	state = "play"
 	# The confirm key is also the testudo key, so the press that swore the vow must not raise the shields.
