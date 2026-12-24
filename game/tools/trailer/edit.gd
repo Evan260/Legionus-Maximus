@@ -165,6 +165,29 @@ const FREE_WEEKEND := [
 	{"end": "endcard", "from": 1.0, "beats": 14, "stack_y": 290.0, "caption": "FREE TO KEEP\nTHIS CHRISTMAS\nWEEKEND",
 		"sub": "DEC 25 TO 27"},
 ]
+## The barbarian's view: the legion marches at a still camera with its shields up under one caption, growing until its
+## shield wall fills the width, then cuts straight back to its start with no end card. Its beat is stretched to 0.6
+## seconds, so its 16 beats are the 9.6 seconds it takes to come on, from when the camera stops following it.
+const POV := [
+	{"shot": "pov", "from": 0.7, "beats": 16, "caption": "POV: YOU'RE A\nBARBARIAN AND YOU\nSEE THESE COMING", "tag": "LEGIONUS MAXIMUS"},
+]
+## The stop test on Hard: the question lands word by word over the charge, then ten and fifty legionaries are overrun and
+## a hundred hold, each test shorter than the last. A test fails on the frame its last legionary falls, which is 20.533
+## seconds into the ten's recording and 56.867 into the fifty's; the hundred kill the thousandth barbarian at 54.8.
+const STOP := [
+	{"shot": "hstop_10", "from": 0.8, "beats": 8, "caption": "HOW MANY\nLEGIONARIES DOES\nIT TAKE TO STOP\n1,000 BARBARIANS?", "words": 0.18},
+	{"shot": "hstop_10", "follows": true, "beats": 9, "label": "TEST 1", "caption": "10 LEGIONARIES", "counter": "{kills} KILLED"},
+	{"shot": "hstop_10", "from": 17.05, "beats": 6, "label": "TEST 1", "caption": "{men} LEFT", "counter": "{kills} KILLED"},
+	{"shot": "hstop_10", "follows": true, "beats": 3, "banner": "FAIL", "sound": ["slam_1", -2.0], "counter": "{kills@20.533} KILLED"},
+	{"shot": "hstop_50", "from": 1.0, "beats": 6, "label": "TEST 2", "caption": "50 LEGIONARIES", "counter": "{kills} KILLED"},
+	{"shot": "hstop_50", "from": 53.96, "beats": 5, "label": "TEST 2", "caption": "{men} LEFT", "counter": "{kills} KILLED"},
+	{"shot": "hstop_50", "follows": true, "beats": 3, "banner": "FAIL", "sound": ["slam_1", -2.0], "counter": "{kills@56.867} KILLED"},
+	{"shot": "hstop_100", "from": 1.0, "beats": 4, "label": "TEST 3", "caption": "100 LEGIONARIES", "counter": "{kills} KILLED"},
+	{"shot": "hstop_100", "from": 51.9, "beats": 5, "label": "TEST 3", "caption": "{men} LEFT", "counter": "{kills} KILLED"},
+	{"shot": "hstop_100", "follows": true, "beats": 4, "banner": "WIN", "win": true, "counter": "{kills@54.8} KILLED"},
+	{"shot": "hstop_100", "follows": true, "beats": 5, "caption": "COULD YOU DO IT\nWITH FEWER?"},
+	{"end": "endcard", "from": 1.0, "beats": 4},
+]
 ## Each cut's edit, the music's stretches and the sounds laid over it, the end card's line and whether the badges show;
 ## the shorts' badges are drawn when make_trailer.py passes --badges.
 ## The App Store listing's preview: the Google Play video inside Apple's half minute, every shot a beat or two shorter
@@ -206,6 +229,10 @@ const CUTS := {
 		"line": "slowsundaygames.com", "badges": false, "tall": true},
 	"free_weekend": {"edit": FREE_WEEKEND, "music": [[0, 0], [11, 279], [29, 475]], "stings": [[11, "boom_1", -3.0], [29, "horn_1", -5.0]],
 		"line": "slowsundaygames.com", "badges": false, "tall": true},
+	"pov": {"edit": POV, "music": [[0, 279]], "stings": [], "line": "slowsundaygames.com", "badges": false, "tall": true,
+		"white": true, "beat": 0.6, "loop": true},
+	"stop": {"edit": STOP, "music": [[0, 0], [45, 275], [49, 279], [58, 475]], "stings": [[49, "boom_1", -3.0], [58, "horn_1", -5.0]],
+		"line": "slowsundaygames.com", "badges": false, "tall": true, "white": true, "scroll_at": 0.3},
 }
 ## The shorts' frame and layout, in the game pixels of their 360 by 640 view: the top of the text, below the bar a phone's
 ## video app lays over a video, the gap between its lines, and the end card's logo, scroll and store badges.
@@ -222,6 +249,14 @@ const TALL_LOGO_Y := 100.0
 const TALL_SCROLL_Y := 215.0
 const TALL_BADGE_Y := 900.0
 const TALL_BADGE_HEIGHT := 110.0
+## A banner such as FAIL or WIN slams down over the middle of the tall frame: its size, where its middle sits in game
+## pixels, its colours, and how long it takes to land.
+const BANNER_SIZE := 64
+const BANNER_Y := 330.0
+const BANNER_RED := Color(0.93, 0.2, 0.15)
+const BANNER_LAND := 0.12
+## A caption read out word by word shows each new word this much larger as it lands.
+const WORD_POP := 1.2
 
 var _shots_dir := ""
 var _cut: Dictionary = CUTS["trailer"]
@@ -248,6 +283,7 @@ var _line: Label
 var _badges: Array[TextureRect] = []
 var _sub: Label
 var _counter: Label
+var _tag: Label
 var _choices: Array[Label] = []
 ## Each shot's stats.jsonl, a dictionary per recorded frame, read once.
 var _stats := {}
@@ -260,6 +296,11 @@ var _current := -1
 ## The music piece just left, faded out over a few frames so the jump never clicks.
 var _leaving: AudioStreamPlayer
 var _leaving_frames := 0
+## The cut's own beat and first beat, which a loop sets to fit its frames, and how fast the music plays to keep to it.
+var _beat := BEAT
+var _first_beat := FIRST_BEAT
+var _rate := 1.0
+var _banner: Label
 
 
 func _ready() -> void:
@@ -278,6 +319,10 @@ func _ready() -> void:
 			_cut = CUTS[arg.trim_prefix("--cut=")]
 	_edit = _cut["edit"]
 	_tall = _cut.get("tall", false)
+	if _cut.has("beat"):
+		_beat = float(_cut["beat"])
+		_first_beat = 0.0
+		_rate = BEAT / _beat
 	_size = TALL if _tall else SIZE
 	_badges_on = _cut["badges"] or "--badges" in OS.get_cmdline_user_args()
 	var beats := 0.0
@@ -292,6 +337,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		p.stream = load(MUSIC)
 		p.volume_db = MUSIC_DB
+		p.pitch_scale = _rate
 		add_child(p)
 		_music.append(p)
 	_sound = AudioStreamPlayer.new()
@@ -303,8 +349,8 @@ func _ready() -> void:
 
 
 ## The frame a beat of the trailer falls on; the first cut is the very first frame, before the music's first beat.
-static func _beat_frame(beat: float) -> int:
-	return 0 if beat <= 0.0 else int(round((FIRST_BEAT + beat * BEAT) * FPS))
+func _beat_frame(beat: float) -> int:
+	return 0 if beat <= 0.0 else int(round((_first_beat + beat * _beat) * FPS))
 
 
 ## A picture kept beside the scripts that make it, outside the game's own files.
@@ -378,13 +424,16 @@ func _build() -> void:
 	_overlay.add_child(_band)
 	# The text is the game's own pixel font in whole multiples of its size, so it stays as crisp as the game.
 	_label = _text(LABEL_SIZE, CREAM, 4)
-	_caption = _text(CAPTION_SIZE, GOLD, 6)
+	_caption = _text(CAPTION_SIZE, Color.WHITE if _cut.get("white", false) else GOLD, 6)
 	_sub = _text(SUB_SIZE, CREAM, 6)
 	if _tall:
 		_label.add_theme_constant_override("outline_size", 6)
 	_counter = _text(CAPTION_SIZE, CREAM, 6)
 	for k in 3:
 		_choices.append(_text(CAPTION_SIZE, CREAM, 6))
+	_tag = _text(LABEL_SIZE, CREAM, 4)
+	_banner = _text(BANNER_SIZE, BANNER_RED, 10)
+	_banner.add_theme_constant_override("shadow_offset_y", 4)
 	_logo = TextureRect.new()
 	_logo.texture = load("res://assets/logo.png")
 	_logo.pivot_offset = _logo.texture.get_size() / 2.0
@@ -472,8 +521,8 @@ func _process(_delta: float) -> void:
 	_play_music(now)
 	_play_stings()
 	_draw_segment(k, seg, now, local, length)
-	# The music rings out over the end card's last second and a half.
-	var fade := linear_to_db(clampf(float(_total_frames - _frame) / FPS / 1.5, 0.0001, 1.0))
+	# The music rings out over the end card's last second and a half, but runs on to the last frame of a loop.
+	var fade := 0.0 if _cut.get("loop", false) else linear_to_db(clampf(float(_total_frames - _frame) / FPS / 1.5, 0.0001, 1.0))
 	_music[_piece % 2].volume_db = MUSIC_DB + fade
 	if _leaving != null:
 		_leaving_frames -= 1
@@ -498,7 +547,7 @@ func _play_music(now: float) -> void:
 	_piece = k
 	var track_beat := int(cuts[k][1])
 	var track_from := 0.0 if track_beat == 0 else FIRST_BEAT + track_beat * BEAT
-	_music[k % 2].play(track_from + now - float(_beat_frame(cuts[k][0])) / FPS)
+	_music[k % 2].play(track_from + (now - float(_beat_frame(cuts[k][0])) / FPS) * _rate)
 
 
 func _play_stings() -> void:
@@ -515,6 +564,13 @@ func _play_stings() -> void:
 ## Plays the shot's own sound from the point of the recording the segment opens on, unless the segment carries on the one before.
 func _start_segment(k: int, local: float, resumed: bool) -> void:
 	var seg: Dictionary = _edit[k]
+	if seg.has("sound") and not resumed:
+		var s := AudioStreamPlayer.new()
+		s.stream = load("res://assets/audio/sfx/%s.ogg" % seg["sound"][0])
+		s.volume_db = float(seg["sound"][1])
+		add_child(s)
+		s.play()
+		s.finished.connect(s.queue_free)
 	if seg.get("follows", false) and not resumed:
 		return
 	_sound.stop()
@@ -533,7 +589,11 @@ func _draw_segment(k: int, seg: Dictionary, now: float, local: float, length: fl
 	if FileAccess.file_exists(path):
 		var img := Image.load_from_file(path)
 		img.convert(Image.FORMAT_RGB8)
-		_texture.update(img)
+		# A shot recorded at the short's full size, rather than its game view, replaces the picture's image at that size.
+		if Vector2(img.get_size()) == _texture.get_size():
+			_texture.update(img)
+		else:
+			_texture.set_image(img)
 	var logo := bool(seg.get("logo", false)) or is_end
 	var since := local
 	# The logo lands with a flash and a jolt of the picture.
@@ -562,7 +622,7 @@ func _draw_segment(k: int, seg: Dictionary, now: float, local: float, length: fl
 	for b in _badges:
 		b.visible = is_end and _badges_on
 	if is_end:
-		var scroll := clampf((local - 1.2) / 0.4, 0.0, 1.0)
+		var scroll := clampf((local - float(_cut.get("scroll_at", 1.2))) / 0.4, 0.0, 1.0)
 		_scroll.modulate.a = scroll
 		_line.modulate.a = scroll
 		for b in _badges:
@@ -621,7 +681,17 @@ func _draw_stack(k: int, seg: Dictionary, now: float, local: float) -> void:
 		var age := _age(k, "caption", now)
 		var grow := clampf(age / COUNT_TIME, 0.0, 1.0) if seg.get("count", false) else 1.0
 		_caption.text = _fill(String(seg["caption"]), shot, index, first, grow)
-		y = _stack(_caption, int(seg.get("size", CAPTION_SIZE)), age, y)
+		if seg.has("words"):
+			# One more word lands every `words` seconds, each a little larger as it comes, like the question it copies.
+			var every := float(seg["words"])
+			var shown := 1 + int(age / every)
+			_caption.text = _first_words(_caption.text, shown)
+			y = _stack(_caption, int(seg.get("size", CAPTION_SIZE)), age, y)
+			var landed := age - (shown - 1) * every
+			if shown > 1 and landed < POP:
+				_caption.scale = Vector2.ONE * lerpf(WORD_POP, 1.0, _ease(landed / POP))
+		else:
+			y = _stack(_caption, int(seg.get("size", CAPTION_SIZE)), age, y)
 	_sub.visible = seg.has("sub")
 	if _sub.visible:
 		_sub.text = _fill(String(seg["sub"]), shot, index, first, 1.0)
@@ -647,14 +717,62 @@ func _draw_stack(k: int, seg: Dictionary, now: float, local: float) -> void:
 	if _counter.visible:
 		_counter.text = _fill(String(seg["counter"]), shot, index, first, 1.0)
 		y = _stack(_counter, CAPTION_SIZE, _age(k, "counter", now), y)
+	_tag.visible = seg.has("tag")
+	if _tag.visible:
+		_tag.text = String(seg["tag"])
+		y = _stack(_tag, LABEL_SIZE, _age(k, "tag", now), y)
+	_draw_banner(k, seg, now)
 	_band.visible = y > top
 	_band.position = Vector2(0, top - 24.0)
 	_band.size = Vector2(_overlay.size.x, y - top + 48.0)
 	_band.modulate.a = clampf(_age(k, "caption", now) / 0.1, 0.0, 1.0) if seg.has("caption") else 1.0
 
 
+## The banner slams down from over twice its size with a jolt of the picture, in red, or gold for a win.
+func _draw_banner(k: int, seg: Dictionary, now: float) -> void:
+	_banner.visible = seg.has("banner")
+	_picture.modulate = Color.WHITE
+	if not _banner.visible:
+		return
+	var age := _age(k, "banner", now)
+	# A failed round's field dims under its banner, so the word reads and the round feels over.
+	if not seg.get("win", false):
+		_picture.modulate = Color.WHITE.lerp(Color(0.55, 0.45, 0.42), clampf(age / 0.2, 0.0, 1.0))
+	_banner.text = String(seg["banner"])
+	_banner.add_theme_color_override("font_color", GOLD if seg.get("win", false) else BANNER_RED)
+	_banner.size = Vector2(_overlay.size.x, 0.0)
+	_banner.size = Vector2(_overlay.size.x, _banner.get_minimum_size().y)
+	_banner.pivot_offset = _banner.size / 2.0
+	_banner.position = Vector2(0, BANNER_Y - _banner.size.y / 2.0)
+	var land := clampf(age / BANNER_LAND, 0.0, 1.0)
+	_banner.scale = Vector2.ONE * lerpf(2.4, 1.0, land)
+	_banner.modulate = Color(1.4, 1.4, 1.4, land) if age < BANNER_LAND + 0.05 else Color.WHITE
+	if age < SHAKE_TIME:
+		var shake := SHAKE * (1.0 - age / SHAKE_TIME)
+		_picture.position = Vector2(roundf(sin(age * 61.0) * shake), roundf(cos(age * 47.0) * shake))
+
+
+## The text up to its nth word, keeping its line breaks.
+static func _first_words(text: String, n: int) -> String:
+	var out := ""
+	var count := 0
+	var in_word := false
+	for c in text:
+		var gap := c == " " or c == "\n"
+		if not gap and not in_word:
+			count += 1
+			if count > n:
+				break
+		in_word = not gap
+		out += c
+	return out.strip_edges(false, true)
+
+
 ## Lays a line of the stack at the height `y`, landing larger and brighter as it appears; returns the height below it.
 func _stack(l: Label, size: int, age: float, y: float, alpha := 1.0) -> float:
+	# A loop's text is already up when it starts again, so it never lands.
+	if _cut.get("loop", false):
+		age = 1.0
 	l.add_theme_font_size_override("font_size", size)
 	l.size = Vector2(_overlay.size.x, 0.0)
 	var h := l.get_minimum_size().y
@@ -691,8 +809,18 @@ func _fill(text: String, shot: String, index: int, first: int, grow: float) -> S
 		elif when != "":
 			at = int(round(float(when.substr(1)) * FPS))
 		var v := _stat(shot, at, m.get_string(1)) + float(m.get_string(3).to_int())
-		out = out.replace(m.get_string(0), str(int(round(v * grow))))
+		out = out.replace(m.get_string(0), _grouped(int(round(v * grow))))
 	return out
+
+
+## A number with a comma between each group of three digits, as 1,000.
+static func _grouped(n: int) -> String:
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return ("-" if n < 0 else "") + digits + out
 
 
 ## A number from the stats a shot's recording wrote beside its frames, one line per frame.

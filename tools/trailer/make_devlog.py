@@ -31,6 +31,8 @@ VOICE_ID = "iP95p4xoKVk53GoZ742B"
 MODEL = "eleven_v4"
 VOICE_LUFS = -22.0
 DEV_LOGS = trailer.VIDEOS / "dev_logs"
+# An episode marked "ad" is an advert rather than a dev log: it goes with the other ads, at the shorts' loudness.
+ADS = trailer.VIDEOS / "ads"
 LINK = "https://slowsundaygames.com/legionus-maximus/"
 LOOK = ["--autoplay", "--no-save", "--seed=7", "--livery=0,0"]
 # Each shot is staged on the narrator's words, so it is recorded again whenever the narration is.
@@ -46,6 +48,11 @@ SHOTS = {
     "dev_aaa_ridge": (11, [*LOOK, "--trailer-shot=dev_aaa_ridge", "--province=germania"]),
     "dev_aaa_legion": (7, [*LOOK[:3], "--livery=2,2", "--trailer-shot=dev_aaa_legion", "--province=germania", "--men=86",
                            f"--give={trailer.LARGE}"]),
+    # The pilum fact's shots: legionaries throwing hooked pila, the most a run can give, at a band charging from the top.
+    "fact_close": (25, [*LOOK[:3], "--livery=1,1", "--trailer-shot=pila", "--province=germania", "--men=12:legionary",
+                        "--give=pilum:5,hooked_pila:1", "--zoom=2", "--aim=0,-90", "--fixed"]),
+    "fact_wide": (25, [*LOOK[:3], "--livery=1,1", "--trailer-shot=pila", "--province=germania", "--men=30:legionary",
+                       "--give=pilum:5,hooked_pila:1", "--horde=60", "--aim=0,-150", "--fixed"]),
 }
 EPISODES = {
     "day_1": {
@@ -156,6 +163,30 @@ EPISODES = {
                        "Legionus Maximus is out now and free to try at slowsundaygames.com.\n\n"
                        "#gamedev #solodev #godot #indiegame #pixelart",
     },
+    "pilum": {
+        "folder": "short_roman_fact",
+        "ad": True,
+        "takes": [
+            "This is a Roman pilum. It looks like an ordinary spear, but it does something genius you won't expect.",
+            "The neck is long, thin iron. When it hits a shield, it punches straight through, and the iron bends.",
+            "Now he can't pull it out. And he can't fight with a spear hanging off his shield. So he drops the shield, "
+            "and fights with no cover at all.",
+            "Julius Caesar, the Roman general, wrote that one throw could pin several shields together.",
+            "So in my game, every throw goes through the front rank, and pins them where they stand.",
+        ],
+        "shots": ["fact_close", "fact_wide"],
+        "cover_at": 1.6,
+        "title": "This Roman Spear Does Something Genius",
+        "description": "Free to try at slowsundaygames.com (link in bio)\n\n"
+                       "Julius Caesar wrote that when the Roman pila struck the enemy's shields, one throw could pierce "
+                       "several and pin them together, and because the iron bent, the warriors could not pull them out. "
+                       "Many threw their shields down and fought unprotected (The Gallic War, book 1, chapter 25).\n\n"
+                       "Legionus Maximus is a survivors-style action game in pixel art. You only march: every legionary "
+                       "stabs, every archer shoots and every weapon fires on its own while the barbarian hordes pour in "
+                       "from every side.\n\n"
+                       "Music: \"Laments of the War\" by Cethiel (OpenGameArt, CC0)\n\n"
+                       "#indiegame #pixelart #ancientrome #romanempire #shorts",
+    },
 }
 
 
@@ -233,7 +264,7 @@ def record(name, episode, voice_dir):
 
 
 def render(name, episode, voice_dir, music):
-    folder = DEV_LOGS / episode["folder"]
+    folder = (ADS if episode.get("ad") else DEV_LOGS) / episode["folder"]
     folder.mkdir(parents=True, exist_ok=True)
     stem = episode["folder"] + ("" if music else "_no_music")
     avi = trailer.WORK / f"{stem}.avi"
@@ -241,18 +272,18 @@ def render(name, episode, voice_dir, music):
                    "res://tools/trailer/devlog.tscn", "--", "--no-save", f"--shots={trailer.SHORT_DIR}",
                    f"--voice={voice_dir}", f"--episode={name}", *([] if music else ["--no-music"])], trailer.TALL, full=True)
     mp4 = folder / f"{stem}.mp4"
-    encode(avi, mp4)
+    encode(avi, mp4, "I=-16:TP=-1.5:LRA=11" if episode.get("ad") else "I=-14:TP=-1.5:LRA=11")
     avi.unlink()
     if music:
         subprocess.run([str(trailer.FFMPEG), "-y", "-loglevel", "error", "-ss", str(episode["cover_at"]), "-i", str(mp4),
-                        "-frames:v", "1", str(folder / "cover.png")], check=True)
+                        "-frames:v", "1", str(folder / ("thumbnail.png" if episode.get("ad") else "cover.png"))], check=True)
     print(f"ready: {mp4}")
 
 
-def encode(avi, mp4):
-    """H.264 in the standard HD colours for the phone apps, the sound brought to -14 LUFS, where Shorts, Reels and TikTok
-    play it, in two passes so the level is set once for the whole video rather than pumped from moment to moment."""
-    target = "I=-14:TP=-1.5:LRA=11"
+def encode(avi, mp4, target):
+    """H.264 in the standard HD colours for the phone apps, the sound brought to the `target` loudness, -14 LUFS where
+    Shorts, Reels and TikTok play it, in two passes so the level is set once for the whole video rather than pumped from
+    moment to moment."""
     # The first frame goes, picture and sound together, since the captions' layer is only drawn from the second.
     source = ["-ss", f"{1 / trailer.FPS:.6f}", "-i", str(avi)]
     probe = subprocess.run([str(trailer.FFMPEG), "-hide_banner", *source, "-af", f"loudnorm={target}:print_format=json",
@@ -305,10 +336,11 @@ def main():
             episode["cards"](voice_dir / "cards")
         if episode.get("editor") and not (voice_dir / "editor.png").exists():
             editor_still(voice_dir / "editor.png")
-        folder = DEV_LOGS / episode["folder"]
+        folder = (ADS if episode.get("ad") else DEV_LOGS) / episode["folder"]
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "title.txt").write_text(episode["title"] + "\n", encoding="utf-8")
-        (folder / "description.txt").write_text(episode["description"] + "\n\n" + LINK + "\n", encoding="utf-8")
+        link = "" if episode.get("ad") else "\n\n" + LINK
+        (folder / "description.txt").write_text(episode["description"] + link + "\n", encoding="utf-8")
         render(name, episode, voice_dir, True)
 
 

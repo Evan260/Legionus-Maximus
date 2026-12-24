@@ -10,6 +10,8 @@ const GAP_TAIL := 0.15
 const END_HOLD := 1.9
 ## Seconds a shot is recorded before the part the edit uses, so the field has settled.
 const FROM := 1.0
+## Seconds after the last word that the cue "done" falls, where an episode with no closing line opens its end card.
+const DONE_GAP := 0.3
 
 ## One episode's edit. Times are given as cues: "start", "gap:0" for the pause after the first take, or a take and a
 ## word, such as "0:Roman#2" for the second "Roman" in the first take. `gaps` are the pauses after each take but the
@@ -152,7 +154,44 @@ const AAA := {
 	"sounds": [{"at": "2:potato", "name": "thunder_1", "db": 0.0}, {"at": "2:potato", "name": "slam_1", "db": -3.0}],
 	"flash": "2:potato",
 }
-const EPISODES := {"day_1": DAY_1, "testudo": TESTUDO, "socks": SOCKS, "pig": PIG, "seashells": SEASHELLS, "aaa": AAA}
+## An ad told as a fact about the pilum, cut between a close and a wide shot of hooked pila thrown at a charging band;
+## it has no day and no web plate, its captions are larger, and its end card opens just after the last word.
+const PILUM := {
+	"follow": "slowsundaygames.com",
+	"plate": false,
+	"caption_size": 32,
+	"lead_in": 0.1,
+	"end_hold": 2.4,
+	"sound_db": -9.0,
+	"gaps": [-0.15, -0.15, 0.0, -0.05],
+	# Each scene opens just before a volley; the legion raises its testudo from 5 to 9.5 seconds into both recordings.
+	"scenes": [
+		{"at": "start", "shot": "fact_close", "from": 0.4},
+		{"at": "0:It", "shot": "fact_wide", "from": 1.0},
+		{"at": "0:but", "shot": "fact_close", "from": 2.3},
+		{"at": "1:The", "shot": "fact_wide", "from": 2.8},
+		{"at": "1:When", "shot": "fact_close", "from": 10.6},
+		{"at": "1:and#2", "shot": "fact_wide", "from": 9.5},
+		{"at": "2:Now", "shot": "fact_close", "from": 12.6},
+		{"at": "2:And", "shot": "fact_wide", "from": 10.6},
+		{"at": "2:So", "shot": "fact_close", "from": 14.6},
+		{"at": "3:Julius", "shot": "fact_wide", "from": 12.8},
+		{"at": "3:wrote", "shot": "fact_close", "from": 17.6},
+		{"at": "4:So", "shot": "fact_wide", "from": 15.0},
+		{"at": "4:pins", "shot": "fact_close", "from": 20.6},
+	],
+	"pops": [
+		{"kind": "icon", "icon": "hooked_pila", "label": "PILUM", "plate": true, "swap": {"at": "0:ordinary", "label": "ROMAN THROWING SPEAR"},
+			"at": "0:pilum", "until": "0:but"},
+		{"kind": "icon", "icon": "hooked_pila", "label": "LONG IRON NECK", "plate": true, "at": "1:neck", "until": "1:When"},
+		{"kind": "stamp", "text": "BENDS!", "at": "1:bends", "until": "2:Now"},
+		{"kind": "stamp", "text": "NO COVER", "at": "2:no", "until": "3:Julius"},
+		{"kind": "card", "title": "JULIUS CAESAR", "sub": "ROMAN GENERAL, 100 TO 44 BC", "at": "3:Julius", "until": "4:So"},
+		{"kind": "stamp", "text": "PINNED!", "at": "4:pins", "until": "done"},
+	],
+	"end": "done",
+}
+const EPISODES := {"day_1": DAY_1, "testudo": TESTUDO, "socks": SOCKS, "pig": PIG, "seashells": SEASHELLS, "aaa": AAA, "pilum": PILUM}
 
 var ep: Dictionary
 ## Each take's words, with their times in the take.
@@ -200,6 +239,8 @@ func _find(c: String) -> float:
 		return 0.0
 	if c == "end":
 		return total + 1.0
+	if c == "done":
+		return take_start[-1] + float(words[-1][-1]["end"]) + DONE_GAP
 	if c.begins_with("gap:"):
 		return gap_start[int(c.trim_prefix("gap:"))]
 	var take := int(c.get_slice(":", 0))

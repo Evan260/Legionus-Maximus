@@ -114,6 +114,8 @@ APPLE_OUT = VIDEOS / "app_store_preview" / "app_store_preview.png"
 # The shorts' tall frame, the game's view inside it at three screen pixels to the game pixel, and where their shots are kept.
 TALL = (1080, 1920)
 TALL_VIEW = (360, 640)
+# A shot whose zoom grows smoothly is recorded at the short's full size, so the field's pixels scale evenly as it grows.
+FULL_SIZE_SHOTS = {"pov"}
 SHORT_DIR = WORK / "short_shots"
 # The shorts' shots: (seconds to record, look flags). --fixed keeps a legion to the men it starts with, --mortal lets it
 # lose them, --testudo raises the shields against a charge and --aim moves the view off the commander.
@@ -141,6 +143,12 @@ SHORT_SHOTS = {
     "horde": (10, [*LOOK, "--trailer-shot=hook", "--men=80", f"--give={LARGE}", "--livery=2,2", "--march=0.5,0.15"]),
     "endcard": (9, [*LOOK, "--trailer-shot=endcard", "--province=gaul", "--men=85", f"--give={LARGE}", "--go-to=field",
                     "--livery=2,2"]),
+    # The stop test's three rounds on Hard: the same thousand barbarians charge ten, fifty and a hundred legionaries.
+    **{f"hstop_{n}": (seconds, [*LOOK, "--trailer-shot=stop", "--hard", f"--men={n}:legionary", "--mortal=men", "--fixed", "--horde=1000",
+                               "--livery=0,0", "--aim=0,-90"]) for n, seconds in [(10, 30), (50, 60), (100, 90)]},
+    # The legion marches at the viewer for the barbarian's view, growing as it comes on toward a still camera.
+    "pov": (12, [*LOOK, "--trailer-shot=pov", "--men=90:legionary", "--give=standard_bearer:1", "--zoom=2", "--livery=1,1",
+                 "--march=0,0.6"]),
 }
 # Each short's edit in edit.gd: (its folder's name after short_, its shots, the second its thumbnail is taken at).
 SHORTS = {
@@ -152,6 +160,8 @@ SHORTS = {
     "first_vs_last": ("first_vs_last", ["first", "last", "endcard"], 8.0),
     "close_call": ("close_call", ["close", "endcard"], 10.0),
     "free_weekend": ("free_weekend", ["horde", "first", "last", "volley", "storm", "endcard"], 2.0),
+    "stop": ("how_many_stop", ["hstop_10", "hstop_50", "hstop_100", "endcard"], 2.5),
+    "pov": ("barbarian_pov", ["pov"], 8.5),
 }
 # Shorts that are announcements rather than ads, kept in their own folder of videos/ under their own name.
 OWN_FOLDER = {"free_weekend"}
@@ -243,18 +253,19 @@ def app_store_mp4(frames):
     print(f"ready: {out}")
 
 
-def mp4_copy(avi, out=None, gain=None, rate=None):
+def mp4_copy(avi, out=None, gain=None, rate=None, frames=None):
     """Writes an .mp4 beside the .avi: about a tenth of its size, and the format Steam wants, with its sound brought to
-    the loudness video sites play at, or changed by `gain` decibels, and its bit rate held under `rate` when given.
-    Skipped without ffmpeg."""
+    the loudness video sites play at, or changed by `gain` decibels, its bit rate held under `rate` and its length cut to
+    `frames` when given. Skipped without ffmpeg."""
     if not FFMPEG.exists():
         print("no ffmpeg, so no .mp4 copy")
         return
     # The AAC encoder overshoots sharp clicks by about 2 dB, so peaks are held at -3 dBTP to stay under 0 once encoded.
     sound = "loudnorm=I=-16:TP=-3:LRA=11" if gain is None else f"volume={gain:.2f}dB"
     cap = ["-maxrate", rate, "-bufsize", rate] if rate else []
+    cut = ["-frames:v", str(frames), "-t", f"{frames / FPS:.4f}"] if frames else []
     subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-i", str(avi), "-c:v", "libx264", "-preset", "slow", "-crf", "16",
-                    *cap, "-pix_fmt", "yuv420p", "-af", sound, "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+                    *cap, *cut, "-pix_fmt", "yuv420p", "-af", sound, "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", str(out or avi.with_suffix(".mp4"))], check=True)
 
 
@@ -265,7 +276,7 @@ def record_short(name):
     folder.mkdir(parents=True)
     seconds, flags = SHORT_SHOTS[name]
     godot(["--write-movie", str(folder / "f.png"), "--fixed-fps", str(FPS), "--quit-after", str(seconds * FPS), "--", *flags],
-          TALL, view=TALL_VIEW)
+          TALL, view=TALL if name in FULL_SIZE_SHOTS else TALL_VIEW)
 
 
 def render_short(name, start=0.0):
@@ -283,11 +294,20 @@ def render_short(name, start=0.0):
         print(f"ready: {avi}")
         return
     # One steady change of volume brings the short to the Google Play video's loudness without touching its dynamics.
-    mp4_copy(avi, gain=SHORT_LUFS - loudness(avi)[0], rate=SHORT_RATE)
+    # The movie writer keeps one more frame as Godot quits, a copy of the last, which would stall a looping short.
+    mp4_copy(avi, gain=SHORT_LUFS - loudness(avi)[0], rate=SHORT_RATE, frames=frame_count(avi) - 1)
     subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-ss", str(thumb_at), "-i", str(avi), "-frames:v", "1",
                     str(out_dir / "thumbnail.png")], check=True)
     avi.unlink()
     print(f"ready: {avi.with_suffix('.mp4')}")
+
+
+def frame_count(media):
+    """How many frames a video holds, as ffprobe counts them."""
+    probe = FFMPEG.with_name(FFMPEG.name.replace("ffmpeg", "ffprobe"))
+    run = subprocess.run([str(probe), "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
+                          "stream=nb_read_packets", "-of", "csv=p=0", str(media)], capture_output=True, text=True, check=True)
+    return int(run.stdout.strip())
 
 
 def loudness(media):

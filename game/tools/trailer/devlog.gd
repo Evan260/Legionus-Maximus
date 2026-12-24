@@ -65,6 +65,10 @@ var _line: Label
 var _web: Control
 var _music: AudioStreamPlayer
 var _sound: AudioStreamPlayer
+## An episode cut from several shots: each scene's start in seconds, and each shot's own sound.
+var _scenes: Array = []
+var _scene_sounds := {}
+var _scene_on := -1
 var _shake := 0.0
 var _rng := RandomNumberGenerator.new()
 var _atlas: Texture2D
@@ -111,10 +115,21 @@ func _ready() -> void:
 	if _music_on:
 		_music.play()
 	_sound = AudioStreamPlayer.new()
-	var wav := _shots_dir.path_join(String(_ep["shot"])).path_join("f.wav")
-	if FileAccess.file_exists(wav):
+	var wav := _shots_dir.path_join(String(_ep.get("shot", ""))).path_join("f.wav")
+	if _ep.has("shot") and FileAccess.file_exists(wav):
 		_sound.stream = AudioStreamWAV.load_from_file(wav)
 	add_child(_sound)
+	for scene in _ep.get("scenes", []):
+		var s: Dictionary = scene.duplicate()
+		s["time"] = _plan.cue(String(scene["at"]))
+		_scenes.append(s)
+		var shot := String(scene["shot"])
+		var own := _shots_dir.path_join(shot).path_join("f.wav")
+		if not _scene_sounds.has(shot) and FileAccess.file_exists(own):
+			var p := AudioStreamPlayer.new()
+			p.stream = AudioStreamWAV.load_from_file(own)
+			add_child(p)
+			_scene_sounds[shot] = p
 
 
 ## A picture kept beside the scripts that make it, outside the game's own files.
@@ -190,14 +205,14 @@ func _build() -> void:
 	_shade.color = Color(0.05, 0.04, 0.03, 0.0)
 	_shade.size = area
 	_overlay.add_child(_shade)
-	_title = _label("DAY %d" % int(_ep["day"]), 32, Vector2(0, TITLE_Y), area.x)
+	_title = _label("DAY %d" % int(_ep["day"]) if _ep.has("day") else "", 32, Vector2(0, TITLE_Y), area.x)
 	_caption = RichTextLabel.new()
 	_caption.bbcode_enabled = true
 	_caption.fit_content = true
 	_caption.scroll_active = false
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.add_theme_font_override("normal_font", Ui.font())
-	_caption.add_theme_font_size_override("normal_font_size", 24)
+	_caption.add_theme_font_size_override("normal_font_size", int(_ep.get("caption_size", 24)))
 	_caption.add_theme_color_override("default_color", CREAM)
 	_caption.add_theme_color_override("font_outline_color", INK)
 	_caption.add_theme_constant_override("outline_size", 6)
@@ -303,6 +318,13 @@ func _pop_node(p: Dictionary) -> Control:
 				var l := _label(String(p.get("label", "")), 16, Vector2(0, 66), width, node)
 				l.name = "Label"
 				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				if p.get("plate", false):
+					# A thin picture such as a spear is lost against the field, so it sits on a square of parchment.
+					node.draw.connect(func() -> void:
+						var r := Rect2(tex.position - Vector2(4, 4), Vector2(72, 70))
+						node.draw_rect(r.grow(1), INK)
+						node.draw_rect(r, PARCHMENT)
+						node.draw_rect(r.grow(-3), PARCHMENT.darkened(0.25), false, 1.0))
 		"sprite":
 			var unit: Dictionary = _units[String(p["unit"])]["idle"]["east"]
 			var f: Array = unit.frames[0]
@@ -377,8 +399,22 @@ func _process(_delta: float) -> void:
 
 
 func _draw_shot(t: float) -> void:
-	var dir := _shots_dir.path_join(String(_ep["shot"]))
-	var index := int(round((_from + t) * FPS))
+	var shot := String(_ep.get("shot", ""))
+	var since := _from + t
+	if not _scenes.is_empty():
+		var k := 0
+		while k + 1 < _scenes.size() and t >= float(_scenes[k + 1]["time"]):
+			k += 1
+		shot = String(_scenes[k]["shot"])
+		since = float(_scenes[k]["from"]) + t - float(_scenes[k]["time"])
+		if k != _scene_on:
+			_scene_on = k
+			for s in _scene_sounds:
+				_scene_sounds[s].stop()
+			if _scene_sounds.has(shot):
+				_scene_sounds[shot].play(since)
+	var dir := _shots_dir.path_join(shot)
+	var index := int(round(since * FPS))
 	# A shot shorter than the edit holds on its last frame.
 	while index > 0 and not FileAccess.file_exists(dir.path_join("f%08d.png" % index)):
 		index -= 1
@@ -400,7 +436,7 @@ func _draw_shot(t: float) -> void:
 func _draw_overlay(t: float) -> void:
 	var end_at := _plan.cue(String(_ep["end"]))
 	var ending := t >= end_at
-	_title.visible = not ending
+	_title.visible = not ending and _title.text != ""
 	var chunk := {}
 	for c in _chunks:
 		if t >= float(c["start"]) and t < float(c["end"]):
@@ -428,7 +464,7 @@ func _draw_overlay(t: float) -> void:
 	_logo.visible = ending
 	_scroll.visible = ending
 	_line.visible = ending
-	_web.visible = ending
+	_web.visible = ending and _ep.get("plate", true)
 	_shade.color.a = 0.0
 	if ending:
 		var local := t - end_at
@@ -509,3 +545,5 @@ func _mix(t: float) -> void:
 	_music.volume_db = MUSIC_DB + linear_to_db(fade_out)
 	var fade_in := clampf(t / 0.08, 0.0001, 1.0)
 	_sound.volume_db = SOUND_DB + linear_to_db(fade_in * fade_out)
+	for s in _scene_sounds:
+		_scene_sounds[s].volume_db = float(_ep.get("sound_db", SOUND_DB)) + linear_to_db(fade_out)

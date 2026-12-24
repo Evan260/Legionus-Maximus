@@ -3,7 +3,8 @@ extends Node
 ## tools/trailer/make_trailer.py passes each shot's look flags beside it. Nothing is saved, the game's music is left
 ## out for the edit's, the legion never falls, and level-ups are taken out of sight unless the shot shows the choice.
 ##   --men=N        start with N more soldiers in the trailer's mix of recruits, or --men=N:KIND all of one kind
-##   --mortal       let the legion take harm as in a real run
+##   --mortal       let the legion take harm as in a real run, or with --mortal=men only its soldiers, while the commander stands
+##   --horde=N      how many barbarians charge the legion in the stop test
 ##   --hud=L,S,K    show the top bar as a run at level L, S seconds in with K kills would, counting on from there
 ##   --zoom=Z       draw the field Z times larger round the commander, with the interface at its own size
 ##   --march=X,Y    keep the legion marching that way, at that share of its full pace
@@ -71,6 +72,27 @@ const CHIEF_AHEAD := 60.0
 const GOD_TAPS := [0.85, GOD_PICK_AT, 2.7]
 ## The touch index the staged taps light a button with, apart from any finger the game itself follows.
 const TAP_FINGER := 9
+## The stop test: the barbarians' block above the legion, how far in front of it it starts, how wide it is and the gap
+## between its men, in game pixels. Only warriors on foot charge, so every one is a barbarian.
+const STOP_NEAR := 150.0
+const STOP_ACROSS := 336.0
+const STOP_STEP := 14.0
+const STOP_KINDS := ["barbarian_club", "barbarian_spear"]
+## The pilum shots: the band charging the legion, how many and between which distances, in game pixels.
+const PILA_BAND := 26
+const PILA_NEAR := 150.0
+const PILA_FAR := 300.0
+const PILA_KEEP := 0.5
+## The barbarian's view: when the camera stops following the legion, where in the view's height its front rank starts and
+## ends, how many times larger it grows, the room its outer shields take past their men, how far past the view's width
+## the front rank ends, and how many seconds it comes on.
+const POV_FIX := 0.6
+const POV_START := 0.6
+const POV_END := 0.88
+const POV_GROW := 4.0
+const POV_SHIELD := 14.0
+const POV_FILL := 1.05
+const POV_TIME := 9.6
 
 var main: Node
 var shot := ""
@@ -78,6 +100,10 @@ var _clock := 0.0
 var _levelled := false
 var _turned := false
 var _zoom := 1.0
+## The spot the barbarian's view grows round once it stops following the legion, its zoom at the start and the end, and when.
+var _pov_at := Vector2.INF
+var _pov_zoom := Vector2.ONE
+var _pov_since := 0.0
 var _march := Vector2.ZERO
 var _horde_size := 0
 var _rng := RandomNumberGenerator.new()
@@ -204,8 +230,26 @@ func _process(dt: float) -> void:
 	if shot == "close" and not _prayed and _low_at >= 0.0 and _clock >= _low_at + CLOSE_WAIT:
 		_prayed = true
 		main._look_at_god("apollo")
+	# A fresh band comes on whenever the last is mostly down, so the pila keep flying for the whole shot.
+	if shot == "pila" and sim.horde.e_id.size() < int(main.args.get("horde", str(PILA_BAND))) * PILA_KEEP:
+		_wave(sim, sim.commander.pos, _across(), 0.9, PILA_FAR, PILA_FAR + 80.0, int(main.args.get("horde", str(PILA_BAND))), STOP_KINDS)
+	# The commander standing still would leave every coin lying in the pila's way, so each flies to him a second after it drops.
+	if shot == "pila":
+		for i in sim.c_pos.size():
+			if sim.c_pull[i] == 0 and sim.time - sim.c_born[i] > 1.0:
+				sim.c_pull[i] = 1
 	if _touch and main.touch_pad != null:
 		_touch_controls(sim, main.touch_pad)
+	# A look's camera leaves out the commander's health bar; it follows him until the legion is set, then holds still as it comes on.
+	if shot == "pov":
+		if _pov_at == Vector2.INF and _clock >= POV_FIX:
+			_fix_pov(sim)
+		main.world.eye_sim = sim
+		main.world.eye_at = sim.commander.pos
+		if _pov_at != Vector2.INF:
+			_zoom = _pov_zoom.x * pow(_pov_zoom.y / _pov_zoom.x, clampf((_clock - _pov_since) / POV_TIME, 0.0, 1.0))
+			# The view grows round that spot, held low in the view, so the camera drifts only as far as the zoom needs.
+			main.world.eye_at = _pov_at - Vector2(0.0, (POV_END - 0.5) * _view().y / _zoom)
 	if _zoom != 1.0 or _aim != Vector2.ZERO:
 		# The field is drawn larger round the middle of the view, which the commander stands at unless --aim moves it.
 		var world: Node2D = main.world
@@ -233,6 +277,11 @@ func _process(dt: float) -> void:
 		sim.commander.hp = sim.commander.max_hp
 		for s in sim.soldiers:
 			s.hp = s.max_hp
+	elif str(main.args.mortal) == "men":
+		sim.commander.hp = sim.commander.max_hp
+	# The march toward the viewer keeps its shields up the whole way.
+	if shot == "pov":
+		sim.testudo_left = maxf(sim.testudo_left, 1.0)
 	if shot == "endcard":
 		main.world.position.y += END_DROP_TALL if _tall() else END_DROP
 	# Once Jupiter is called the storm's horde is left to fall, so the screen it clears stays clear.
@@ -505,6 +554,82 @@ func _shot_volley(sim: Sim) -> void:
 	_wave(sim, sim.commander.pos, _across(), 1.0, VOLLEY_NEAR, VOLLEY_FAR, VOLLEY_BAND)
 
 
+## A block of --horde barbarians charges a legion of legionaries from the top of the view, for the stop test.
+func _shot_stop(sim: Sim) -> void:
+	sim.terrain.clear()
+	_quiet(sim)
+	sim.horde.next_boss = 1e9
+	# The block's far rows stand past where a barbarian gives up the chase, and every one of them has to reach the legion.
+	main.balance.give_up_radius = 1e9
+	_legionaries_only(sim)
+	_stand(sim, sim.commander.pos, -PI / 2.0)
+	var across := int(STOP_ACROSS / STOP_STEP) + 1
+	for i in int(main.args.get("horde", "1000")):
+		var at := Vector2(-STOP_ACROSS / 2.0 + (i % across) * STOP_STEP, -STOP_NEAR - (i / across) * STOP_STEP)
+		at += Vector2(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.3, 0.3)) * STOP_STEP
+		sim.horde.spawn(STOP_KINDS[_rng.randi() % STOP_KINDS.size()], sim.commander.pos + at)
+
+
+## The legion marches straight down the view at the viewer with its shields raised, every man in step.
+func _shot_pov(sim: Sim) -> void:
+	sim.terrain.clear()
+	_quiet(sim)
+	sim.horde.next_boss = 1e9
+	# Only shield-bearers march at the viewer, so the run's own archers are sent away.
+	sim.soldiers = sim.soldiers.filter(func(s: Dictionary) -> bool: return Sim.shielded(s))
+	_stand(sim, sim.commander.pos, PI / 2.0)
+	for s in sim.soldiers:
+		s.anim = 0.0
+	sim.event("testudo", sim.commander.pos)
+	sim.testudo_left = 1.0
+	sim.testudo_at = sim.time
+	sim.testudo_charge = 0.0
+	main.look_march = _march
+
+
+## Picks the spot the legion's front rank marches to and the zoom it grows through, so the legion starts small high in
+## the view and its front rank ends on that spot filling the width, and sets the march's pace to get there as the zoom ends.
+func _fix_pov(sim: Sim) -> void:
+	var front := -INF
+	for s in sim.soldiers:
+		front = maxf(front, s.pos.y)
+	var left := INF
+	var right := -INF
+	for s in sim.soldiers:
+		if s.pos.y > front - POV_SHIELD / 2.0:
+			left = minf(left, s.pos.x)
+			right = maxf(right, s.pos.x)
+	var view := _view()
+	var near := view.x * POV_FILL / (right - left + POV_SHIELD)
+	var far := near / POV_GROW
+	var travel := (POV_END - POV_START) * view.y / far
+	_pov_at = Vector2((left + right) / 2.0, front + travel)
+	_pov_zoom = Vector2(far, near)
+	_pov_since = _clock
+	main.look_march = Vector2(0.0, minf(travel / POV_TIME / sim.speed(), 1.0))
+
+
+## The legion stands facing up the view with its pila ready while a band charges it from the top.
+func _shot_pila(sim: Sim) -> void:
+	sim.terrain.clear()
+	_quiet(sim)
+	sim.horde.next_boss = 1e9
+	_legionaries_only(sim)
+	_stand(sim, sim.commander.pos, _across())
+	_wave(sim, sim.commander.pos, _across(), 0.9, PILA_NEAR, PILA_FAR, int(main.args.get("horde", str(PILA_BAND))), STOP_KINDS)
+
+
+## Sends away the run's own first soldiers, so the legion is exactly the --men legionaries and nothing else fights.
+func _legionaries_only(sim: Sim) -> void:
+	var men := int(str(main.args.get("men", "0")).split(":")[0])
+	var kept: Array = sim.soldiers.filter(func(s: Dictionary) -> bool: return s.type == "legionary")
+	kept.resize(mini(kept.size(), men))
+	sim.soldiers = kept
+	# The run's first soldiers filled places under the legion's cap, so the ones --men could not add are added now.
+	while sim.soldiers.size() < men:
+		sim.add_soldier("legionary")
+
+
 ## A small legion ringed by a crowd takes its losses as in a real run; with --mortal, Apollo is called when it is down to its last men.
 func _shot_close(sim: Sim) -> void:
 	sim.terrain.clear()
@@ -592,9 +717,9 @@ func _quiet(sim: Sim) -> void:
 		main.look_march = Vector2.ZERO
 
 
-## Spawns a band of the province's ordinary barbarians over an arc round a point, between two distances.
-func _wave(sim: Sim, at: Vector2, angle: float, spread: float, near: float, far: float, n: int) -> void:
-	var kinds: Array = sim.horde.ordinary
+## Spawns a band of the province's ordinary barbarians, or of the kinds given, over an arc round a point, between two distances.
+func _wave(sim: Sim, at: Vector2, angle: float, spread: float, near: float, far: float, n: int, only: Array = []) -> void:
+	var kinds: Array = only if not only.is_empty() else sim.horde.ordinary
 	for i in n:
 		var a := angle + spread * (fmod(i * 0.618034, 1.0) - 0.5)
 		var r := lerpf(near, far, fmod(i * 0.381966 + 0.13, 1.0))
