@@ -249,8 +249,9 @@ static func level_text(sim: Sim, id: String) -> String:
 		return TranslationServer.translate("%d in the legion") % sim.count(id)
 	if group == "Forged":
 		return TranslationServer.translate("Forged")
-	var r := sim.rank(id)
-	return TranslationServer.translate("New") if r == 0 else TranslationServer.translate("Level %d") % (r + 1)
+	# A rare row names the level its extra picks reach, so its worth shows beside the plain rows.
+	var up := _reaches(sim, id)
+	return TranslationServer.translate("New") if up == 1 else TranslationServer.translate("Level %d") % up
 
 
 static func describe(sim: Sim, id: String) -> String:
